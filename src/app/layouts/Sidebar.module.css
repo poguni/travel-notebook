@@ -42,6 +42,10 @@
   flex-direction: column;
   gap: 4px;
 }
+/* 항공 여행: 사이드바 아래 스카이라인이 있어 메뉴 사이 간격을 없애 세로 공간을 아낍니다 (버튼 높이 44px는 유지) */
+:global([data-theme='voyage']) .nav {
+  gap: 0;
+}
 .navBtn {
   display: flex;
   align-items: center;
@@ -89,6 +93,19 @@
   font-weight: 700;
   letter-spacing: 0.12em;
   color: var(--side-ink-2);
+}
+
+/* 항공 여행: 화면 높이가 낮으면 스카이라인을 줄이거나 숨겨 사이드바에 세로 스크롤이 생기지 않게 합니다 */
+@media (max-height: 760px) {
+  .skyline {
+    height: 40px;
+    width: auto;
+  }
+}
+@media (max-height: 700px) {
+  :global([data-theme='voyage']) .foot .skyline {
+    display: none !important;
+  }
 }
 
 @media (max-width: 1023px) {

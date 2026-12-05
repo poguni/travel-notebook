@@ -64,10 +64,11 @@ export function BrandLogo() {
 }
 
 /** 항공 여행: 사이드바 아래 관광지 스카이라인 (에펠탑, 피라미드, 빅벤, 오사카성, 남산타워, 도리이) */
-export function Skyline() {
+export function Skyline({ className }: { className?: string }) {
   return (
     <svg
       data-only="voyage"
+      className={className}
       width="220"
       height="92"
       viewBox="0 0 250 92"

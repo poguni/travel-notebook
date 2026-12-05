@@ -31,7 +31,7 @@ export function Sidebar() {
         ))}
       </nav>
       <div className={styles.foot}>
-        <Skyline />
+        <Skyline className={styles.skyline} />
         <Link
           to="/settings"
           className={styles.navBtn}
