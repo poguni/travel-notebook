@@ -6,3 +6,5 @@ package-lock.json
 # 디자인 시안과 문서는 원본 그대로 둡니다
 design
 docs
+# Supabase가 만든 타입 파일은 원본 그대로 둡니다
+src/lib/database.types.ts

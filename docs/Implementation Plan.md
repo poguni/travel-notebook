@@ -109,7 +109,7 @@ TravelNotebook/
 ├─ docs/                    PRD, 구현 계획, 안내서
 │  └─ guide/                Supabase·Vercel 설정 안내서 (M0, M7)
 ├─ supabase/
-│  └─ migrations/           0001_tn_schema.sql, 0002_tn_storage.sql, …
+│  └─ migrations/           {버전}_tn_schema.sql, {버전}_tn_storage.sql, … (버전은 서버 기록과 같게)
 ├─ src/
 │  ├─ app/                  router.tsx, providers.tsx, layouts/ (AppLayout, AuthLayout)
 │  ├─ features/
@@ -222,7 +222,7 @@ TravelNotebook/
 - 날씨 코드: `sunny, partly, cloudy, rain, snow, wind, fog`
 - 인덱스: 각 테이블 `(user_id)`, 자식 테이블 `(trip_id)`, `tn_days (trip_id, date)`, `tn_expenses (trip_id, date)`
 
-### 5.3 함수 (RPC, `security invoker`로 RLS 적용)
+### 5.3 함수 (RPC, `security invoker`로 RLS 적용, M6에서 별도 마이그레이션으로 추가)
 
 | 함수 | 용도 |
 |---|---|
@@ -255,7 +255,7 @@ TravelNotebook/
 | 0-3 | `tokens.css`, `themes/*.css`를 시안 CSS에서 옮김. 아이콘 컴포넌트, 장식 SVG 컴포넌트(짐꾼이, 스카이라인, 세계 지도, 로고) |
 | 0-4 | `ThemeProvider` (전환, 깜빡임 방지, 테마별 글꼴 불러오기), 테마 선택 버튼 |
 | 0-5 | `AppLayout`: 데스크탑 사이드바 / 스마트폰·태블릿 하단 탭 바와 상단 설정 버튼 |
-| 0-6 | 마이그레이션 `0001_tn_schema.sql`, `0002_tn_storage.sql` 작성 → 사용자가 MCP 로그인 → 적용 → 타입 생성(`database.types.ts`) |
+| 0-6 | 마이그레이션 `tn_schema`, `tn_storage`, `tn_fk_indexes` 작성 → 사용자가 MCP 로그인 → 적용 → 타입 생성(`database.types.ts`) |
 | 0-7 | 로그인·가입·비밀번호 재설정·로그아웃, 보호 라우트, 첫 로그인 시 `tn_settings` 행 생성 |
 | 0-8 | `docs/guide/supabase-setup.md`: 키 확인, Redirect URL 추가, `.env.local` 작성법 |
 
