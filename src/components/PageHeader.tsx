@@ -5,7 +5,8 @@ import { ThemePicker } from './ThemePicker'
 import styles from './PageHeader.module.css'
 
 interface PageHeaderProps {
-  crumb: string
+  /** 경로. 링크를 넣을 수 있습니다 (예: 책장 › 여행 제목) */
+  crumb: ReactNode
   title: string
   /** 오른쪽 영역 (예: 날짜 탭과 이전·다음 버튼) */
   actions?: ReactNode

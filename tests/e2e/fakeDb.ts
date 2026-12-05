@@ -30,6 +30,10 @@ export interface FakeDb {
   tables: Record<string, Row[]>
   /** Storage에서 지운 파일 경로 */
   removedFiles: string[]
+  /** Storage에 올린 파일 (경로 → 내용과 형식) */
+  files: Map<string, { body: Buffer; contentType: string }>
+  /** true면 쓰기(POST·PATCH·DELETE)에 500 오류를 돌려줍니다 (오프라인·서버 오류 흉내) */
+  failWrites: boolean
 }
 
 let seq = 0
@@ -60,6 +64,23 @@ function sortRows(rows: Row[], order: string | null): Row[] {
   return [...rows].sort((a, b) => String(a[col]).localeCompare(String(b[col])) * sign)
 }
 
+const CRLF = String.fromCharCode(13, 10)
+
+/** Storage 올리기 요청 본문에서 파일 내용을 꺼냅니다 (Blob은 multipart로 보냄). */
+function fileFromUpload(body: Buffer | null, contentType: string) {
+  const data = body ?? Buffer.alloc(0)
+  const boundary = contentType.match(/boundary=(.+)$/)?.[1]
+  if (!boundary) return { body: data, contentType }
+  for (const part of data.toString('latin1').split(`--${boundary}`)) {
+    const head = part.match(/content-type: (image\/[\w+.-]+)/i)
+    if (!head) continue
+    const start = part.indexOf(CRLF + CRLF) + 4
+    const raw = part.slice(start, part.lastIndexOf(CRLF))
+    return { body: Buffer.from(raw, 'latin1'), contentType: head[1] }
+  }
+  return { body: data, contentType }
+}
+
 export function seedTrip(db: FakeDb, userId: string, trip: Row, dates: string[]): Row {
   const now = new Date().toISOString()
   const row = { ...DEFAULTS.tn_trips, id: uuid(), user_id: userId, created_at: now, ...trip }
@@ -81,6 +102,8 @@ export async function installFakeDb(page: Page, userId: string): Promise<FakeDb>
   const db: FakeDb = {
     tables: { tn_trips: [], tn_days: [], tn_photos: [], tn_places: [] },
     removedFiles: [],
+    files: new Map(),
+    failWrites: false,
   }
   const json = (route: Route, status: number, body: unknown) =>
     route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
@@ -98,6 +121,8 @@ export async function installFakeDb(page: Page, userId: string): Promise<FakeDb>
       return json(route, status, result[0])
     }
 
+    if (db.failWrites && req.method() !== 'GET')
+      return json(route, 500, { message: 'fake failure' })
     switch (req.method()) {
       case 'GET':
         return reply(
@@ -158,17 +183,46 @@ export async function installFakeDb(page: Page, userId: string): Promise<FakeDb>
     return json(route, 405, {})
   })
 
-  // Storage: 폴더 목록과 파일 지우기
-  await page.route('**/storage/v1/object/list/tn-photos', (route) => json(route, 200, []))
+  // Storage: 폴더 목록, 올리기, 지우기, 임시 주소 받기, 임시 주소로 파일 받기
+  await page.route('**/storage/v1/object/list/tn-photos', async (route, req) => {
+    const { prefix } = req.postDataJSON() as { prefix: string }
+    const names = [...db.files.keys()]
+      .filter((p) => p.startsWith(`${prefix}/`))
+      .map((p) => ({ name: p.slice(prefix.length + 1) }))
+    return json(route, 200, names)
+  })
   await page.route('**/storage/v1/object/tn-photos', async (route, req) => {
     if (req.method() !== 'DELETE') return route.fallback()
     const { prefixes } = req.postDataJSON() as { prefixes: string[] }
     db.removedFiles.push(...prefixes)
+    for (const p of prefixes) db.files.delete(p)
     return json(
       route,
       200,
       prefixes.map((name) => ({ name })),
     )
+  })
+  await page.route('**/storage/v1/object/tn-photos/**', async (route, req) => {
+    if (req.method() !== 'POST') return route.fallback()
+    if (db.failWrites) return json(route, 500, { message: 'fake failure' })
+    const path = decodeURIComponent(new URL(req.url()).pathname.split('/object/tn-photos/')[1])
+    db.files.set(path, fileFromUpload(req.postDataBuffer(), req.headers()['content-type'] ?? ''))
+    return json(route, 200, { Key: `tn-photos/${path}`, Id: uuid() })
+  })
+  await page.route('**/storage/v1/object/sign/tn-photos', async (route, req) => {
+    const { paths } = req.postDataJSON() as { paths: string[] }
+    const signed = paths.map((path) => ({
+      path,
+      error: null,
+      signedURL: `/object/sign/tn-photos/${path}?token=fake`,
+    }))
+    return json(route, 200, signed)
+  })
+  await page.route('**/storage/v1/object/sign/tn-photos/**', async (route, req) => {
+    const path = decodeURIComponent(new URL(req.url()).pathname.split('/sign/tn-photos/')[1])
+    const file = db.files.get(path)
+    if (!file) return route.fulfill({ status: 404, body: '' })
+    return route.fulfill({ status: 200, contentType: file.contentType, body: file.body })
   })
   return db
 }

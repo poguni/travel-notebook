@@ -1,0 +1,349 @@
+import { expect, test, type Page } from '@playwright/test'
+import { FAKE_USER, loginAsFakeUser } from './fakeAuth'
+import { seedTrip, type FakeDb } from './fakeDb'
+
+const DATES = ['2026-10-14', '2026-10-15', '2026-10-16', '2026-10-17']
+
+function isDesktop(page: Page) {
+  return (page.viewportSize()?.width ?? 0) >= 1024
+}
+
+async function hasHorizontalScroll(page: Page) {
+  return page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  )
+}
+
+/** 브라우저 캔버스로 시험용 JPEG를 만듭니다. withExif면 위치 정보 흉내 조각(APP1)을 끼워 넣습니다. */
+async function makeJpeg(
+  page: Page,
+  width: number,
+  height: number,
+  color: string,
+  withExif = false,
+) {
+  const base64 = await page.evaluate(
+    ([w, h, c]) => {
+      const canvas = document.createElement('canvas')
+      canvas.width = w as number
+      canvas.height = h as number
+      const ctx = canvas.getContext('2d')!
+      ctx.fillStyle = c as string
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(canvas.width / 4, canvas.height / 4, canvas.width / 2, canvas.height / 2)
+      return canvas.toDataURL('image/jpeg', 0.9).split(',')[1]
+    },
+    [width, height, color],
+  )
+  const jpeg = Buffer.from(base64, 'base64')
+  if (!withExif) return jpeg
+  const payload = Buffer.concat([
+    Buffer.from('Exif\0\0', 'latin1'),
+    Buffer.from('GPSLatitude 34.6873 FAKE-LOCATION'),
+  ])
+  const app1 = Buffer.concat([Buffer.from([0xff, 0xe1, 0, payload.length + 2]), payload])
+  return Buffer.concat([jpeg.subarray(0, 2), app1, jpeg.subarray(2)])
+}
+
+function seedOsaka(db: FakeDb, extra: Record<string, unknown> = {}) {
+  return seedTrip(
+    db,
+    FAKE_USER.id,
+    { title: '오사카 3박 4일', start_date: DATES[0], end_date: DATES[3], code: 'KIX', ...extra },
+    DATES,
+  )
+}
+
+test('쪽을 탭·이전 다음 버튼·화살표 키로 넘긴다', async ({ page }) => {
+  const { db } = await loginAsFakeUser(page)
+  const trip = seedOsaka(db)
+  await page.goto(`/trips/${trip.id}`)
+  await page.getByRole('link', { name: 'DAY 1 펼치기' }).click()
+
+  await expect(page).toHaveURL(new RegExp(`/days/${DATES[0]}$`))
+  await expect(page.getByText('2026년 10월 14일 수요일')).toBeVisible()
+  const tabs = page.getByRole('tablist', { name: '날짜 선택' }).getByRole('tab')
+  await expect(tabs).toHaveCount(4)
+  await expect(tabs.first()).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('button', { name: '이전 쪽' })).toBeDisabled()
+
+  await page.getByRole('button', { name: '다음 쪽' }).click()
+  await expect(page).toHaveURL(new RegExp(`/days/${DATES[1]}$`))
+  await expect(page.getByRole('tabpanel', { name: 'DAY 2 쪽' })).toBeVisible()
+
+  await page.keyboard.press('ArrowRight')
+  await expect(page).toHaveURL(new RegExp(`/days/${DATES[2]}$`))
+  await page.keyboard.press('ArrowLeft')
+  await expect(page).toHaveURL(new RegExp(`/days/${DATES[1]}$`))
+
+  await tabs.nth(3).click()
+  await expect(page).toHaveURL(new RegExp(`/days/${DATES[3]}$`))
+  await expect(page.getByRole('button', { name: '다음 쪽' })).toBeDisabled()
+
+  // 기록 칸에 쓰는 중에는 화살표 키가 글자 사이를 움직일 뿐 쪽을 넘기지 않는다
+  await page.getByLabel('기록 1번째 줄').fill('글자')
+  await page.getByLabel('기록 1번째 줄').press('ArrowLeft')
+  await expect(page).toHaveURL(new RegExp(`/days/${DATES[3]}$`))
+
+  if (isDesktop(page)) {
+    // 쪽 모서리를 눌러도 넘어간다
+    await page.locator('[title="이전 쪽"]').click()
+    await expect(page).toHaveURL(new RegExp(`/days/${DATES[2]}$`))
+  }
+  expect(await hasHorizontalScroll(page)).toBe(false)
+})
+
+test.describe('스마트폰 밀기', () => {
+  test.use({ hasTouch: true })
+  test('좌우로 밀어 쪽을 넘긴다', async ({ page }) => {
+    const { db } = await loginAsFakeUser(page)
+    const trip = seedOsaka(db)
+    await page.goto(`/trips/${trip.id}/days/${DATES[1]}`)
+    const panel = page.getByRole('tabpanel', { name: 'DAY 2 쪽' })
+    await expect(panel).toBeVisible()
+    const swipe = (dx: number) =>
+      panel.evaluate((el, dx) => {
+        const at = (x: number) => [
+          new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 }),
+        ]
+        el.dispatchEvent(
+          new TouchEvent('touchstart', {
+            bubbles: true,
+            touches: at(200),
+            changedTouches: at(200),
+          }),
+        )
+        el.dispatchEvent(
+          new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: at(200 + dx) }),
+        )
+      }, dx)
+    await swipe(-120) // 왼쪽으로 밀면 다음 쪽
+    await expect(page).toHaveURL(new RegExp(`/days/${DATES[2]}$`))
+    await page.getByRole('tabpanel', { name: 'DAY 3 쪽' }).waitFor()
+    await page.getByRole('tabpanel', { name: 'DAY 3 쪽' }).evaluate((el) => {
+      const at = (x: number) => [new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 })]
+      el.dispatchEvent(
+        new TouchEvent('touchstart', { bubbles: true, touches: at(100), changedTouches: at(100) }),
+      )
+      el.dispatchEvent(
+        new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: at(260) }),
+      )
+    })
+    await expect(page).toHaveURL(new RegExp(`/days/${DATES[1]}$`))
+  })
+})
+
+test('세 줄 기록을 쓰면 자동 저장되고 표지에도 보인다', async ({ page }) => {
+  const { db } = await loginAsFakeUser(page)
+  const trip = seedOsaka(db)
+  await page.goto(`/trips/${trip.id}/days/${DATES[0]}`)
+  await expect(page.getByRole('heading', { name: '세 줄 기록' })).toBeVisible()
+  const lines = page.getByRole('textbox', { name: /^기록 \d번째 줄$/ })
+  await expect(lines).toHaveCount(3)
+
+  await lines.nth(0).fill('아침 비행기 창가 자리에서 구름 바다를 봤다.')
+  await lines.nth(0).press('Enter')
+  await expect(lines.nth(1)).toBeFocused()
+  await page.keyboard.type('도톤보리에서 타코야키 첫 입')
+  await expect(page.getByText('15/60')).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: '저장됨' })).toBeVisible()
+  expect(db.tables.tn_days[0].lines).toEqual([
+    '아침 비행기 창가 자리에서 구름 바다를 봤다.',
+    '도톤보리에서 타코야키 첫 입',
+  ])
+
+  // 60자를 넘게 쓸 수 없다
+  await lines.nth(2).fill('가'.repeat(70))
+  await expect(lines.nth(2)).toHaveValue('가'.repeat(60))
+
+  // 다시 열어도 그대로
+  await page.reload()
+  await expect(page.getByLabel('기록 2번째 줄')).toHaveValue('도톤보리에서 타코야키 첫 입')
+  await page.getByRole('link', { name: '오사카 3박 4일' }).click()
+  await expect(page.getByText('아침 비행기 창가 자리에서 구름 바다를 봤다.')).toBeVisible()
+})
+
+test('저장이 안 되면 입력을 잃지 않고, 연결되면 다시 저장한다', async ({ page }) => {
+  test.slow()
+  const { db } = await loginAsFakeUser(page)
+  const trip = seedOsaka(db)
+  await page.goto(`/trips/${trip.id}/days/${DATES[0]}`)
+  db.failWrites = true
+  await page.getByLabel('기록 1번째 줄').fill('인터넷이 끊긴 기내에서 쓴 줄')
+  await expect(page.getByText('저장하지 못했어요')).toBeVisible({ timeout: 10_000 })
+
+  // 새로 고침해도 임시 보관한 내용이 남아 있다
+  await page.reload()
+  await expect(page.getByLabel('기록 1번째 줄')).toHaveValue('인터넷이 끊긴 기내에서 쓴 줄')
+
+  db.failWrites = false
+  await expect(page.getByRole('status').filter({ hasText: '저장됨' })).toBeVisible({
+    timeout: 10_000,
+  })
+  expect(db.tables.tn_days[0].lines).toEqual(['인터넷이 끊긴 기내에서 쓴 줄'])
+
+  // 오류 뒤 "다시 시도" 버튼
+  db.failWrites = true
+  await page.getByLabel('기록 2번째 줄').fill('두 번째 줄')
+  await page.getByRole('button', { name: '다시 시도' }).waitFor({ timeout: 10_000 })
+  db.failWrites = false
+  await page.getByRole('button', { name: '다시 시도' }).click()
+  await expect(page.getByRole('status').filter({ hasText: '저장됨' })).toBeVisible()
+  expect(db.tables.tn_days[0].lines).toEqual(['인터넷이 끊긴 기내에서 쓴 줄', '두 번째 줄'])
+})
+
+test('사진을 올리면 줄여서 위치 정보 없이 저장하고, 제한·설명·빼기·표지를 다룬다', async ({
+  page,
+}) => {
+  const { db } = await loginAsFakeUser(page)
+  const trip = seedOsaka(db)
+  await page.goto(`/trips/${trip.id}/days/${DATES[0]}`)
+  await expect(page.getByText('사진 0/3')).toBeVisible()
+
+  const big = await makeJpeg(page, 3000, 2000, '#2e6a86', true)
+  const small = await makeJpeg(page, 800, 600, '#a8432c')
+  const fileInput = page.locator('input[type="file"]')
+  await fileInput.setInputFiles([
+    { name: 'castle.jpg', mimeType: 'image/jpeg', buffer: big },
+    { name: 'market.jpg', mimeType: 'image/jpeg', buffer: small },
+  ])
+  await expect(page.getByText('사진 2/3')).toBeVisible()
+  await expect(page.getByText('1장 더 고를 수 있어요')).toBeVisible()
+
+  // 긴 변 1600px로 줄인 WebP와 400px 썸네일, 위치 정보 없음
+  const photos = db.tables.tn_photos
+  expect(photos).toHaveLength(2)
+  expect(photos[0]).toMatchObject({ width: 1600, height: 1067, position: 0 })
+  expect(photos[1]).toMatchObject({ width: 800, height: 600, position: 1 })
+  expect(String(photos[0].storage_path)).toMatch(
+    new RegExp(`^${FAKE_USER.id}/${trip.id}/[\\w-]+\\.webp$`),
+  )
+  expect(String(photos[0].thumb_path)).toMatch(/_thumb\.webp$/)
+  for (const file of db.files.values()) {
+    expect(file.contentType).toBe('image/webp')
+    expect(file.body.subarray(0, 4).toString('latin1')).toBe('RIFF')
+    expect(file.body.includes('FAKE-LOCATION')).toBe(false)
+  }
+  // 썸네일이 실제로 보인다
+  const firstImg = page.getByRole('img', { name: '1번째 사진' })
+  await expect(firstImg).toBeVisible()
+  await expect.poll(() => firstImg.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(400)
+
+  // 사진 설명은 자동 저장
+  await page.getByLabel('1번째 사진 설명').fill('오사카성 천수각')
+  await expect.poll(() => db.tables.tn_photos[0].caption).toBe('오사카성 천수각')
+
+  // 남은 자리보다 많이 고르면 앞의 사진만
+  await fileInput.setInputFiles([
+    { name: 'a.jpg', mimeType: 'image/jpeg', buffer: small },
+    { name: 'b.jpg', mimeType: 'image/jpeg', buffer: small },
+  ])
+  await expect(page.getByText('남은 자리가 1장이라 앞의 1장만 올렸어요.')).toBeVisible()
+  await expect(page.getByText('사진 3/3 · 오늘의 세 장을 골랐어요')).toBeVisible()
+  await expect(page.getByText('사진 더하기')).toHaveCount(0)
+
+  // 크게 보기
+  await page.getByRole('button', { name: /오사카성 천수각.*크게 보기/ }).click()
+  const viewer = page.getByRole('dialog', { name: '오사카성 천수각 크게 보기' })
+  await expect(viewer.getByRole('img', { name: '오사카성 천수각' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(viewer).toBeHidden()
+
+  // 사진 바꾸기: 표지로, 빼기
+  await page.getByRole('button', { name: '사진 바꾸기' }).click()
+  const cover = page.getByRole('button', { name: '표지로' }).first()
+  await cover.click()
+  await expect(page.getByText('이 사진을 표지에 붙였어요.')).toBeVisible()
+  expect(db.tables.tn_trips[0].cover_photo_path).toBe(photos[0].thumb_path)
+
+  const removedThumb = String(db.tables.tn_photos[1].thumb_path)
+  await page.getByRole('button', { name: '빼기', exact: true }).nth(1).click()
+  await page
+    .getByRole('dialog', { name: '이 사진을 뺄까요?' })
+    .getByRole('button', { name: '빼기' })
+    .click()
+  await expect(page.getByText('사진 2/3')).toBeVisible()
+  expect(db.removedFiles).toContain(removedThumb)
+  expect(db.tables.tn_photos).toHaveLength(2)
+
+  // 표지 사진을 빼면 표지에서도 빠진다
+  await page.getByRole('button', { name: '빼기', exact: true }).first().click()
+  await page
+    .getByRole('dialog', { name: '이 사진을 뺄까요?' })
+    .getByRole('button', { name: '빼기' })
+    .click()
+  await expect(page.getByText('사진 1/3')).toBeVisible()
+  await expect.poll(() => db.tables.tn_trips[0].cover_photo_path).toBeNull()
+})
+
+test('사진 순서를 앞으로·뒤로 버튼과 끌기로 바꾼다', async ({ page }) => {
+  const { db } = await loginAsFakeUser(page)
+  const trip = seedOsaka(db)
+  await page.goto(`/trips/${trip.id}/days/${DATES[0]}`)
+  const img = await makeJpeg(page, 600, 400, '#5e7a4a')
+  await page.locator('input[type="file"]').setInputFiles([
+    { name: '1.jpg', mimeType: 'image/jpeg', buffer: img },
+    { name: '2.jpg', mimeType: 'image/jpeg', buffer: img },
+  ])
+  await expect(page.getByText('사진 2/3')).toBeVisible()
+  const [first, second] = db.tables.tn_photos.map((p) => p.id)
+  const position = (id: unknown) => db.tables.tn_photos.find((p) => p.id === id)?.position
+
+  await page.getByRole('button', { name: '사진 정리' }).click()
+  await expect(page.getByRole('button', { name: '1번째 사진을 앞으로' })).toBeDisabled()
+  // 키보드: 버튼에 Tab으로 가서 Enter
+  await page.getByRole('button', { name: '1번째 사진을 뒤로' }).focus()
+  await page.keyboard.press('Enter')
+  await expect.poll(() => position(first)).toBe(1)
+  expect(position(second)).toBe(0)
+
+  // 마우스: 두 번째(원래 첫) 사진의 손잡이를 첫 사진 위로 끌기
+  const handles = page.locator('[title="끌어서 옮기기"]')
+  // 두 사진이 모두 화면 안에 보이게 한 뒤 끕니다 (마우스는 화면 밖을 누를 수 없음)
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 1400 })
+  await page.getByRole('img', { name: '1번째 사진' }).scrollIntoViewIfNeeded()
+  const from = (await handles.nth(1).boundingBox())!
+  const to = (await page.getByRole('img', { name: '1번째 사진' }).boundingBox())!
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 10, from.y - 10, { steps: 4 })
+  await page.mouse.move(to.x + to.width / 2, to.y + 40, { steps: 12 })
+  await page.mouse.up()
+  await expect.poll(() => position(first)).toBe(0)
+  expect(position(second)).toBe(1)
+})
+
+for (const theme of ['paper', 'voyage', 'mallang']) {
+  test(`${theme} 테마: 날짜별 쪽에 가로 스크롤이 없고 사진 틀이 보인다`, async ({ page }, info) => {
+    await page.addInitScript((t) => localStorage.setItem('tn-theme', t), theme)
+    const { db } = await loginAsFakeUser(page)
+    const trip = seedOsaka(db)
+    db.tables.tn_days[1].lines = [
+      '오사카성 천수각 꼭대기에서 바람을 맞았다.',
+      '구로몬 시장 참치 초밥, 오늘 최고의 한 입.',
+      '공중정원 전망대에서 노을 지는 도시를 봤다.',
+    ]
+    await page.goto(`/trips/${trip.id}/days/${DATES[1]}`)
+    const colors = ['#2e6a86', '#c99a2e', '#a8432c']
+    const files = await Promise.all(colors.map((c) => makeJpeg(page, 1200, 800, c)))
+    await page
+      .locator('input[type="file"]')
+      .setInputFiles(
+        files.map((buffer, i) => ({ name: `${i}.jpg`, mimeType: 'image/jpeg', buffer })),
+      )
+    await expect(page.getByText('사진 3/3 · 오늘의 세 장을 골랐어요')).toBeVisible()
+    await page.getByLabel('1번째 사진 설명').fill('오사카성 천수각')
+    await page.evaluate(() => document.fonts.ready)
+    expect(await hasHorizontalScroll(page)).toBe(false)
+    // 긴 기록 줄도 잘리지 않고 다음 행으로 넘어가 다 보인다
+    const clipped = await page
+      .getByRole('textbox', { name: /^기록 \d번째 줄$/ })
+      .evaluateAll((els) => els.filter((el) => el.scrollHeight > el.clientHeight + 1).length)
+    expect(clipped).toBe(0)
+    await page.screenshot({
+      path: `test-results/shots/m1b-${info.project.name}-${theme}-day.png`,
+      fullPage: true,
+    })
+  })
+}

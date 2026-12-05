@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { BookCover } from '../../components/BookCover'
 import { Icon } from '../../components/icons/Icon'
 import { PageHeader } from '../../components/PageHeader'
 import { LoadError } from '../../components/LoadError'
 import { periodLabel, today } from '../../lib/dates'
+import { useSignedUrls } from '../days/api'
 import { useShelf } from '../trips/api'
 import {
   SORT_LABELS,
@@ -23,6 +24,11 @@ export function BookshelfPage() {
   const shelf = useShelf()
   const [filter, setFilter] = useState<ShelfFilter>({ kind: 'all' })
   const [sort, setSort] = useState<ShelfSort>('recent')
+  const coverPaths = useMemo(
+    () => (shelf.data ?? []).flatMap((t) => (t.cover_photo_path ? [t.cover_photo_path] : [])),
+    [shelf.data],
+  )
+  const coverUrls = useSignedUrls(coverPaths).data ?? {}
 
   if (shelf.isPending) {
     return (
@@ -127,6 +133,7 @@ export function BookshelfPage() {
                   code={t.code}
                   destination={t.destination}
                   coverColor={t.cover_color}
+                  photoUrl={t.cover_photo_path ? coverUrls[t.cover_photo_path] : null}
                   index={i}
                 />
                 <span className={styles.meta} aria-hidden="true">

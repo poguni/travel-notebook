@@ -164,3 +164,59 @@
     height: 200px;
   }
 }
+
+/* ───────── 표지 사진 ───────── */
+.photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+/* 글자가 사진 위에서도 읽히도록: 종이 수첩은 이름표가, 항공 여행은 어두운 덧칠이 받쳐 줍니다 */
+.label,
+.vYear,
+.vCode,
+.vLine,
+.vTitle,
+.vPeriod,
+.mSticker,
+.mTitle,
+.mPeriod {
+  position: relative;
+  z-index: 1;
+}
+.mSticker,
+.tagHole {
+  position: absolute;
+  z-index: 1;
+}
+/* 종이 수첩의 책등 그림자와 고무줄은 사진 위에 */
+:global([data-theme='paper']) .cover::before,
+:global([data-theme='paper']) .cover::after {
+  z-index: 1;
+}
+:global([data-theme='voyage']) .cover[data-photo]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    rgba(15, 42, 68, 0.55),
+    rgba(15, 42, 68, 0.2) 45%,
+    rgba(15, 42, 68, 0.8)
+  );
+}
+/* 말랑 깜찍: 사진은 위쪽 둥근 창에, 얼굴 대신 */
+:global([data-theme='mallang']) .photo {
+  inset: 12px 12px auto;
+  width: calc(100% - 24px);
+  height: 58%;
+  border-radius: 18px;
+  border: 2.5px solid var(--ink);
+}
+:global([data-theme='mallang']) .cover[data-photo] .mEyes,
+:global([data-theme='mallang']) .cover[data-photo] .mMouth {
+  display: none !important;
+}

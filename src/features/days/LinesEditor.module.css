@@ -1,0 +1,145 @@
+/* 세 줄 기록 (DESIGN.md 4.5). 값은 design/theme-*.html의 .lines와 같습니다. */
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sec {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 17px;
+  font-weight: 700;
+}
+:global([data-theme='voyage']) .sec {
+  font-family: var(--font-code);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--ink-2);
+}
+:global([data-theme='mallang']) .sec {
+  font-size: 22px;
+}
+
+.lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+.line {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 2px;
+}
+.n {
+  font-family: var(--font-head);
+  font-size: 14px;
+  color: var(--accent);
+  font-weight: 700;
+  padding-bottom: 8px;
+}
+.txt {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 4px 4px;
+  resize: none;
+  overflow: hidden;
+  display: block;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font-family: var(--font-hand);
+  font-size: var(--line-size);
+  line-height: 1.2;
+  color: var(--ink);
+}
+.txt::placeholder {
+  color: var(--ink-2);
+  opacity: 0.7;
+}
+.txt:focus {
+  outline: none;
+  background: var(--accent-soft);
+}
+.txt:focus-visible {
+  outline: 3px solid var(--accent-2);
+  outline-offset: 1px;
+}
+.cnt {
+  font-size: 11px;
+  color: var(--ink-2);
+  padding-bottom: 10px;
+}
+
+/* 항공 여행: 01·02·03 번호, 가운데 맞춤 */
+:global([data-theme='voyage']) .line {
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding-bottom: 0;
+}
+:global([data-theme='voyage']) .n {
+  font-family: var(--font-code);
+  font-size: 13px;
+  padding: 0;
+}
+:global([data-theme='voyage']) .txt {
+  line-height: 1.4;
+}
+:global([data-theme='voyage']) .cnt {
+  padding: 0;
+}
+
+/* 말랑 깜찍: 파스텔 말풍선 */
+:global([data-theme='mallang']) .lines {
+  gap: 10px;
+}
+:global([data-theme='mallang']) .line {
+  align-items: center;
+  min-height: 46px;
+  padding: 4px 16px 4px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 22px 22px 22px 6px;
+  background: var(--pastel-pink);
+}
+:global([data-theme='mallang']) .line:nth-child(3n + 2) {
+  background: var(--pastel-mint);
+}
+:global([data-theme='mallang']) .line:nth-child(3n) {
+  background: var(--pastel-yellow);
+}
+:global([data-theme='mallang']) .n {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-hand);
+  font-size: 17px;
+  color: var(--ink);
+  padding: 0;
+}
+:global([data-theme='mallang']) .cnt {
+  padding: 0;
+}
+:global([data-theme='mallang']) .txt:focus {
+  background: rgba(255, 255, 255, 0.6);
+}

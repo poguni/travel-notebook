@@ -202,6 +202,17 @@ export async function updateTrip(trip: Trip, values: TripFormValues): Promise<Tr
     await removeFiles(photos.flatMap((p) => [p.storage_path, p.thumb_path]))
     const { error: deleteError } = await supabase.from('tn_days').delete().in('id', removeIds)
     if (deleteError) throw deleteError
+    // 지운 사진이 표지 사진이었다면 표지에서도 뺍니다
+    if (saved.cover_photo_path && photos.some((p) => p.thumb_path === saved.cover_photo_path)) {
+      const { data, error: coverError } = await supabase
+        .from('tn_trips')
+        .update({ cover_photo_path: null })
+        .eq('id', trip.id)
+        .select()
+        .single()
+      if (coverError) throw coverError
+      return data
+    }
   }
   return saved
 }

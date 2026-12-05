@@ -171,8 +171,8 @@ TravelNotebook/
 
 1. 파일 선택 → 형식 확인(HEIC는 브라우저가 못 읽으면 "JPG로 바꿔 올려 주세요" 안내)
 2. `exifr`로 촬영 시각만 읽음
-3. 캔버스로 다시 그려 **WebP 원본(긴 변 1600px, 약 300KB 이하)**과 **썸네일(긴 변 400px)** 생성 → 다시 그리는 과정에서 EXIF(위치 포함)가 모두 사라짐
-4. `tn-photos/{user_id}/{trip_id}/{uuid}.webp`, `…_thumb.webp`로 업로드 후 `tn_photos` 행 추가
+3. 캔버스로 다시 그려 **WebP 원본(긴 변 1600px, 약 300KB 이하)**과 **썸네일(긴 변 400px)** 생성 → 다시 그리는 과정에서 EXIF(위치 포함)가 모두 사라짐. 브라우저가 WebP를 만들지 못하면(아이폰 Safari) 같은 크기의 JPEG로 만듦
+4. `tn-photos/{user_id}/{trip_id}/{uuid}.webp`, `…_thumb.webp`(JPEG면 `.jpg`)로 업로드 후 `tn_photos` 행 추가
 5. 표시: 서명 URL을 한 번에 여러 개 발급(`createSignedUrls`, 유효 1시간). 쪽 화면은 썸네일 → 크게 볼 때 원본
 6. 제한 도달 시 추가 버튼 대신 "사진 3/3 · 오늘의 세 장을 골랐어요"와 "사진 바꾸기" 버튼
 
@@ -232,7 +232,7 @@ TravelNotebook/
 
 ### 5.4 Storage
 
-- 비공개 버킷 `tn-photos`, 파일 크기 제한 2MB, 허용 형식 `image/webp`
+- 비공개 버킷 `tn-photos`, 파일 크기 제한 2MB, 허용 형식 `image/webp`, `image/jpeg` (마이그레이션 `tn_photos_allow_jpeg`)
 - `storage.objects` 정책: `bucket_id = 'tn-photos' and (storage.foldername(name))[1] = (select auth.uid())::text` (읽기·올리기·지우기)
 
 ### 5.5 보안 확인
@@ -271,8 +271,8 @@ TravelNotebook/
 | 1-3 | 책장: 요약 수치, 정렬 3가지, 연도·태그 필터, 테마별 `BookCover`, 빈 책장 안내, "새 여행 수첩" 카드 |
 | 1-4 | 표지 화면: 여행 요약, 쪽 목록, 여행 메뉴. 여행 설정 화면(`/trips/:id/settings`): 여행 정보 고치기, 여행 삭제(파일 → 행 순서) |
 | 1-5 | 날짜별 쪽: 두 쪽 펼침(데스크탑) / 세로 이어 보기(스마트폰), 날짜 탭, ←·→ 키, 쪽 모서리 클릭, 스와이프 |
-| 1-6 | 사진: 올리기 파이프라인(4.6), 테마별 `PhotoFrame`, 설명, 끌어서 순서 바꾸기, 빼기, 제한 안내, 표지 대표 사진 |
-| 1-7 | 세 줄 기록: 줄마다 60자·글자 수, 테마별 `LineList`, 자동 저장과 저장 상태 |
+| 1-6 | 사진: 올리기 파이프라인(4.6), 테마별 `PhotoFrame`, 설명, 끌어서 순서 바꾸기(키보드는 앞으로·뒤로 버튼), 빼기, 제한 안내, 표지 대표 사진(쪽의 사진 중에서 "표지로") |
+| 1-7 | 세 줄 기록: 줄마다 60자·글자 수, 테마별 `LineList`, 자동 저장과 저장 상태. 긴 줄은 다음 행으로 넘겨 다 보이게 함 |
 | 1-8 | 여행 설정: 사진 수 1~9, 줄 수 1~10 (줄여도 기존 기록 보존, 추가만 막음), 통화·환율, 삭제 |
 | 1-9 | `/today`, `/current/:section` 바로 가기와 현재 여행 규칙, `last_trip_id` 저장 |
 

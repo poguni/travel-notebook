@@ -24,6 +24,8 @@ interface BookCoverProps {
   coverColor: number
   /** 책장에서 몇 번째 책인지 (기울기·스티커를 바꿔 가며 씀) */
   index?: number
+  /** 표지 사진 임시 주소 (없으면 색 표지만) */
+  photoUrl?: string | null
   /** 기울이지 않고 반듯하게 (미리보기, 표지 화면) */
   straight?: boolean
   className?: string
@@ -42,6 +44,7 @@ export function BookCover({
   destination,
   coverColor,
   index = 0,
+  photoUrl,
   straight = false,
   className,
 }: BookCoverProps) {
@@ -57,8 +60,10 @@ export function BookCover({
     <span
       className={[styles.cover, className].filter(Boolean).join(' ')}
       style={style}
+      data-photo={photoUrl ? '' : undefined}
       aria-hidden="true"
     >
+      {photoUrl && <img className={styles.photo} src={photoUrl} alt="" />}
       {/* 종이 수첩 */}
       <span className={`${styles.label} flex`} data-only="paper">
         <b>{title}</b>

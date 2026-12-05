@@ -10,7 +10,7 @@
 | 프로젝트 ID | `exsxsbqrjuwnvdssohae` |
 | 지역 | 서울 (`ap-northeast-2`) |
 | 이 앱의 테이블 | `tn_` 으로 시작하는 8개 (`tn_trips`, `tn_settings`, `tn_days`, `tn_photos`, `tn_places`, `tn_expenses`, `tn_checklist_items`, `tn_plans`) |
-| 이 앱의 사진 버킷 | `tn-photos` (비공개, WebP만, 장당 2MB) |
+| 이 앱의 사진 버킷 | `tn-photos` (비공개, WebP·JPEG만, 장당 2MB) |
 
 > 이 프로젝트는 다른 여행 앱과 함께 씁니다. **다른 앱의 테이블, 인증 설정(Site URL 등), 기본 함수는 바꾸지 않습니다.** 이 앱이 만드는 것은 모두 `tn_`·`tn-`로 시작합니다.
 
@@ -69,6 +69,7 @@ DB 구조는 `supabase/migrations/`의 SQL 파일로 관리합니다. 파일 이
 | `20261205094536_tn_schema.sql` | 테이블 8개, 값 검사, RLS 정책, 권한 |
 | `20261205094538_tn_storage.sql` | 사진 버킷 `tn-photos`와 폴더별 접근 정책 |
 | `20261205094601_tn_fk_indexes.sql` | 외래 키 인덱스 (성능 점검 반영) |
+| `20261205155535_tn_photos_allow_jpeg.sql` | 사진 버킷이 JPEG도 받도록 (WebP를 못 만드는 아이폰 Safari용) |
 
 바꿀 때 순서
 

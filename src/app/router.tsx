@@ -5,6 +5,7 @@ import { ResetPasswordPage } from '../features/auth/ResetPasswordPage'
 import { SignupPage } from '../features/auth/SignupPage'
 import { UpdatePasswordPage } from '../features/auth/UpdatePasswordPage'
 import { BookshelfPage } from '../features/bookshelf/BookshelfPage'
+import { DayPage } from '../features/days/DayPage'
 import { SettingsPage } from '../features/settings/SettingsPage'
 import { CoverPage } from '../features/trips/CoverPage'
 import { NewTripPage } from '../features/trips/NewTripPage'
@@ -35,10 +36,7 @@ export const routes = [
           { path: '/', element: <BookshelfPage /> },
           { path: '/trips/new', element: <NewTripPage /> },
           { path: '/trips/:id', element: <CoverPage /> },
-          {
-            path: '/trips/:id/days/:date',
-            element: <PendingPage title="날짜별 쪽" milestone="M1" />,
-          },
+          { path: '/trips/:id/days/:date', element: <DayPage /> },
           { path: '/trips/:id/map', element: <PendingPage title="지도" milestone="M3" /> },
           { path: '/trips/:id/expenses', element: <PendingPage title="경비" milestone="M4" /> },
           { path: '/trips/:id/checklist', element: <PendingPage title="준비물" milestone="M5" /> },

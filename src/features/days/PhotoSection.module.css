@@ -1,0 +1,407 @@
+/* 사진 틀 (DESIGN.md 4.4). 값은 design/theme-*.html의 .photos와 같습니다.
+   종이 수첩: 폴라로이드 + 마스킹 테이프 / 항공 여행: 뷰파인더 + 촬영 시각 / 말랑 깜찍: 흰 테두리 스티커 */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.photos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.photo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+/* 첫 장은 두 칸 너비로 크게 */
+.photo:first-child {
+  grid-column: 1 / span 2;
+}
+.photos[data-editing] .photo:first-child {
+  grid-column: auto;
+}
+.photos[data-editing] .photo:first-child .frame {
+  height: 168px;
+}
+.photo[data-dragging] {
+  opacity: 0.6;
+}
+.frame {
+  position: relative;
+  height: 168px;
+}
+.photo:first-child .frame {
+  height: 270px;
+}
+.open {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: var(--paper-alt);
+  cursor: zoom-in;
+  overflow: hidden;
+}
+.open:disabled {
+  cursor: default;
+}
+.open img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.coverBadge {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* 사진 설명 */
+.cap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.capInput {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 6px;
+  border: 0;
+  border-bottom: 1px dashed transparent;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+.capInput:hover,
+.capInput:focus {
+  border-bottom-color: var(--line);
+}
+.capInput:focus {
+  outline: none;
+  background: var(--accent-soft);
+}
+.capInput:focus-visible {
+  outline: 3px solid var(--accent-2);
+}
+.capInput::placeholder {
+  color: var(--ink-2);
+  opacity: 0.6;
+}
+
+/* 정리할 때 보이는 손잡이·표지·빼기 */
+.tools {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.handle,
+.tool {
+  min-height: 44px;
+  border-radius: var(--r);
+  border: var(--border-strong);
+  background: var(--paper-alt);
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+.handle {
+  width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+}
+.tool {
+  padding: 0 12px;
+}
+.tool:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.tool[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+/* 사진 더하기 칸 */
+.add {
+  min-height: 168px;
+}
+.photos .add:first-child {
+  grid-column: 1 / span 2;
+  min-height: 220px;
+}
+.add label {
+  height: 100%;
+  min-height: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink-2);
+  border: 2px dashed var(--line);
+  border-radius: var(--r);
+  cursor: pointer;
+}
+.add label small {
+  font-weight: 400;
+  font-size: 12px;
+}
+.add label:hover {
+  background: var(--paper-alt);
+}
+.add label[aria-disabled='true'] {
+  cursor: wait;
+}
+.add:has(input:focus-visible) label {
+  outline: 3px solid var(--accent-2);
+  outline-offset: 2px;
+}
+:global([data-theme='paper']) .add label {
+  border-color: var(--ink-2);
+}
+:global([data-theme='mallang']) .add label {
+  border-color: var(--ink-2);
+  border-radius: 22px;
+  font-family: var(--font-head);
+  font-size: 18px;
+}
+
+/* 제한 안내 */
+.limit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--ink-2);
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+:global([data-theme='paper']) .limit {
+  border-top-style: dashed;
+}
+.dots {
+  display: flex;
+  gap: 4px;
+}
+.dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent);
+  display: inline-block;
+}
+.dots i[data-on='true'] {
+  background: var(--accent);
+}
+.ghost {
+  margin-left: auto;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--r);
+  border: var(--border-strong);
+  background: var(--paper-alt);
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+.ghost[aria-pressed='true'] {
+  background: var(--tab-active-bg);
+  color: #ffffff;
+  border-color: transparent;
+}
+:global([data-theme='mallang']) .ghost {
+  border-radius: 999px;
+  border-width: 2px;
+}
+
+/* ───────── 종이 수첩: 폴라로이드 + 마스킹 테이프 ───────── */
+:global([data-theme='paper']) .photo {
+  background: #ffffff;
+  padding: 10px 10px 0;
+  box-shadow: 0 2px 8px rgba(80, 60, 30, 0.22);
+  gap: 0;
+}
+:global([data-theme='paper']) .photo:nth-child(3n + 1) {
+  transform: rotate(-1.6deg);
+}
+:global([data-theme='paper']) .photo:nth-child(3n + 2) {
+  transform: rotate(1.8deg);
+}
+:global([data-theme='paper']) .photo:nth-child(3n) {
+  transform: rotate(-1.2deg);
+}
+:global([data-theme='paper']) .capInput {
+  font-family: var(--font-hand);
+  font-size: 22px;
+  font-weight: 400;
+  text-align: center;
+  color: #2b2a28;
+}
+:global([data-theme='paper']) .tools {
+  padding-bottom: 8px;
+}
+.tape {
+  position: absolute;
+  width: 86px;
+  height: 22px;
+  left: 50%;
+  top: -18px;
+  transform: translateX(-50%) rotate(-4deg);
+  background: rgba(201, 154, 46, 0.45);
+  pointer-events: none;
+}
+.photo:nth-child(3n + 2) .tape {
+  left: auto;
+  right: -14px;
+  top: -8px;
+  transform: rotate(32deg);
+  background: rgba(46, 106, 134, 0.35);
+}
+.photo:nth-child(3n) .tape {
+  background: rgba(168, 67, 44, 0.32);
+}
+
+/* ───────── 항공 여행: 카메라 뷰파인더 + 촬영 시각 ───────── */
+:global([data-theme='voyage']) .frame {
+  border-radius: 12px;
+  overflow: hidden;
+}
+.vf {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 0 solid #ffffff;
+  pointer-events: none;
+}
+.tl {
+  left: 10px;
+  top: 10px;
+  border-left-width: 2px;
+  border-top-width: 2px;
+}
+.tr {
+  right: 10px;
+  top: 10px;
+  border-right-width: 2px;
+  border-top-width: 2px;
+}
+.bl {
+  left: 10px;
+  bottom: 10px;
+  border-left-width: 2px;
+  border-bottom-width: 2px;
+}
+.br {
+  right: 10px;
+  bottom: 10px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+}
+.rec {
+  position: absolute;
+  left: 34px;
+  top: 11px;
+  font-family: var(--font-code);
+  font-size: 11px;
+  color: #ffffff;
+  background: rgba(15, 42, 68, 0.72);
+  padding: 1px 6px;
+  border-radius: 4px;
+  pointer-events: none;
+}
+:global([data-theme='voyage']) .coverBadge {
+  left: auto;
+  right: 34px;
+}
+
+/* ───────── 말랑 깜찍: 흰 테두리 스티커 + 작은 스티커 ───────── */
+:global([data-theme='mallang']) .photo:nth-child(3n + 1) {
+  transform: rotate(-1.6deg);
+}
+:global([data-theme='mallang']) .photo:nth-child(3n + 2) {
+  transform: rotate(1.4deg);
+}
+:global([data-theme='mallang']) .photo:nth-child(3n) {
+  transform: rotate(-1deg);
+}
+:global([data-theme='mallang']) .frame {
+  border-radius: 22px;
+  border: 7px solid #ffffff;
+  box-shadow:
+    0 0 0 2.5px var(--ink),
+    0 6px 0 2.5px var(--ink);
+}
+:global([data-theme='mallang']) .open {
+  border-radius: 15px;
+}
+:global([data-theme='mallang']) .capInput {
+  font-family: var(--font-hand);
+  font-size: 20px;
+  font-weight: 400;
+}
+.sticker {
+  position: absolute;
+  right: -14px;
+  top: -16px;
+  pointer-events: none;
+}
+.photo:nth-child(3n + 2) .sticker {
+  right: auto;
+  left: -14px;
+  top: auto;
+  bottom: -12px;
+}
+.photo:nth-child(3n) .sticker {
+  top: auto;
+  bottom: -12px;
+  right: -12px;
+}
+
+@media (max-width: 639px) {
+  .frame,
+  .add {
+    height: 130px;
+    min-height: 130px;
+  }
+  .photo:first-child .frame {
+    height: 210px;
+  }
+  .photos[data-editing] .photo:first-child .frame {
+    height: 130px;
+  }
+  .add label {
+    font-size: 13px;
+  }
+}

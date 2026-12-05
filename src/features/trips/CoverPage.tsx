@@ -6,6 +6,7 @@ import { LoadError } from '../../components/LoadError'
 import { PageHeader } from '../../components/PageHeader'
 import ui from '../../components/ui.module.css'
 import { dayNumber, nightsLabel, periodLabel, shortDate, today, weekday } from '../../lib/dates'
+import { useSignedUrls } from '../days/api'
 import { useTrip } from './api'
 import { TripNotFound } from './TripNotFound'
 import styles from './CoverPage.module.css'
@@ -14,6 +15,8 @@ import styles from './CoverPage.module.css'
 export function CoverPage() {
   const { id = '' } = useParams()
   const detail = useTrip(id)
+  const coverPath = detail.data?.trip.cover_photo_path
+  const coverUrl = useSignedUrls(coverPath ? [coverPath] : []).data?.[coverPath ?? '']
 
   if (detail.isPending) return <p role="status">여행을 불러오는 중…</p>
   if (detail.isError)
@@ -58,7 +61,7 @@ export function CoverPage() {
 
   return (
     <>
-      <PageHeader crumb="책장" title={trip.title} />
+      <PageHeader crumb={<Link to="/">책장</Link>} title={trip.title} />
 
       <section className={styles.top} aria-label="여행 요약">
         <BookCover
@@ -69,6 +72,7 @@ export function CoverPage() {
           code={trip.code}
           destination={trip.destination}
           coverColor={trip.cover_color}
+          photoUrl={coverUrl}
           straight
         />
         <div className={styles.info}>
