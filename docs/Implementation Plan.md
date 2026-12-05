@@ -86,13 +86,13 @@
 
 | 영역 | 선택 | 메모 |
 |---|---|---|
-| 빌드 | Vite + React 18 + TypeScript (strict) | Node 24, npm 사용 (현재 PC에 설치됨) |
+| 빌드 | Vite 8 + React 19 + TypeScript (strict) | Node 24, npm 사용 (현재 PC에 설치됨) |
 | 라우팅 | React Router | `createBrowserRouter`, 로그인 보호 라우트 |
 | 서버 상태 | TanStack Query | 캐시, 낙관적 업데이트, 자동 저장 재시도 |
 | DB·인증·파일 | `@supabase/supabase-js` | anon(publishable) 키 + RLS |
 | 스타일 | CSS Modules + 전역 테마 CSS | 테마별 차이는 `:global([data-theme="paper"]) .x` 형태 |
 | 끌어서 순서 바꾸기 | `@dnd-kit` | 사진·체크리스트 순서. 터치·키보드 지원 |
-| 지도 | Leaflet + react-leaflet | React 18과 맞는 버전을 M3 착수 시 공식 문서로 확인 |
+| 지도 | Leaflet + react-leaflet | React 19에 맞는 버전을 M3 착수 시 공식 문서로 확인 |
 | 그래프 | Recharts | 경비·통계 |
 | 날짜 | `date-fns` | 한국어 형식, 기간 → 날짜 목록 |
 | EXIF | `exifr` | 촬영 시각만 읽음 |

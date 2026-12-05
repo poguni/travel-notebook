@@ -6,11 +6,12 @@
 |---|---|
 | 제품명 | 여행 수첩 / Travel Notebook |
 | 문서 종류 | 제품 요구사항 문서(PRD) |
-| 문서 버전 | v1.1 (디자인 시안 3종 반영) |
-| 작성일 | 2026-12-03 |
-| 디자인 시안 | `docs/design/theme-1-paper.html`, `theme-2-voyage.html`, `theme-3-mallang.html` |
-| 디자인 가이드 | `docs/DESIGN.md` |
-| 상태 | 초안 (구현 착수 전 검토용) |
+| 문서 버전 | v1.2 (구현 계획 인터뷰 결정 사항 반영) |
+| 작성일 | 2026-12-03 (v1.2 수정 2026-12-05) |
+| 디자인 시안 | `design/theme-1-paper.html`, `theme-2-voyage.html`, `theme-3-mallang.html` |
+| 디자인 가이드 | `design/DESIGN.md` |
+| 구현 계획 | `docs/Implementation Plan.md` |
+| 상태 | 확정 (구현 진행 중) |
 | 플랫폼 | 반응형 웹앱 (데스크탑·태블릿·스마트폰) |
 | 기술 구성 | React + Vite + TypeScript, Supabase, Vercel |
 
@@ -144,7 +145,8 @@
 - 이메일과 비밀번호로 회원가입하고 로그인합니다.
 - 비밀번호 재설정 메일을 보낼 수 있습니다.
 - 로그인 상태를 유지하며, 로그인하지 않은 사용자는 로그인 화면으로 이동합니다.
-- 로그아웃과 계정 삭제(모든 데이터와 사진 삭제)를 제공합니다.
+- 로그아웃과 "여행 수첩 데이터 모두 삭제"(이 앱의 모든 데이터와 사진 삭제)를 제공합니다.
+- Supabase 프로젝트를 다른 여행 앱과 함께 쓰므로, 로그인 계정 자체는 지우지 않습니다.
 
 **완료 조건**
 
@@ -165,9 +167,11 @@
 | 제목 | 예: 오사카 3박 4일 | 예 |
 | 여행 기간 | 시작일 ~ 종료일 | 예 |
 | 대표 사진 | 표지 사진 1장 | 아니요 |
-| 표지 색 | 수첩 표지 색 8가지 중 선택 | 예 (기본값 있음) |
+| 표지 색 | 수첩 표지 색 8가지 중 선택 (색 번호로 저장, 테마마다 어울리는 색으로 표시) | 예 (기본값 있음) |
 | 표지 스탬프 | 표지에 찍을 스탬프 | 아니요 |
 | 여행지 | 도시·국가 이름 | 아니요 |
+| 코드 | 공항·도시 코드 3~4자 (예: KIX). 항공 여행 표지와 쪽 도장에 표시 | 아니요 |
+| 도장 이름 | 쪽 도장에 찍을 영문 도시 이름 (예: OSAKA). 비어 있으면 여행지 이름 사용 | 아니요 |
 | 태그 | 예: #가족여행 #해외 | 아니요 |
 | 현지 통화·환율 | 경비 가계부에서 사용 | 아니요 |
 
@@ -199,9 +203,11 @@
 | 티켓 | 출발지 → 도착지, 교통편(비행기·기차·버스·배), 날짜·시각을 넣은 티켓 모양 카드 |
 | 스탬프 | 도시, 랜드마크, 음식, 교통 등 기본 스탬프 20종 이상 |
 | 마스킹 테이프 | 사진 모서리에 붙이는 테이프, 색과 무늬 선택 |
-| 배치 | 쪽 안의 정해진 영역에 배치하고, 위치와 각도를 조금씩 조절 |
+| 배치 | 티켓은 기록 쪽의 "오늘의 티켓" 칸에 고정. 스탬프와 마스킹 테이프는 쪽 위에 끌어 놓고 위치와 각도를 조절 |
 
-- 쪽 하나에 꾸미기 요소는 최대 5개까지 둘 수 있습니다(수첩을 가볍게 유지).
+- 쪽 하나에 꾸미기 요소는 티켓을 포함해 최대 5개까지 둘 수 있습니다(수첩을 가볍게 유지).
+- 쪽 도장(원형 도장·공항 소인·"참 잘했어요")은 그날 기록이 있으면 자동으로 찍히며 꾸미기 개수에 넣지 않습니다.
+- 자유 배치 요소는 키보드(화살표로 이동, `[` `]`로 회전, Delete로 삭제)로도 조작할 수 있습니다.
 - 스탬프와 티켓은 SVG로 만들어 화면 크기와 관계없이 선명하게 보이도록 합니다.
 - 꾸미기 데이터(티켓 내용, 스탬프 종류, 위치)는 테마와 따로 저장합니다. 같은 티켓이 테마에 따라 모양만 바뀌어 보입니다.
 
@@ -225,10 +231,10 @@
 
 ### 4.10 F-09 지도와 동선
 
-- 날짜별로 방문한 장소를 기록합니다(이름, 메모, 위치).
+- 날짜별로 방문한 장소를 기록합니다(이름, 메모, 위치, 방문 시각).
 - 위치 입력 방법
   1. 지도에서 직접 위치를 눌러 핀 꽂기
-  2. 장소 이름으로 검색 (OpenStreetMap Nominatim, 사용 정책에 따라 초당 1회 이하 요청)
+  2. 장소 이름으로 검색 (OpenStreetMap Nominatim, 사용 정책에 따라 검색 버튼을 누를 때만 초당 1회 이하 요청, 자동 완성 없음)
 - 여행 지도 화면에서 모든 장소를 핀으로 보여 주고, 방문 순서대로 선을 이어 동선을 그립니다.
 - 날짜별로 색을 달리하고, 특정 날짜만 골라 볼 수 있습니다.
 - 핀을 누르면 장소 정보와 해당 날짜 쪽으로 가는 링크를 보여 줍니다.
@@ -236,7 +242,7 @@
 ### 4.11 F-10 여행 경비 가계부
 
 - 지출 항목: 날짜, 분류, 내용, 금액, 통화, 결제 수단(현금·카드)
-- 분류: 식비, 교통, 숙박, 관광·입장료, 쇼핑, 기타
+- 분류: 식비, 교통, 숙박, 관광·입장료, 쇼핑, 기타 (그래프 색은 DESIGN.md 4.9)
 - 여행마다 현지 통화와 환율을 직접 입력합니다. 예: 1 JPY = 9.2 KRW
 - 지출마다 입력 당시 환율을 함께 저장해, 나중에 여행 환율을 바꿔도 기존 기록의 원화 금액이 흔들리지 않게 합니다.
 - 화면에 보여 줄 내용
@@ -277,7 +283,7 @@
 
 ### 4.16 F-19 테마 선택
 
-- 설정 화면과 사이드바 아래쪽(스마트폰은 설정 탭)에서 테마를 고릅니다.
+- 설정 화면과 사이드바 아래쪽(스마트폰·태블릿은 화면 제목 아래와 상단 설정 버튼으로 여는 설정 화면)에서 테마를 고릅니다.
 - 테마를 바꾸면 새로 고침 없이 바로 적용되고, 기록 내용과 버튼 위치는 그대로 유지됩니다.
 - 고른 테마는 계정에 저장해 다른 기기에서도 같은 테마로 보입니다. 로그인 전에는 기본 테마(종이 수첩)를 씁니다.
 - 테마 세 가지의 자세한 디자인은 7장을 따릅니다.
@@ -325,7 +331,10 @@
 | 여행 설정 | `/trips/:id/settings` | 기록 제한, 통화·환율, 삭제 |
 | 검색 | `/search` | 검색창, 결과 목록 |
 | 통계 | `/stats` | 요약 수치, 그래프 |
-| 설정 | `/settings` | 테마 선택, 계정, 내보내기, 로그아웃 |
+| 설정 | `/settings` | 테마 선택, 표시 이름, 내보내기, 로그아웃, 데이터 모두 삭제 |
+| 오늘 쪽 바로 가기 | `/today` | 화면 없이 "현재 여행"의 쪽으로 이동 (하단 탭 "오늘 쪽", "+") |
+
+**현재 여행 고르기**: 오늘이 기간 안에 있는 여행(여러 개면 시작일이 늦은 것)의 오늘 쪽 → 없으면 마지막으로 연 여행 → 여행이 없으면 새 여행 만들기. 사이드바의 지도·경비·준비물·일정도 같은 규칙으로 여행을 정합니다.
 
 ### 5.3 주요 사용자 흐름
 
@@ -371,9 +380,9 @@
 
 ## 7. 디자인 가이드
 
-디자인 시안 파일: `docs/design/theme-1-paper.html`, `theme-2-voyage.html`, `theme-3-mallang.html` (어느 파일에서든 세 테마로 바꿔 볼 수 있습니다)
+디자인 시안 파일: `design/theme-1-paper.html`, `theme-2-voyage.html`, `theme-3-mallang.html` (어느 파일에서든 세 테마로 바꿔 볼 수 있습니다)
 
-토큰 전체 값, 글자 크기, 컴포넌트별 모양, 구현 방법은 디자인 가이드 `docs/DESIGN.md`에 자세히 적었습니다. 이 장과 DESIGN.md는 같은 내용을 담아야 하며, 한쪽을 고치면 다른 쪽도 함께 고칩니다.
+토큰 전체 값, 글자 크기, 컴포넌트별 모양, 구현 방법은 디자인 가이드 `design/DESIGN.md`에 자세히 적었습니다. 이 장과 DESIGN.md는 같은 내용을 담아야 하며, 한쪽을 고치면 다른 쪽도 함께 고칩니다.
 
 ### 7.1 테마 원칙
 
@@ -470,7 +479,7 @@
 
 | 영역 | 선택 | 이유 |
 |---|---|---|
-| 프론트엔드 | React 18 + Vite + TypeScript | 컴포넌트 단위 확장, 빠른 개발 서버, 타입 안정성 |
+| 프론트엔드 | React 19 + Vite 8 + TypeScript | 컴포넌트 단위 확장, 빠른 개발 서버, 타입 안정성 |
 | 라우팅 | React Router | 화면별 주소 관리 |
 | 서버 상태 | TanStack Query | 데이터 캐시, 재요청, 낙관적 업데이트 |
 | 스타일 | CSS Modules + CSS 변수 (`data-theme`) | 세 테마를 같은 토큰 이름으로 전환 |
@@ -490,8 +499,11 @@
    ▼
 [Supabase]
    ├─ Auth      : 회원가입, 로그인
-   ├─ Postgres  : 여행, 쪽, 장소, 경비 … (RLS 적용)
-   └─ Storage   : trip-photos 비공개 버킷
+   ├─ Postgres  : tn_trips, tn_days, tn_places, tn_expenses … (RLS 적용)
+   └─ Storage   : tn-photos 비공개 버킷
+
+※ 이 Supabase 프로젝트는 앞으로 만들 여러 여행 앱이 함께 씁니다.
+   이 앱의 테이블·함수는 tn_ 접두어, 버킷은 tn-photos를 쓰고 다른 앱의 객체와 인증 설정은 건드리지 않습니다.
 
 [Vercel] : 빌드된 정적 파일 배포, 환경 변수 관리
 [OpenStreetMap] : 지도 타일, 장소 검색
@@ -516,11 +528,14 @@ src/
 │  └─ stats/
 ├─ lib/          supabase 클라이언트, 사진 처리, 날짜 유틸
 ├─ components/   공용 UI (버튼, 모달, 탭 등)
+├─ theme/        테마 전환, 글꼴 불러오기, 표지 색 팔레트
 └─ styles/
    ├─ tokens.css       공통 토큰 이름
    └─ themes/          paper.css, voyage.css, mallang.css (토큰 값과 장식)
 supabase/
-└─ schema.sql    테이블, RLS, 저장소 정책
+└─ migrations/   tn_ 테이블, RLS, 저장소 정책 (순서대로 적용)
+design/          디자인 가이드와 시안
+docs/            PRD, 구현 계획, 안내서
 ```
 
 ### 8.4 환경 변수
@@ -537,45 +552,52 @@ supabase/
 
 ## 9. 데이터 모델
 
-모든 테이블은 `id`(uuid), `user_id`(작성자), `created_at`, `updated_at`을 가집니다. 아래 표에서는 이 공통 열을 생략합니다.
+이 Supabase 프로젝트는 여러 여행 앱이 함께 쓰므로, 이 앱의 테이블과 함수 이름은 모두 `tn_`(Travel Notebook)으로 시작합니다.
 
-### 9.0 profiles (사용자 설정)
+모든 테이블은 `id`(uuid), `user_id`(작성자), `created_at`, `updated_at`을 가집니다. 아래 표에서는 이 공통 열을 생략합니다. 실제 정의는 `supabase/migrations/`에 있습니다.
+
+### 9.0 tn_settings (사용자 설정)
+
+다른 앱과 겹칠 수 있는 `profiles` 대신 이 앱 전용 설정 테이블을 씁니다. 사용자당 한 행이며 `user_id`가 기본 키입니다.
 
 | 열 | 형식 | 설명 |
 |---|---|---|
-| id | uuid | `auth.users.id`와 같은 값 |
+| user_id | uuid | `auth.users.id`와 같은 값 (기본 키) |
 | theme | text | `paper`(기본), `voyage`, `mallang` |
 | display_name | text | 표시 이름 (선택) |
+| last_trip_id | uuid | 마지막으로 연 여행 (선택, 기기 간 공유) |
 
-### 9.1 trips (여행)
+### 9.1 tn_trips (여행)
 
 | 열 | 형식 | 설명 |
 |---|---|---|
 | title | text | 여행 제목 |
 | destination | text | 여행지 |
-| start_date, end_date | date | 여행 기간 |
+| code | text | 공항·도시 코드 (예: KIX, 선택) |
+| stamp_label | text | 쪽 도장의 영문 도시 이름 (예: OSAKA, 선택) |
+| start_date, end_date | date | 여행 기간 (종료일 ≥ 시작일) |
 | cover_photo_path | text | 표지 사진 경로 |
-| cover_color | text | 표지 색 |
+| cover_color | smallint | 표지 색 번호 0~7 (테마별 팔레트로 표시) |
 | cover_stamp | text | 표지 스탬프 |
 | tags | text[] | 태그 |
-| currency_code | text | 현지 통화 (예: JPY) |
-| exchange_rate | numeric | 현지 통화 1단위당 원화 |
+| currency_code | text | 현지 통화 (예: JPY), 기본 KRW |
+| exchange_rate | numeric | 현지 통화 1단위당 원화, 기본 1 |
 | budget_krw | numeric | 예산 (원화) |
-| photo_limit | int | 하루 사진 제한, 기본 3 |
-| line_limit | int | 기록 줄 수 제한, 기본 3 |
+| photo_limit | smallint | 하루 사진 제한 1~9, 기본 3 |
+| line_limit | smallint | 기록 줄 수 제한 1~10, 기본 3 |
 
-### 9.2 days (날짜별 쪽)
+### 9.2 tn_days (날짜별 쪽)
 
 | 열 | 형식 | 설명 |
 |---|---|---|
 | trip_id | uuid | 여행 |
 | date | date | 날짜 (여행 안에서 중복 불가) |
 | lines | text[] | 세 줄 기록 |
-| weather | text | 날씨 코드 |
+| weather | text | 날씨 코드: `sunny` 맑음, `partly` 구름 조금, `cloudy` 흐림, `rain` 비, `snow` 눈, `wind` 바람, `fog` 안개 |
 | mood | smallint | 기분 1~5 |
-| decorations | jsonb | 티켓·스탬프·테이프 배치 정보 |
+| decorations | jsonb | 티켓 1개와 스탬프·테이프 배치 정보 (구현 계획 4.7) |
 
-### 9.3 photos (사진)
+### 9.3 tn_photos (사진)
 
 | 열 | 형식 | 설명 |
 |---|---|---|
@@ -585,8 +607,9 @@ supabase/
 | position | smallint | 쪽 안의 순서 |
 | caption | text | 짧은 설명 |
 | width, height | int | 크기 |
+| taken_at | timestamptz | 촬영 시각 (EXIF에서 시각만 읽음, 선택) |
 
-### 9.4 places (장소)
+### 9.4 tn_places (장소)
 
 | 열 | 형식 | 설명 |
 |---|---|---|
@@ -594,22 +617,23 @@ supabase/
 | name | text | 장소 이름 |
 | lat, lng | double precision | 위도, 경도 |
 | visit_order | int | 그날 방문 순서 |
+| visit_time | time | 방문 시각 (선택) |
 | memo | text | 메모 |
 
-### 9.5 expenses (경비)
+### 9.5 tn_expenses (경비)
 
 | 열 | 형식 | 설명 |
 |---|---|---|
 | trip_id | uuid | 여행 |
 | date | date | 지출일 |
-| category | text | 분류 |
+| category | text | 분류: `food`, `transport`, `lodging`, `sight`, `shopping`, `etc` |
 | title | text | 내용 |
 | amount | numeric | 금액 |
 | currency_code | text | 통화 |
 | rate_to_krw | numeric | 입력 당시 환율 |
-| payment | text | 현금·카드 |
+| payment | text | `cash` 현금, `card` 카드 |
 
-### 9.6 checklist_items (준비물)
+### 9.6 tn_checklist_items (준비물)
 
 | 열 | 형식 | 설명 |
 |---|---|---|
@@ -619,7 +643,7 @@ supabase/
 | checked | boolean | 확인 여부 |
 | position | int | 순서 |
 
-### 9.7 plans (일정)
+### 9.7 tn_plans (일정)
 
 | 열 | 형식 | 설명 |
 |---|---|---|
@@ -627,32 +651,34 @@ supabase/
 | date | date | 날짜 |
 | time | time | 시간 (선택) |
 | title | text | 일정 제목 |
-| place_id | uuid | 연결한 장소 (선택) |
+| place_id | uuid | 연결한 장소 (선택, 장소를 지우면 연결만 풀림) |
 | memo | text | 메모 |
 | done | boolean | 완료 여부 |
 
 ### 9.8 관계
 
 ```
-auth.users 1 ─ 1 profiles
-auth.users 1 ─ N trips
-trips      1 ─ N days, photos, places, expenses, checklist_items, plans
-days       1 ─ N photos, places
-places     1 ─ N plans (선택 연결)
+auth.users 1 ─ 1 tn_settings
+auth.users 1 ─ N tn_trips
+tn_trips   1 ─ N tn_days, tn_photos, tn_places, tn_expenses, tn_checklist_items, tn_plans
+tn_days    1 ─ N tn_photos, tn_places
+tn_places  1 ─ N tn_plans (선택 연결)
 ```
 
 - 여행을 지우면 연결된 행이 모두 함께 지워집니다(`on delete cascade`).
+- 자식 테이블은 `(trip_id, user_id)` 복합 외래 키로 연결해, 다른 사용자의 여행에 행을 붙일 수 없게 합니다.
 - Storage의 사진 파일은 DB 삭제와 함께 앱에서 지웁니다.
 
 ---
 
 ## 10. 보안과 개인정보
 
-- 모든 테이블에 RLS를 켜고, `user_id = auth.uid()`인 행만 읽고 쓰도록 정책을 만듭니다.
-- 사진 버킷 `trip-photos`는 비공개로 만들고, 경로를 `{user_id}/{trip_id}/{파일 이름}`으로 정해 자기 폴더에만 접근하도록 합니다.
+- 모든 `tn_` 테이블에 RLS를 켜고, `user_id = auth.uid()`인 행만 읽고 쓰도록 정책을 만듭니다.
+- 사진 버킷 `tn-photos`는 비공개로 만들고, 경로를 `{user_id}/{trip_id}/{파일 이름}`으로 정해 자기 폴더에만 접근하도록 합니다.
 - 사진은 유효 시간이 정해진 서명 URL로만 보여 줍니다.
 - 사진의 위치 정보(EXIF)는 업로드 전에 브라우저에서 지웁니다. 지도 기록은 사용자가 직접 입력한 장소만 씁니다.
-- 계정 삭제 시 DB 행과 사진 파일을 모두 지웁니다.
+- "데이터 모두 삭제" 시 이 앱의 DB 행과 사진 파일을 모두 지웁니다. 다른 앱과 함께 쓰는 로그인 계정은 지우지 않습니다.
+- 공용 프로젝트의 인증 설정(Site URL 등)은 바꾸지 않고, 비밀번호 재설정에 필요한 Redirect URL만 추가합니다.
 
 ---
 
@@ -715,6 +741,7 @@ places     1 ─ N plans (선택 연결)
 | 환율 직접 입력 실수 | 경비 합계 오류 | 입력 시 예시 표시, 지출마다 환율을 따로 저장 |
 | 테마 세 가지 유지 부담 | 새 화면마다 세 번 디자인, 한 테마만 깨짐 | 공통 토큰만 쓰도록 규칙화, 화면마다 세 테마 화면 확인을 완료 조건에 포함 |
 | 웹 글꼴 용량 (한글 글꼴 7종) | 첫 화면 표시 지연 | 현재 테마 글꼴만 불러오기, 필요한 굵기만 지정 |
+| 여러 앱이 Supabase 프로젝트 하나를 함께 씀 | 이름 충돌, 다른 앱 데이터·설정 훼손, 저장 용량 공유 | `tn_` 접두어와 `tn-photos` 버킷, 인증 설정은 Redirect URL 추가만, 로그인 계정은 지우지 않음 |
 
 > 요금제 한도와 정책은 바뀔 수 있으므로, 구현 시점에 Supabase 공식 문서를 다시 확인합니다.
 
@@ -739,6 +766,19 @@ places     1 ─ N plans (선택 연결)
 | 디자인 | 테마 3종: 종이 수첩(기본), 항공 여행, 말랑 깜찍. 앱 안에서 바꿔 쓸 수 있도록 기능 호환 |
 | 깜찍 테마 글꼴 | 주아체 대신 Gaegu, Gowun Dodum |
 | 배포 | Vercel |
+
+구현 계획 인터뷰(2026-12-05)에서 정한 내용입니다.
+
+| 질문 | 결정 |
+|---|---|
+| 폴더 구조 | 현재 구조를 따름. 디자인 파일은 `design/`, 문서는 `docs/` |
+| Supabase 프로젝트 | 이미 만들어 두었고, 앞으로 만들 여행 앱들과 함께 씀 |
+| DB 구분 | `public` 스키마 + `tn_` 접두어, 버킷 `tn-photos` |
+| 계정 삭제 | 로그인 계정은 두고 이 앱 데이터와 사진만 삭제 |
+| 날씨 종류 | 7종 (맑음, 구름 조금, 흐림, 비, 눈, 바람, 안개) |
+| 꾸미기 | 티켓은 고정 칸, 스탬프·테이프는 자유 배치, 쪽당 티켓 포함 최대 5개 |
+| 현재 여행 | 오늘 포함 여행 → 마지막으로 연 여행 → 새 여행 만들기 |
+| 사용자 | 당분간 본인만 사용 |
 
 ---
 
