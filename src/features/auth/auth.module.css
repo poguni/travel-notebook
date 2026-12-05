@@ -1,0 +1,90 @@
+.screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+}
+.card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--paper);
+  color: var(--ink);
+  border: var(--border-strong);
+  border-radius: var(--r-page);
+  padding: 32px 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+:global([data-theme='paper']) .card {
+  background-image: linear-gradient(#ece2cb 1px, transparent 1px);
+  background-size: 100% 32px;
+  box-shadow: 0 14px 22px rgba(80, 60, 30, 0.22);
+}
+:global([data-theme='voyage']) .card {
+  box-shadow: 0 10px 30px rgba(15, 42, 68, 0.12);
+}
+:global([data-theme='mallang']) .card {
+  border-width: 3px;
+  box-shadow: 0 8px 0 var(--ink);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.brandName {
+  display: block;
+  font-family: var(--font-head);
+  font-size: var(--brand-size);
+  font-weight: 700;
+  line-height: 1.1;
+}
+.brandSub {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--ink-2);
+}
+.title {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 24px;
+  font-weight: 700;
+}
+:global([data-theme='mallang']) .title {
+  font-size: 30px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+}
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent-2);
+  font-weight: 700;
+}
+
+.splash {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-head);
+  font-size: 18px;
+  color: var(--ink-2);
+}

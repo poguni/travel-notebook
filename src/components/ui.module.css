@@ -1,0 +1,92 @@
+/* 여러 화면이 함께 쓰는 버튼과 입력 칸 (DESIGN.md 4.1). 누르는 영역은 최소 44px입니다. */
+
+.btnPrimary,
+.btnGhost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: var(--r);
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+  text-decoration: none;
+}
+.btnPrimary {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 0;
+}
+.btnGhost {
+  background: var(--paper-alt);
+  color: var(--ink);
+  border: var(--border-strong);
+  font-weight: 500;
+}
+.btnPrimary:disabled,
+.btnGhost:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+/* 말랑 깜찍: 알약 모양 + 아래 단색 그림자 */
+:global([data-theme='mallang']) .btnPrimary {
+  border-radius: 999px;
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+}
+:global([data-theme='mallang']) .btnGhost {
+  border-radius: 999px;
+  border-width: 2px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.label {
+  font-size: 14px;
+  font-weight: 700;
+}
+.input {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--r);
+  border: var(--border-strong);
+  background: var(--paper-alt);
+  color: var(--ink);
+  font-size: 16px; /* iOS에서 입력 칸을 누를 때 화면이 확대되지 않도록 16px 이상 */
+}
+:global([data-theme='paper']) .input {
+  border-color: var(--ink-2);
+}
+:global([data-theme='mallang']) .input {
+  border-radius: 16px;
+  border-width: 2px;
+}
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* 알림: 오류는 강조색 테두리, 안내는 보조 강조색 테두리 (색만으로 구분하지 않도록 제목 글자를 함께 씀) */
+.alert,
+.notice {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--r);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.alert {
+  background: var(--accent-soft);
+  border-left: 4px solid var(--accent);
+}
+.notice {
+  background: var(--accent-2-soft);
+  border-left: 4px solid var(--accent-2);
+}
