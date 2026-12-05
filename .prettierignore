@@ -1,0 +1,8 @@
+dist
+coverage
+playwright-report
+test-results
+package-lock.json
+# 디자인 시안과 문서는 원본 그대로 둡니다
+design
+docs
