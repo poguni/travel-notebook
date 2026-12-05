@@ -26,6 +26,8 @@ import {
   reorderPhotos,
   saveCaption,
   setCoverPhoto,
+  PartialPhotoError,
+  replacePhoto,
   uploadPhoto,
   useSignedUrls,
   type Day,
@@ -59,6 +61,10 @@ export function PhotoSection({ trip, day, photos }: PhotoSectionProps) {
   const { user } = useAuth()
   const queryClient = useQueryClient()
   const inputId = useId()
+  // "다른 사진으로 바꾸기": 숨긴 파일 칸 하나를 여러 사진이 함께 씁니다
+  const replaceInput = useRef<HTMLInputElement>(null)
+  const replaceTarget = useRef<Photo | null>(null)
+  const [replacingId, setReplacingId] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const [message, setMessage] = useState<{ kind: 'error' | 'notice'; text: string } | null>(null)
@@ -154,6 +160,40 @@ export function PhotoSection({ trip, day, photos }: PhotoSectionProps) {
     } finally {
       setProgress(null)
     }
+  }
+
+  function startReplace(photo: Photo) {
+    replaceTarget.current = photo
+    replaceInput.current?.click()
+  }
+
+  async function onReplaceFile(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    const photo = replaceTarget.current
+    replaceTarget.current = null
+    if (!user || !photo || !file) return
+    if (!isImageFile(file)) {
+      setMessage({ kind: 'error', text: '사진 파일만 올릴 수 있어요.' })
+      return
+    }
+    setMessage(null)
+    setReplacingId(photo.id)
+    try {
+      await replacePhoto(user.id, photo, file, trip.cover_photo_path)
+      setMessage({ kind: 'notice', text: '사진을 바꿨어요. 예전 사진 파일은 지웠어요.' })
+    } catch (err) {
+      setMessage({
+        kind: 'error',
+        text:
+          err instanceof PhotoError || err instanceof PartialPhotoError
+            ? err.message
+            : '사진을 바꾸지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.',
+      })
+    } finally {
+      setReplacingId(null)
+    }
+    await refresh()
   }
 
   async function onRemove(photo: Photo) {
@@ -255,6 +295,9 @@ export function PhotoSection({ trip, day, photos }: PhotoSectionProps) {
               isCover={trip.cover_photo_path === p.thumb_path}
               onOpen={() => setViewing(p)}
               onRemove={() => setAskRemove(p)}
+              onReplace={() => startReplace(p)}
+              replacing={replacingId === p.id}
+              locked={replacingId !== null}
               onCover={() => onCover(p)}
               onMove={(delta) => onReorder(i, i + delta)}
               total={photos.length}
@@ -313,10 +356,20 @@ export function PhotoSection({ trip, day, photos }: PhotoSectionProps) {
       </div>
       {editing && (
         <p className={ui.hint}>
-          손잡이를 끌거나 앞으로·뒤로 버튼으로 순서를 바꿔요. 첫 사진이 크게 보여요.
+          손잡이를 끌거나 앞으로·뒤로 버튼으로 순서를 바꿔요. 다른 사진으로 바꿔도 순서와 설명은
+          그대로 남아요.
         </p>
       )}
 
+      <input
+        ref={replaceInput}
+        className="sr-only"
+        type="file"
+        accept="image/*"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={onReplaceFile}
+      />
       <PhotoViewer photo={viewing} onClose={() => setViewing(null)} />
       {askRemove && (
         <RemoveConfirm onConfirm={() => onRemove(askRemove)} onCancel={() => setAskRemove(null)} />
@@ -334,6 +387,11 @@ interface PhotoItemProps {
   onOpen: () => void
   onRemove: () => void
   onCover: () => void
+  onReplace: () => void
+  /** 이 사진을 바꾸는 중 */
+  replacing: boolean
+  /** 어느 사진이든 바꾸는 중이면 다른 정리 버튼을 잠급니다 */
+  locked: boolean
   /** -1: 앞으로, 1: 뒤로 */
   onMove: (delta: -1 | 1) => void
   total: number
@@ -370,6 +428,9 @@ function PhotoBody({
   onOpen,
   onRemove,
   onCover,
+  onReplace,
+  replacing,
+  locked,
   onMove,
   total,
   handleRef,
@@ -449,7 +510,16 @@ function PhotoBody({
           <button type="button" className={styles.tool} onClick={onCover} aria-pressed={isCover}>
             {isCover ? '표지에서 빼기' : '표지로'}
           </button>
-          <button type="button" className={styles.tool} onClick={onRemove}>
+          <button
+            type="button"
+            className={styles.tool}
+            aria-label={`${n}번째 사진을 다른 사진으로 바꾸기`}
+            disabled={locked}
+            onClick={onReplace}
+          >
+            {replacing ? '바꾸는 중…' : '다른 사진으로 바꾸기'}
+          </button>
+          <button type="button" className={styles.tool} onClick={onRemove} disabled={locked}>
             빼기
           </button>
         </div>

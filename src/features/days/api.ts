@@ -72,6 +72,41 @@ export async function saveCaption(photoId: string, caption: string): Promise<voi
   if (error) throw error
 }
 
+/** 줄인 사진 두 파일(보기용·썸네일)을 올린 결과 */
+interface UploadedFiles {
+  storage_path: string
+  thumb_path: string
+  width: number
+  height: number
+  taken_at: string | null
+}
+
+/** 사진을 줄여 두 파일로 올립니다. 하나라도 실패하면 올린 것을 지우고 오류를 던집니다. */
+async function uploadFiles(userId: string, tripId: string, file: File): Promise<UploadedFiles> {
+  const p = await preparePhoto(file)
+  const base = `${userId}/${tripId}/${crypto.randomUUID()}`
+  const storagePath = `${base}.${p.ext}`
+  const thumbPath = `${base}_thumb.${p.ext}`
+  const contentType = p.ext === 'webp' ? 'image/webp' : 'image/jpeg'
+  const bucket = supabase.storage.from(BUCKET)
+  const [full, thumb] = await Promise.all([
+    bucket.upload(storagePath, p.full, { contentType }),
+    bucket.upload(thumbPath, p.thumb, { contentType }),
+  ])
+  const error = full.error ?? thumb.error
+  if (error) {
+    await bucket.remove([storagePath, thumbPath])
+    throw error
+  }
+  return {
+    storage_path: storagePath,
+    thumb_path: thumbPath,
+    width: p.width,
+    height: p.height,
+    taken_at: p.takenAt,
+  }
+}
+
 /** 사진 한 장을 줄여서 올리고 행을 만듭니다. */
 export async function uploadPhoto(
   userId: string,
@@ -80,36 +115,45 @@ export async function uploadPhoto(
   file: File,
   position: number,
 ): Promise<void> {
-  const p = await preparePhoto(file)
-  const base = `${userId}/${tripId}/${crypto.randomUUID()}`
-  const storagePath = `${base}.${p.ext}`
-  const thumbPath = `${base}_thumb.${p.ext}`
-  const contentType = p.ext === 'webp' ? 'image/webp' : 'image/jpeg'
-  const bucket = supabase.storage.from(BUCKET)
-
-  const [full, thumb] = await Promise.all([
-    bucket.upload(storagePath, p.full, { contentType }),
-    bucket.upload(thumbPath, p.thumb, { contentType }),
-  ])
-  const { error } = full.error
-    ? full
-    : thumb.error
-      ? thumb
-      : await supabase.from('tn_photos').insert({
-          trip_id: tripId,
-          day_id: dayId,
-          storage_path: storagePath,
-          thumb_path: thumbPath,
-          position,
-          width: p.width,
-          height: p.height,
-          taken_at: p.takenAt,
-        })
+  const files = await uploadFiles(userId, tripId, file)
+  const { error } = await supabase
+    .from('tn_photos')
+    .insert({ trip_id: tripId, day_id: dayId, position, ...files })
   if (error) {
     // 행을 만들지 못했으면 올린 파일도 지워 고아 파일이 남지 않게 합니다
-    await bucket.remove([storagePath, thumbPath])
+    await supabase.storage.from(BUCKET).remove([files.storage_path, files.thumb_path])
     throw error
   }
+}
+
+/** 일부만 성공했을 때(사진은 바꿨지만 예전 파일을 못 지움) 사용자에게 그대로 보여 줄 오류 */
+export class PartialPhotoError extends Error {}
+
+/**
+ * 사진 한 장을 다른 사진으로 바꿉니다. 순서와 설명은 그대로 두고 파일만 바꿉니다.
+ * 순서: 새 파일 올리기 → 행 고치기(표지였다면 표지도) → 예전 두 파일 지우기
+ * (새 사진이 확실히 자리를 잡은 뒤 지우므로, 중간에 실패해도 사진이 사라지지 않습니다)
+ */
+export async function replacePhoto(
+  userId: string,
+  photo: Photo,
+  file: File,
+  coverPath: string | null,
+): Promise<void> {
+  const files = await uploadFiles(userId, photo.trip_id, file)
+  const { error } = await supabase.from('tn_photos').update(files).eq('id', photo.id)
+  if (error) {
+    await supabase.storage.from(BUCKET).remove([files.storage_path, files.thumb_path])
+    throw error
+  }
+  if (coverPath === photo.thumb_path) await setCoverPhoto(photo.trip_id, files.thumb_path)
+  const { error: removeError } = await supabase.storage
+    .from(BUCKET)
+    .remove([photo.storage_path, photo.thumb_path])
+  if (removeError)
+    throw new PartialPhotoError(
+      '사진은 바꿨지만 예전 사진 파일을 지우지 못했어요. 인터넷 연결을 확인해 주세요.',
+    )
 }
 
 /** 사진을 뺍니다: 파일 → 행 순서. 표지 사진이었다면 표지에서도 뺍니다. */

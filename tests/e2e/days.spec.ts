@@ -203,7 +203,7 @@ test('사진을 올리면 줄여서 위치 정보 없이 저장하고, 제한·�
 
   const big = await makeJpeg(page, 3000, 2000, '#2e6a86', true)
   const small = await makeJpeg(page, 800, 600, '#a8432c')
-  const fileInput = page.locator('input[type="file"]')
+  const fileInput = page.locator('input[type="file"][multiple]')
   await fileInput.setInputFiles([
     { name: 'castle.jpg', mimeType: 'image/jpeg', buffer: big },
     { name: 'market.jpg', mimeType: 'image/jpeg', buffer: small },
@@ -277,6 +277,57 @@ test('사진을 올리면 줄여서 위치 정보 없이 저장하고, 제한·�
   await expect.poll(() => db.tables.tn_trips[0].cover_photo_path).toBeNull()
 })
 
+test('다른 사진으로 바꾸면 순서·설명·표지는 그대로이고 예전 파일은 지워진다', async ({ page }) => {
+  const { db } = await loginAsFakeUser(page)
+  const trip = seedOsaka(db)
+  await page.goto(`/trips/${trip.id}/days/${DATES[0]}`)
+  const a = await makeJpeg(page, 1200, 800, '#2e6a86')
+  const b = await makeJpeg(page, 900, 600, '#c99a2e')
+  await page
+    .locator('input[type="file"][multiple]')
+    .first()
+    .setInputFiles([
+      { name: 'a.jpg', mimeType: 'image/jpeg', buffer: a },
+      { name: 'b.jpg', mimeType: 'image/jpeg', buffer: b },
+    ])
+  await expect(page.getByText('사진 2/3')).toBeVisible()
+  await page.getByLabel('1번째 사진 설명').fill('오사카성 천수각')
+  await expect.poll(() => db.tables.tn_photos[0].caption).toBe('오사카성 천수각')
+
+  await page.getByRole('button', { name: '사진 정리' }).click()
+  await page.getByRole('button', { name: '표지로' }).first().click()
+  await expect
+    .poll(() => db.tables.tn_trips[0].cover_photo_path)
+    .toBe(db.tables.tn_photos[0].thumb_path)
+
+  const before = { ...db.tables.tn_photos[0] }
+  const fileCount = db.files.size
+  const newer = await makeJpeg(page, 2400, 1800, '#a8432c')
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: '1번째 사진을 다른 사진으로 바꾸기' }).click()
+  await (await chooser).setFiles({ name: 'new.jpg', mimeType: 'image/jpeg', buffer: newer })
+  await expect(page.getByText('사진을 바꿨어요. 예전 사진 파일은 지웠어요.')).toBeVisible()
+
+  const after = db.tables.tn_photos.find((p) => p.id === before.id)!
+  expect(db.tables.tn_photos).toHaveLength(2)
+  // 같은 자리·같은 설명, 파일만 새것
+  expect(after).toMatchObject({
+    position: 0,
+    caption: '오사카성 천수각',
+    width: 1600,
+    height: 1200,
+  })
+  expect(after.storage_path).not.toBe(before.storage_path)
+  // 예전 두 파일은 지워지고 파일 수는 그대로
+  expect(db.removedFiles).toEqual(expect.arrayContaining([before.storage_path, before.thumb_path]))
+  expect(db.files.has(String(before.storage_path))).toBe(false)
+  expect(db.files.has(String(before.thumb_path))).toBe(false)
+  expect(db.files.size).toBe(fileCount)
+  // 표지였던 사진이면 새 사진이 표지가 된다
+  expect(db.tables.tn_trips[0].cover_photo_path).toBe(after.thumb_path)
+  await expect(page.getByLabel('1번째 사진 설명')).toHaveValue('오사카성 천수각')
+})
+
 test('탐색기에서 사진을 끌어다 놓으면 올라간다', async ({ page }) => {
   const { db } = await loginAsFakeUser(page)
   const trip = seedOsaka(db, { photo_limit: 1 })
@@ -324,7 +375,7 @@ test('사진 순서를 앞으로·뒤로 버튼과 끌기로 바꾼다', async (
   const trip = seedOsaka(db)
   await page.goto(`/trips/${trip.id}/days/${DATES[0]}`)
   const img = await makeJpeg(page, 600, 400, '#5e7a4a')
-  await page.locator('input[type="file"]').setInputFiles([
+  await page.locator('input[type="file"][multiple]').setInputFiles([
     { name: '1.jpg', mimeType: 'image/jpeg', buffer: img },
     { name: '2.jpg', mimeType: 'image/jpeg', buffer: img },
   ])
@@ -370,7 +421,7 @@ for (const theme of ['paper', 'voyage', 'mallang']) {
     const colors = ['#2e6a86', '#c99a2e', '#a8432c']
     const files = await Promise.all(colors.map((c) => makeJpeg(page, 1200, 800, c)))
     await page
-      .locator('input[type="file"]')
+      .locator('input[type="file"][multiple]')
       .setInputFiles(
         files.map((buffer, i) => ({ name: `${i}.jpg`, mimeType: 'image/jpeg', buffer })),
       )
