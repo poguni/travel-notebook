@@ -1,0 +1,78 @@
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.titleRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.crumb {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+:global([data-theme='voyage']) .crumb {
+  font-family: var(--font-code);
+}
+.title {
+  margin: 6px 0 0;
+  font-family: var(--font-head);
+  font-size: var(--title-size);
+  line-height: 1.1;
+  font-weight: 700;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* 데스크탑에서는 설정·테마가 사이드바에 있으므로 숨깁니다 */
+.settings,
+.mobileTheme {
+  display: none !important;
+}
+
+.settings {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r);
+  border: var(--border-strong);
+  background: var(--paper);
+  color: var(--ink);
+}
+:global([data-theme='mallang']) .settings {
+  border-radius: 50%;
+}
+
+@media (max-width: 1023px) {
+  .titleRow {
+    width: 100%;
+  }
+  .settings {
+    display: inline-flex !important;
+  }
+  .mobileTheme {
+    display: flex !important;
+  }
+}
+@media (max-width: 639px) {
+  .head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .title {
+    font-size: calc(var(--title-size) * 0.78);
+  }
+  .actions {
+    width: 100%;
+  }
+}

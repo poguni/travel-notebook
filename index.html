@@ -6,6 +6,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="하루 사진 세 장과 세 줄 기록으로 남기는 여행 수첩" />
     <title>여행 수첩</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <script>
+      // 첫 화면이 기본 테마로 깜빡이지 않도록 마지막 테마를 먼저 적용합니다 (src/theme/themes.ts와 같은 키)
+      try {
+        var t = localStorage.getItem('tn-theme')
+        if (t === 'paper' || t === 'voyage' || t === 'mallang')
+          document.documentElement.dataset.theme = t
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

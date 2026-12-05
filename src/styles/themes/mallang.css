@@ -1,0 +1,50 @@
+/* 시안 3 · 말랑 깜찍. 값은 design/theme-3-mallang.html, DESIGN.md 2장과 같습니다. */
+[data-theme='mallang'] {
+  --desk: #fff1ec;
+  --side: #ffe3dc;
+  --side-ink: #4a3540;
+  --side-ink-2: #715b67;
+  --side-active: #fffdf8;
+  --side-line: #f6c9d6;
+  --paper: #fffdf8;
+  --paper-alt: #fff6f8;
+  --ink: #4a3540;
+  --ink-2: #715b67;
+  --line: #f6c9d6;
+  --accent: #c93d6a;
+  --accent-soft: #ffd9e4;
+  --accent-2: #2f7f6b;
+  --accent-2-soft: #d5f2e7;
+  --gold: #f2c94c;
+  --on-accent: #ffffff;
+  --tab-active-bg: var(--accent);
+  --tabbar-bg: var(--paper);
+  --tabbar-ink: var(--ink-2);
+  --tabbar-active: var(--accent);
+
+  --font-head: 'Gaegu', cursive;
+  --font-body: 'Gowun Dodum', sans-serif;
+  --font-hand: 'Gaegu', cursive;
+  --font-code: 'Gowun Dodum', sans-serif;
+
+  --r: 20px;
+  --r-page: 30px;
+  --r-pill: 999px;
+  --border-strong: 2.5px solid var(--ink);
+
+  --title-size: 46px;
+  --day-size: 44px;
+  --line-size: 22px;
+  --brand-size: 30px;
+  --menu-size: 16px;
+
+  /* 테마 전용 보조색: 말풍선, 스티커, 책 표지 */
+  --pastel-pink: #ffd9e4;
+  --pastel-mint: #d5f2e7;
+  --pastel-yellow: #fff0b8;
+  --pastel-violet: #d9ccff;
+  --sticker-pink: #ffb8cb;
+  --sticker-yellow: #ffe79a;
+  --sticker-mint: #bdebd9;
+  color-scheme: light;
+}

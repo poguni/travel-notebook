@@ -1,0 +1,44 @@
+/* 시안 2 · 항공 여행. 값은 design/theme-2-voyage.html, DESIGN.md 2장과 같습니다. */
+[data-theme='voyage'] {
+  --desk: #e9eef3;
+  --side: #0f2a44;
+  --side-ink: #f3eee4;
+  --side-ink-2: #9fb3c8;
+  --side-active: #1b3d5e;
+  --side-line: #28476a;
+  --paper: #ffffff;
+  --paper-alt: #f6f8fa;
+  --ink: #14243a;
+  --ink-2: #4e5d70;
+  --line: #d9dee5;
+  --accent: #c0501c;
+  --accent-soft: #fbe6da;
+  --accent-2: #1d63a0;
+  --accent-2-soft: #ddeaf5;
+  --gold: #f2b544;
+  --on-accent: #ffffff;
+  --tab-active-bg: #0f2a44;
+  --tabbar-bg: #0f2a44;
+  --tabbar-ink: #c9d5e2;
+  --tabbar-active: #f2b544;
+
+  --font-head: 'IBM Plex Sans KR', sans-serif;
+  --font-body: 'IBM Plex Sans KR', sans-serif;
+  --font-hand: 'IBM Plex Sans KR', sans-serif;
+  --font-code: 'Space Mono', monospace;
+
+  --r: 10px;
+  --r-page: 16px;
+  --r-pill: 999px;
+  --border-strong: 1px solid var(--line);
+
+  --title-size: 36px;
+  --day-size: 30px;
+  --line-size: 16px;
+  --brand-size: 22px;
+  --menu-size: 15px;
+
+  /* 테마 전용 보조색 */
+  --map-dot: #b9c7d6;
+  color-scheme: light;
+}

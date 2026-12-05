@@ -1,0 +1,98 @@
+.side {
+  width: 248px;
+  flex-shrink: 0;
+  background: var(--side);
+  color: var(--side-ink);
+  border-right: 1px solid var(--side-line);
+  padding: 28px 18px 24px;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 6px 22px;
+  text-decoration: none;
+}
+.brandName {
+  font-family: var(--font-head);
+  font-size: var(--brand-size);
+  font-weight: 700;
+  line-height: 1.1;
+  display: block;
+}
+.brandSub {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--side-ink-2);
+  display: block;
+  margin-top: 4px;
+}
+:global([data-theme='voyage']) .brandSub {
+  font-family: var(--font-code);
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.navBtn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: calc(var(--r) + 2px);
+  border: 2px solid transparent;
+  text-decoration: none;
+  color: var(--side-ink);
+  font-size: var(--menu-size);
+  font-weight: 500;
+}
+:global([data-theme='mallang']) .navBtn {
+  border-radius: 999px;
+}
+.navBtn:hover {
+  background: color-mix(in srgb, var(--side-active) 60%, transparent);
+}
+.navBtn[aria-current='page'] {
+  background: var(--side-active);
+  font-weight: 700;
+  color: var(--ink);
+}
+:global([data-theme='voyage']) .navBtn[aria-current='page'] {
+  color: #ffffff;
+}
+:global([data-theme='paper']) .navBtn[aria-current='page'] {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+:global([data-theme='mallang']) .navBtn[aria-current='page'] {
+  border-color: var(--ink);
+}
+
+.foot {
+  margin-top: auto;
+  padding-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--side-ink-2);
+}
+
+@media (max-width: 1023px) {
+  .side {
+    display: none;
+  }
+}

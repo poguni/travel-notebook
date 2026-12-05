@@ -1,0 +1,74 @@
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(76px + env(safe-area-inset-bottom));
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 0 8px env(safe-area-inset-bottom);
+  background: var(--tabbar-bg);
+  border-top: 1px solid var(--line);
+}
+:global([data-theme='voyage']) .tabbar {
+  border: 0;
+}
+/* 말랑 깜찍: 화면 아래에 떠 있는 알약 모양 바 */
+:global([data-theme='mallang']) .tabbar {
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  height: 68px;
+  padding-bottom: 0;
+  border-radius: 999px;
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 5px 0 var(--ink);
+}
+
+.tb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 56px;
+  min-height: 48px;
+  font-size: 11px;
+  text-decoration: none;
+  color: var(--tabbar-ink);
+}
+.tb[aria-current='page'] {
+  color: var(--tabbar-active);
+  font-weight: 700;
+}
+
+/* 가운데 쓰기 버튼 (DESIGN.md 4.1) */
+.fab {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2);
+  margin-top: -22px;
+}
+:global([data-theme='paper']) .fab {
+  border-radius: 8px;
+  transform: rotate(-4deg);
+}
+:global([data-theme='mallang']) .fab {
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+  margin-top: 0;
+}
+
+@media (min-width: 1024px) {
+  .tabbar {
+    display: none;
+  }
+}

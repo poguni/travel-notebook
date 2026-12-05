@@ -1,0 +1,34 @@
+.card {
+  background: var(--paper);
+  border: var(--border-strong);
+  border-radius: var(--r-page);
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 640px;
+}
+:global([data-theme='mallang']) .card {
+  border-width: 3px;
+  box-shadow: 0 8px 0 var(--ink);
+}
+.sec {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 17px;
+  font-weight: 700;
+}
+:global([data-theme='voyage']) .sec {
+  font-family: var(--font-code);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--ink-2);
+}
+:global([data-theme='mallang']) .sec {
+  font-size: 22px;
+}
+.help {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}

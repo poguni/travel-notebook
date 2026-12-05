@@ -1,0 +1,36 @@
+import type { ReactNode } from 'react'
+import { Link } from 'react-router'
+import { Icon } from './icons/Icon'
+import { ThemePicker } from './ThemePicker'
+import styles from './PageHeader.module.css'
+
+interface PageHeaderProps {
+  crumb: string
+  title: string
+  /** 오른쪽 영역 (예: 날짜 탭과 이전·다음 버튼) */
+  actions?: ReactNode
+  /** 스마트폰·태블릿에서 제목 아래 테마 버튼을 보일지. 설정 화면처럼 따로 둔 곳에서는 끕니다. */
+  themePicker?: boolean
+}
+
+/**
+ * 화면 상단: 경로, 제목, 오른쪽 동작.
+ * 스마트폰·태블릿에서는 제목 아래에 테마 버튼, 오른쪽 위에 설정 버튼을 둡니다 (DESIGN.md 3.2).
+ */
+export function PageHeader({ crumb, title, actions, themePicker = true }: PageHeaderProps) {
+  return (
+    <header className={styles.head}>
+      <div className={styles.titleRow}>
+        <div>
+          <p className={styles.crumb}>{crumb}</p>
+          <h1 className={styles.title}>{title}</h1>
+        </div>
+        <Link to="/settings" className={styles.settings} aria-label="설정">
+          <Icon name="settings" size={22} />
+        </Link>
+      </div>
+      {themePicker && <ThemePicker variant="inline" className={styles.mobileTheme} />}
+      {actions && <div className={styles.actions}>{actions}</div>}
+    </header>
+  )
+}

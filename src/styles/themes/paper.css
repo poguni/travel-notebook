@@ -1,0 +1,47 @@
+/* 시안 1 · 종이 수첩 (기본 테마). 값은 design/theme-1-paper.html, DESIGN.md 2장과 같습니다. */
+:root,
+[data-theme='paper'] {
+  --desk: #e6dac1;
+  --side: #efe5d0;
+  --side-ink: #2b2a28;
+  --side-ink-2: #5c564d;
+  --side-active: #f8f2e4;
+  --side-line: #d6cab2;
+  --paper: #f8f2e4;
+  --paper-alt: #fbf7ee;
+  --ink: #2b2a28;
+  --ink-2: #5c564d;
+  --line: #d6cab2;
+  --accent: #a8432c;
+  --accent-soft: #f0ddd2;
+  --accent-2: #2e6a86;
+  --accent-2-soft: #dce8ec;
+  --gold: #c99a2e;
+  --on-accent: #ffffff;
+  --tab-active-bg: var(--accent);
+  --tabbar-bg: var(--paper);
+  --tabbar-ink: var(--ink-2);
+  --tabbar-active: var(--accent);
+
+  --font-head: 'Gowun Batang', serif;
+  --font-body: 'Noto Sans KR', sans-serif;
+  --font-hand: 'Nanum Pen Script', cursive;
+  --font-code: 'Noto Sans KR', sans-serif;
+
+  --r: 4px;
+  --r-page: 3px 10px 10px 3px;
+  --r-pill: 4px;
+  --border-strong: 1px solid var(--line);
+
+  --title-size: 36px;
+  --day-size: 34px;
+  --line-size: 29px;
+  --brand-size: 22px;
+  --menu-size: 15px;
+
+  /* 테마 전용 보조색 */
+  --ticket-paper: #efe3c8;
+  --shelf-wood: #b89b6b;
+  --shelf-wood-dark: #8c7247;
+  color-scheme: light;
+}

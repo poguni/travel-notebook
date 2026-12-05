@@ -1,0 +1,79 @@
+.group {
+  gap: 6px;
+}
+.btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  border-radius: calc(var(--r) + 2px);
+  background: transparent;
+  font-size: 12px;
+}
+:global([data-theme='mallang']) .btn {
+  border-radius: 16px;
+}
+.btn[aria-pressed='true'] {
+  font-weight: 700;
+  border-color: var(--accent);
+}
+
+/* 사이드바: 3칸, 아이콘 위 이름 아래 */
+.side {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.side .btn {
+  flex-direction: column;
+  padding: 8px 2px;
+  min-height: 60px;
+  border: 2px solid var(--side-line);
+  color: var(--side-ink);
+}
+.side .btn[aria-pressed='true'] {
+  background: var(--side-active);
+  border-color: var(--accent);
+}
+:global([data-theme='voyage']) .side .btn[aria-pressed='true'] {
+  border-color: var(--gold);
+  color: #ffffff;
+}
+
+/* 스마트폰·설정 화면: 가로 한 줄 */
+.inline {
+  display: flex;
+  flex-wrap: wrap;
+}
+.inline .btn {
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 2px solid var(--line);
+  color: var(--ink);
+  background: var(--paper);
+}
+.inline .btn[aria-pressed='true'] {
+  background: var(--side-active);
+  border-color: var(--accent);
+}
+:global([data-theme='voyage']) .inline .btn[aria-pressed='true'] {
+  border-color: var(--gold);
+  color: #ffffff;
+}
+
+.swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  flex-shrink: 0;
+}
+/* 견본 색은 각 테마를 나타내는 고정색입니다 (현재 테마와 상관없이 같은 색) */
+.sw_paper {
+  background: linear-gradient(135deg, #a8432c 50%, #f8f2e4 50%);
+}
+.sw_voyage {
+  background: linear-gradient(135deg, #1d63a0 50%, #0f2a44 50%);
+}
+.sw_mallang {
+  background: linear-gradient(135deg, #f49ab5 50%, #ffe79a 50%);
+}

@@ -1,0 +1,81 @@
+/* 공통 기본 스타일. 색·글꼴·모서리 값은 themes/*.css의 토큰만 씁니다 (DESIGN.md 9.4). */
+@import './themes/paper.css';
+@import './themes/voyage.css';
+@import './themes/mallang.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+}
+body {
+  background: var(--desk);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  transition: background-color 0.25s;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+a {
+  color: inherit;
+}
+:focus-visible {
+  outline: 3px solid var(--accent-2);
+  outline-offset: 2px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+[hidden] {
+  display: none !important;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 테마별 장식: data-only 값이 현재 테마와 맞을 때만 보입니다 (DESIGN.md 9.3) */
+[data-only] {
+  display: none !important;
+}
+[data-theme='paper'] [data-only~='paper'],
+[data-theme='voyage'] [data-only~='voyage'],
+[data-theme='mallang'] [data-only~='mallang'] {
+  display: revert !important;
+}
+[data-theme='paper'] [data-only~='paper'].flex,
+[data-theme='voyage'] [data-only~='voyage'].flex,
+[data-theme='mallang'] [data-only~='mallang'].flex {
+  display: flex !important;
+}
+/* 스마트폰·태블릿에서는 배경 장식을 숨기고 내용에 집중합니다 (DESIGN.md 3.2) */
+@media (max-width: 1023px) {
+  [data-theme] .desktop-only[data-only] {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

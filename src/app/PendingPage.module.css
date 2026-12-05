@@ -1,0 +1,14 @@
+.card {
+  background: var(--paper);
+  border: var(--border-strong);
+  border-radius: var(--r-page);
+  padding: 30px 34px;
+  color: var(--ink-2);
+}
+:global([data-theme='mallang']) .card {
+  border-width: 3px;
+  box-shadow: 0 8px 0 var(--ink);
+}
+.card p {
+  margin: 0;
+}
