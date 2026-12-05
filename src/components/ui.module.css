@@ -90,3 +90,6 @@
   background: var(--accent-2-soft);
   border-left: 4px solid var(--accent-2);
 }
+.alertText {
+  margin: 0 0 10px;
+}

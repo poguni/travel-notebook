@@ -46,5 +46,15 @@
   --sticker-pink: #ffb8cb;
   --sticker-yellow: #ffe79a;
   --sticker-mint: #bdebd9;
+
+  /* 표지 색 8가지 (DESIGN.md 4.10). DB의 색 번호 0~7을 이 테마의 색으로 그립니다. 진한 글자(--ink)를 올리는 파스텔 색입니다. */
+  --cover-0: #ffd9e4;
+  --cover-1: #d5f2e7;
+  --cover-2: #fff0b8;
+  --cover-3: #e6ddff;
+  --cover-4: #ffe0c2;
+  --cover-5: #cde7ff;
+  --cover-6: #e3f4c6;
+  --cover-7: #f0e6da;
   color-scheme: light;
 }

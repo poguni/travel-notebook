@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import type { Page, Request } from '@playwright/test'
+import { installFakeDb, type FakeDb } from './fakeDb'
 
 // 화면 테스트용 가짜 로그인: 실제 계정 없이 "로그인한 상태"의 화면을 확인합니다.
 // 브라우저 저장소에 가짜 로그인 정보를 넣고, Supabase 데이터 요청은 가짜 응답으로 돌려줍니다.
@@ -22,6 +23,8 @@ export const FAKE_USER = {
 export interface FakeServer {
   /** 앱이 tn_settings에 보낸 저장 요청 (테마 저장 확인용) */
   settingsWrites: { method: string; body: unknown }[]
+  /** 여행·쪽 등 tn_ 테이블의 가짜 데이터 */
+  db: FakeDb
 }
 
 export async function loginAsFakeUser(page: Page, savedTheme?: string): Promise<FakeServer> {
@@ -51,7 +54,7 @@ export async function loginAsFakeUser(page: Page, savedTheme?: string): Promise<
     [key, JSON.stringify(session)],
   )
 
-  const server: FakeServer = { settingsWrites: [] }
+  const server: FakeServer = { settingsWrites: [], db: await installFakeDb(page, FAKE_USER.id) }
   await page.route('**/rest/v1/tn_settings**', async (route, req: Request) => {
     if (req.method() === 'GET') {
       const rows = savedTheme ? [{ theme: savedTheme }] : []

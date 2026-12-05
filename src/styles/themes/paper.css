@@ -43,5 +43,15 @@
   --ticket-paper: #efe3c8;
   --shelf-wood: #b89b6b;
   --shelf-wood-dark: #8c7247;
+
+  /* 표지 색 8가지 (DESIGN.md 4.10). DB의 색 번호 0~7을 이 테마의 색으로 그립니다. 이름표가 크림색이라 어두운 색도 읽기 쉽습니다. */
+  --cover-0: #a8432c;
+  --cover-1: #2e6a86;
+  --cover-2: #5e7a4a;
+  --cover-3: #b7862a;
+  --cover-4: #6e4b7e;
+  --cover-5: #3d4b5c;
+  --cover-6: #8c5a3c;
+  --cover-7: #4f7f7a;
   color-scheme: light;
 }

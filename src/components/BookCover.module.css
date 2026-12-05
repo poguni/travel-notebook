@@ -1,0 +1,166 @@
+/* 여행 표지 (DESIGN.md 4.10). 값은 design/theme-*.html의 책장 부분과 같습니다. */
+
+.cover {
+  position: relative;
+  height: 230px;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s;
+  overflow: visible;
+}
+
+/* ───────── 종이 수첩: 천 표지, 책등 그림자, 고무줄, 크림색 이름표 ───────── */
+:global([data-theme='paper']) .cover {
+  border-radius: 3px 10px 10px 3px;
+  box-shadow: 2px 3px 8px rgba(60, 40, 20, 0.28);
+  align-items: center;
+  padding-top: 40px;
+}
+:global([data-theme='paper']) .cover::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 9px;
+  background: rgba(0, 0, 0, 0.14);
+}
+:global([data-theme='paper']) .cover::after {
+  content: '';
+  position: absolute;
+  right: 16px;
+  top: 0;
+  bottom: 0;
+  width: 7px;
+  background: rgba(0, 0, 0, 0.42);
+}
+.label {
+  background: var(--paper);
+  width: 74%;
+  padding: 10px;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  text-align: center;
+  border-radius: 2px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  position: relative;
+  z-index: 1;
+}
+.label b {
+  font-family: var(--font-head);
+  font-size: 17px;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.label small {
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+/* ───────── 항공 여행: 수하물 꼬리표 ───────── */
+:global([data-theme='voyage']) .cover {
+  border-radius: 14px;
+  padding: 16px;
+  gap: 6px;
+  box-shadow: 0 8px 18px rgba(15, 42, 68, 0.18);
+  color: #ffffff;
+}
+.tagHole {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--desk);
+  box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.18);
+}
+.vYear {
+  font-family: var(--font-code);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  opacity: 0.85;
+}
+.vCode {
+  font-family: var(--font-code);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+}
+/* 코드 대신 여행지 이름을 쓸 때: 길어도 한 줄로 */
+.vCodeText {
+  font-family: var(--font-head);
+  font-size: 28px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 18px;
+}
+.vLine {
+  align-items: center;
+  gap: 6px;
+}
+.vLine span {
+  flex: 1;
+  border-top: 2px dotted rgba(255, 255, 255, 0.7);
+}
+.vTitle {
+  margin-top: auto;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.vPeriod {
+  font-size: 11px;
+  opacity: 0.9;
+}
+
+/* ───────── 말랑 깜찍: 파스텔 둥근 표지, 웃는 얼굴, 스티커 ───────── */
+:global([data-theme='mallang']) .cover {
+  border-radius: 26px;
+  padding: 14px;
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 5px 0 var(--ink);
+  align-items: center;
+  color: var(--ink);
+}
+.mEyes {
+  gap: 10px;
+  margin-top: 22px;
+}
+.mEyes i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.mMouth {
+  width: 14px;
+  height: 7px;
+  border-bottom: 2.5px solid var(--ink);
+  border-radius: 0 0 10px 10px;
+  margin-top: 2px;
+}
+.mTitle {
+  margin-top: auto;
+  font-family: var(--font-head);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.05;
+  text-align: center;
+}
+.mPeriod {
+  font-size: 11px;
+}
+.mSticker {
+  position: absolute;
+  right: -10px;
+  top: -12px;
+}
+
+@media (max-width: 639px) {
+  .cover {
+    height: 200px;
+  }
+}

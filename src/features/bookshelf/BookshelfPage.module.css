@@ -1,0 +1,197 @@
+/* 책장 (DESIGN.md 4.2 필터 칩, 4.10 책장과 여행 표지). 값은 design/theme-*.html과 같습니다. */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+}
+.stat {
+  background: var(--paper);
+  border: var(--border-strong);
+  border-radius: var(--r);
+  padding: 14px 16px;
+}
+:global([data-theme='mallang']) .stat {
+  box-shadow: 0 4px 0 var(--ink);
+}
+:global([data-theme='voyage']) .stat {
+  background: var(--side);
+  color: var(--side-ink);
+  border: 0;
+}
+.stat dt {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+:global([data-theme='voyage']) .stat dt {
+  color: var(--side-ink-2);
+}
+.stat dd {
+  margin: 2px 0 0;
+  font-family: var(--font-head);
+  font-size: 28px;
+  font-weight: 700;
+}
+:global([data-theme='voyage']) .stat dd {
+  font-family: var(--font-code);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.filters {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 4px 4px 2px; /* 포커스 테두리가 잘리지 않도록 */
+}
+.filter {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  cursor: pointer;
+  font-size: 14px;
+  border-radius: var(--r-pill);
+  background: var(--paper);
+  color: var(--ink);
+  border: var(--border-strong);
+}
+:global([data-theme='paper']) .filter {
+  border: 1px dashed var(--ink-2);
+}
+.filter[aria-pressed='true'] {
+  background: var(--tab-active-bg);
+  color: #ffffff;
+  font-weight: 700;
+  border-color: transparent;
+}
+:global([data-theme='mallang']) .filter[aria-pressed='true'] {
+  border-color: var(--ink);
+}
+.sort select {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--r);
+  border: var(--border-strong);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.shelf {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 30px 20px;
+}
+.book {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--ink);
+}
+.book:hover > span:first-child,
+.book:focus-visible > span:first-child {
+  transform: translateY(-4px) rotate(0deg) !important;
+}
+/* 종이 수첩: 나무 선반 위에 놓인 수첩 */
+:global([data-theme='paper']) .book {
+  border-bottom: 10px solid var(--shelf-wood);
+  box-shadow: 0 6px 0 -2px var(--shelf-wood-dark);
+}
+.meta {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+:global([data-theme='paper']) .meta {
+  display: none;
+}
+.newBook {
+  height: 230px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-2);
+  text-decoration: none;
+  border: 2px dashed var(--line);
+  border-radius: var(--r-page);
+}
+:global([data-theme='paper']) .newBook {
+  border-color: var(--ink-2);
+}
+:global([data-theme='mallang']) .newBook {
+  border-color: var(--ink-2);
+  font-family: var(--font-head);
+  font-size: 20px;
+}
+.newBook:hover {
+  background: var(--paper-alt);
+}
+
+/* 빈 책장 */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  background: var(--paper);
+  border: var(--border-strong);
+  border-radius: var(--r-page);
+  padding: 30px 34px;
+  color: var(--ink-2);
+}
+:global([data-theme='mallang']) .empty {
+  border-width: 3px;
+  box-shadow: 0 8px 0 var(--ink);
+}
+.empty p {
+  margin: 0;
+}
+.emptyTitle {
+  font-family: var(--font-head);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.emptyButton {
+  composes: btnPrimary from '../../components/ui.module.css';
+  margin-top: 8px;
+}
+
+@media (max-width: 1023px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 639px) {
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .sort select {
+    width: 100%;
+  }
+  .shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 14px;
+  }
+  .newBook {
+    height: 200px;
+  }
+  .empty {
+    padding: 24px 20px;
+  }
+}

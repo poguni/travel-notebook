@@ -4,7 +4,11 @@ import { LoginPage } from '../features/auth/LoginPage'
 import { ResetPasswordPage } from '../features/auth/ResetPasswordPage'
 import { SignupPage } from '../features/auth/SignupPage'
 import { UpdatePasswordPage } from '../features/auth/UpdatePasswordPage'
+import { BookshelfPage } from '../features/bookshelf/BookshelfPage'
 import { SettingsPage } from '../features/settings/SettingsPage'
+import { CoverPage } from '../features/trips/CoverPage'
+import { NewTripPage } from '../features/trips/NewTripPage'
+import { TripSettingsPage } from '../features/trips/TripSettingsPage'
 import { AppLayout } from './layouts/AppLayout'
 import { PendingPage } from './PendingPage'
 
@@ -28,9 +32,9 @@ export const routes = [
       {
         element: <AppLayout />,
         children: [
-          { path: '/', element: <PendingPage title="내 책장" milestone="M1" /> },
-          { path: '/trips/new', element: <PendingPage title="새 여행" milestone="M1" /> },
-          { path: '/trips/:id', element: <PendingPage title="여행 표지" milestone="M1" /> },
+          { path: '/', element: <BookshelfPage /> },
+          { path: '/trips/new', element: <NewTripPage /> },
+          { path: '/trips/:id', element: <CoverPage /> },
           {
             path: '/trips/:id/days/:date',
             element: <PendingPage title="날짜별 쪽" milestone="M1" />,
@@ -39,10 +43,7 @@ export const routes = [
           { path: '/trips/:id/expenses', element: <PendingPage title="경비" milestone="M4" /> },
           { path: '/trips/:id/checklist', element: <PendingPage title="준비물" milestone="M5" /> },
           { path: '/trips/:id/plans', element: <PendingPage title="일정" milestone="M5" /> },
-          {
-            path: '/trips/:id/settings',
-            element: <PendingPage title="여행 설정" milestone="M1" />,
-          },
+          { path: '/trips/:id/settings', element: <TripSettingsPage /> },
           // 현재 여행 바로 가기: M1(1-9)에서 현재 여행 규칙으로 해당 화면으로 보냅니다
           { path: '/today', element: <PendingPage title="오늘 쪽" milestone="M1" /> },
           { path: '/current/:section', element: <PendingPage title="현재 여행" milestone="M1" /> },

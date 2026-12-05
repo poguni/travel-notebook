@@ -40,5 +40,15 @@
 
   /* 테마 전용 보조색 */
   --map-dot: #b9c7d6;
+
+  /* 표지 색 8가지 (DESIGN.md 4.10). DB의 색 번호 0~7을 이 테마의 색으로 그립니다. 흰 글자를 올리므로 흰색과 대비 4.5:1 이상인 색만 씁니다. */
+  --cover-0: #1d63a0;
+  --cover-1: #c0501c;
+  --cover-2: #0f2a44;
+  --cover-3: #2f7f6b;
+  --cover-4: #6b3fa0;
+  --cover-5: #8a5a12;
+  --cover-6: #5a6b7d;
+  --cover-7: #9c2f5c;
   color-scheme: light;
 }

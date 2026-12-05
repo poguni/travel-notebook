@@ -1,0 +1,132 @@
+import { Link, useParams } from 'react-router'
+import { BookCover } from '../../components/BookCover'
+import { Icon } from '../../components/icons/Icon'
+import type { IconName } from '../../components/icons/iconPaths'
+import { LoadError } from '../../components/LoadError'
+import { PageHeader } from '../../components/PageHeader'
+import ui from '../../components/ui.module.css'
+import { dayNumber, nightsLabel, periodLabel, shortDate, today, weekday } from '../../lib/dates'
+import { useTrip } from './api'
+import { TripNotFound } from './TripNotFound'
+import styles from './CoverPage.module.css'
+
+/** 여행 표지 (/trips/:id): 표지, 여행 요약, 여행 메뉴, 쪽 목록 */
+export function CoverPage() {
+  const { id = '' } = useParams()
+  const detail = useTrip(id)
+
+  if (detail.isPending) return <p role="status">여행을 불러오는 중…</p>
+  if (detail.isError)
+    return <LoadError message="여행을 불러오지 못했어요." onRetry={() => detail.refetch()} />
+  if (!detail.data) return <TripNotFound />
+
+  const { trip, days } = detail.data
+  const base = `/trips/${trip.id}`
+  const todayDate = today()
+  const recorded = days.filter((d) => d.recorded).length
+  const photos = days.reduce((n, d) => n + d.photoCount, 0)
+  // 여행 중이면 오늘 쪽을, 아니면 DAY 1을 엽니다
+  const openDay = days.find((d) => d.date === todayDate) ?? days[0]
+  const period = periodLabel(trip.start_date, trip.end_date)
+
+  const menu: [string, IconName, string][] = [
+    ['날짜별 쪽', 'day', openDay ? `${base}/days/${openDay.date}` : base],
+    ['지도', 'map', `${base}/map`],
+    ['경비', 'money', `${base}/expenses`],
+    ['준비물', 'check', `${base}/checklist`],
+    ['일정', 'plan', `${base}/plans`],
+    ['여행 설정', 'settings', `${base}/settings`],
+  ]
+
+  const summary: [string, string][] = [
+    ['기간', `${period} · ${nightsLabel(trip.start_date, trip.end_date)}`],
+    ...(trip.destination ? [['여행지', trip.destination] as [string, string]] : []),
+    ...(trip.code ? [['코드', trip.code] as [string, string]] : []),
+    ['기록', `${days.length}쪽 중 ${recorded}쪽 · 사진 ${photos}장`],
+    ...(trip.tags.length
+      ? [['태그', trip.tags.map((t) => `#${t}`).join(' ')] as [string, string]]
+      : []),
+    ...(trip.currency_code !== 'KRW'
+      ? [
+          ['통화', `1 ${trip.currency_code} = ${trip.exchange_rate.toLocaleString('ko-KR')}원`] as [
+            string,
+            string,
+          ],
+        ]
+      : []),
+  ]
+
+  return (
+    <>
+      <PageHeader crumb="책장" title={trip.title} />
+
+      <section className={styles.top} aria-label="여행 요약">
+        <BookCover
+          className={styles.cover}
+          title={trip.title}
+          period={period}
+          startDate={trip.start_date}
+          code={trip.code}
+          destination={trip.destination}
+          coverColor={trip.cover_color}
+          straight
+        />
+        <div className={styles.info}>
+          <dl className={styles.summary}>
+            {summary.map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd className="num">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          {openDay && (
+            <Link to={`${base}/days/${openDay.date}`} className={ui.btnPrimary}>
+              <Icon name="day" />
+              {openDay.date === todayDate
+                ? '오늘 쪽 펼치기'
+                : `DAY ${dayNumber(trip.start_date, openDay.date)} 펼치기`}
+            </Link>
+          )}
+        </div>
+      </section>
+
+      <nav className={styles.menu} aria-label="여행 메뉴">
+        {menu.map(([label, icon, to]) => (
+          <Link key={label} to={to} className={styles.menuItem}>
+            <Icon name={icon} size={22} />
+            <span>{label}</span>
+          </Link>
+        ))}
+      </nav>
+
+      <section aria-labelledby="day-list" className={styles.days}>
+        <h2 id="day-list" className={styles.h2}>
+          쪽 목록
+        </h2>
+        <ol className={styles.dayList}>
+          {days.map((d) => {
+            const n = dayNumber(trip.start_date, d.date)
+            return (
+              <li key={d.id}>
+                <Link to={`${base}/days/${d.date}`} className={styles.day}>
+                  <span className={styles.dayNo}>DAY {n}</span>
+                  <span className={`${styles.dayDate} num`}>
+                    {shortDate(d.date)} ({weekday(d.date)})
+                    {d.date === todayDate && <em className={styles.todayBadge}>오늘</em>}
+                  </span>
+                  <span className={d.firstLine ? styles.dayLine : styles.dayEmpty}>
+                    {d.firstLine ?? '아직 비어 있어요'}
+                  </span>
+                  {d.photoCount > 0 && (
+                    <span className={styles.dayPhotos}>사진 {d.photoCount}장</span>
+                  )}
+                </Link>
+              </li>
+            )
+          })}
+        </ol>
+      </section>
+    </>
+  )
+}

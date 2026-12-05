@@ -77,6 +77,7 @@
 | 11 | 스마트폰 설정 진입 | 하단 탭 바(책장·오늘 쪽·+·지도·통계)에 설정이 없으므로, 상단 오른쪽에 설정 아이콘 버튼을 둠. 경비·준비물·일정은 표지 화면의 메뉴에서 들어감 |
 | 12 | 설정 메뉴(데스크탑) | 사이드바 메뉴 8개는 시안대로 두고, 테마 선택 위에 "설정" 링크를 추가 |
 | 13 | 마지막으로 연 여행 | 기기 간에 이어지도록 `tn_settings.last_trip_id`에 저장 |
+| 14 | 여행 기간 상한 | 날짜를 잘못 넣어 쪽이 수천 개 생기지 않도록 한 여행은 **최대 90일**로 제한 (입력 검사) |
 
 ---
 
@@ -117,7 +118,7 @@ TravelNotebook/
 │  │  ├─ expenses/  checklist/  plans/  search/  stats/  settings/
 │  ├─ components/           Button, IconButton, Modal, Tabs, Chip, SaveStatus, icons/
 │  ├─ lib/                  supabase.ts, database.types.ts, photo.ts, dates.ts, money.ts, currentTrip.ts
-│  ├─ theme/                ThemeProvider.tsx, fonts.ts, coverPalettes.ts
+│  ├─ theme/                ThemeProvider.tsx, fonts.ts (표지 색 팔레트는 themes/*.css의 `--cover-0~7`)
 │  └─ styles/
 │     ├─ tokens.css         공통 토큰 이름과 기본값, 기본 스타일, data-only 규칙
 │     └─ themes/            paper.css, voyage.css, mallang.css
@@ -154,7 +155,7 @@ TravelNotebook/
 - **글꼴**: 현재 테마의 Google Fonts `<link>`만 넣고(`display=swap`), 테마를 바꾸면 해당 링크를 추가합니다. 전환 시 레이아웃이 움직이지 않도록 대체 글꼴 크기를 맞춥니다.
 - **장식 슬롯**: `data-only="paper|voyage|mallang"` + `aria-hidden="true"`, 규칙은 `tokens.css`에 한 번만 둡니다.
 - **테마별 모양이 크게 다른 컴포넌트**: `Ticket`, `PhotoFrame`, `PageStamp`, `BookCover`, `LineList`는 같은 props를 받아 내부에서 테마별 마크업을 고릅니다(`useTheme()`).
-- 표지 색: `coverPalettes.ts`에 테마별 8색 배열. `--cover-color`를 인라인으로 지정합니다.
+- 표지 색: 테마 CSS마다 `--cover-0` ~ `--cover-7` 8색을 두고, 표지에는 `background: var(--cover-N)`만 지정합니다. 테마를 바꾸면 다시 그리지 않아도 색이 바뀝니다.
 
 ### 4.5 데이터 흐름과 저장
 
@@ -265,12 +266,12 @@ TravelNotebook/
 
 | # | 할 일 |
 |---|---|
-| 1-1 | 새 여행 양식(제목, 기간, 표지 색 8가지, 여행지, 코드, 태그, 통화·환율, 대표 사진) + 표지 미리보기 |
+| 1-1 | 새 여행 양식(제목, 기간, 표지 색 8가지, 여행지, 코드, 도장 이름, 태그, 통화·환율) + 표지 미리보기. 대표 사진은 1-6 사진 올리기와 함께, 표지 스탬프는 2-3 스탬프와 함께 넣음 |
 | 1-2 | 기간 → 날짜별 쪽 자동 생성, 기간 변경 시 추가·삭제 확인 |
 | 1-3 | 책장: 요약 수치, 정렬 3가지, 연도·태그 필터, 테마별 `BookCover`, 빈 책장 안내, "새 여행 수첩" 카드 |
-| 1-4 | 표지 화면: 여행 요약, 쪽 목록, 여행 메뉴, 여행 삭제(파일 → 행 순서) |
+| 1-4 | 표지 화면: 여행 요약, 쪽 목록, 여행 메뉴. 여행 설정 화면(`/trips/:id/settings`): 여행 정보 고치기, 여행 삭제(파일 → 행 순서) |
 | 1-5 | 날짜별 쪽: 두 쪽 펼침(데스크탑) / 세로 이어 보기(스마트폰), 날짜 탭, ←·→ 키, 쪽 모서리 클릭, 스와이프 |
-| 1-6 | 사진: 올리기 파이프라인(4.6), 테마별 `PhotoFrame`, 설명, 끌어서 순서 바꾸기, 빼기, 제한 안내 |
+| 1-6 | 사진: 올리기 파이프라인(4.6), 테마별 `PhotoFrame`, 설명, 끌어서 순서 바꾸기, 빼기, 제한 안내, 표지 대표 사진 |
 | 1-7 | 세 줄 기록: 줄마다 60자·글자 수, 테마별 `LineList`, 자동 저장과 저장 상태 |
 | 1-8 | 여행 설정: 사진 수 1~9, 줄 수 1~10 (줄여도 기존 기록 보존, 추가만 막음), 통화·환율, 삭제 |
 | 1-9 | `/today`, `/current/:section` 바로 가기와 현재 여행 규칙, `last_trip_id` 저장 |
@@ -283,7 +284,7 @@ TravelNotebook/
 |---|---|
 | 2-1 | 날씨 7종·기분 5단계 도장 (`aria-pressed`, 테마별 선택 모양) |
 | 2-2 | 티켓 입력(교통편 4종, 출발·도착, 코드, 시각, 부가 정보) + 테마별 `Ticket` 3종 |
-| 2-3 | 스탬프 20종 이상 SVG, 마스킹 테이프(색·무늬), 꾸미기 고르기 패널 |
+| 2-3 | 스탬프 20종 이상 SVG, 마스킹 테이프(색·무늬), 꾸미기 고르기 패널, 표지 스탬프 |
 | 2-4 | 자유 배치: 끌기, 회전, 키보드 조작, 쪽당 5개 제한 |
 | 2-5 | 테마별 쪽 도장 자동 표시 |
 | 2-6 | 쪽 넘김 효과 0.3초, `prefers-reduced-motion`이면 끔 |
