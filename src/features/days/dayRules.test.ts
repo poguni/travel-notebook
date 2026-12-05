@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fitSize } from '../../lib/photo'
-import { cleanLines, linesForEdit, longDate, moveItem, photoSlots } from './dayRules'
+import { cleanLines, isImageFile, linesForEdit, longDate, moveItem, photoSlots } from './dayRules'
 
 describe('세 줄 기록', () => {
   it('제한만큼 입력 칸을 만들고, 더 써 둔 줄은 남긴다', () => {
@@ -21,6 +21,13 @@ describe('사진 제한', () => {
     expect(photoSlots(3, 3)).toEqual({ remaining: 0, canAdd: false, full: true, over: false })
     // 제한을 줄여 이미 더 많은 경우: 보존하되 더 올릴 수 없음
     expect(photoSlots(5, 3)).toEqual({ remaining: 0, canAdd: false, full: true, over: true })
+  })
+
+  it('사진 파일만 고른다 (형식을 모르는 HEIC 포함)', () => {
+    expect(isImageFile({ type: 'image/jpeg', name: 'a.jpg' })).toBe(true)
+    expect(isImageFile({ type: '', name: 'IMG_0001.HEIC' })).toBe(true)
+    expect(isImageFile({ type: 'application/pdf', name: 'ticket.pdf' })).toBe(false)
+    expect(isImageFile({ type: '', name: 'memo.txt' })).toBe(false)
   })
 
   it('사진 순서를 옮긴다', () => {

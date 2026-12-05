@@ -22,6 +22,11 @@ export function photoSlots(count: number, limit: number) {
   return { remaining, canAdd: remaining > 0, full: count >= limit, over: count > limit }
 }
 
+/** 사진 파일인지: 형식이 image/*이거나, 형식을 모르는 HEIC 파일(일부 Windows) */
+export function isImageFile(file: { type: string; name: string }): boolean {
+  return file.type.startsWith('image/') || /\.(heic|heif)$/i.test(file.name)
+}
+
 /** 끌어 놓은 자리로 옮긴 새 순서 */
 export function moveItem<T>(items: T[], from: number, to: number): T[] {
   const out = [...items]

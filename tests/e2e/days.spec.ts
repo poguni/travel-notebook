@@ -277,6 +277,48 @@ test('사진을 올리면 줄여서 위치 정보 없이 저장하고, 제한·�
   await expect.poll(() => db.tables.tn_trips[0].cover_photo_path).toBeNull()
 })
 
+test('탐색기에서 사진을 끌어다 놓으면 올라간다', async ({ page }) => {
+  const { db } = await loginAsFakeUser(page)
+  const trip = seedOsaka(db, { photo_limit: 1 })
+  await page.goto(`/trips/${trip.id}/days/${DATES[0]}`)
+  const section = page.getByRole('region', { name: '오늘의 사진' })
+  await expect(page.getByText('사진 0/1')).toBeVisible()
+
+  /** 브라우저 안에서 파일을 담은 끌기 데이터를 만들어 칸에 놓습니다 */
+  const drop = async (files: { name: string; type: string; base64: string }[]) => {
+    const data = await page.evaluateHandle((list) => {
+      const dt = new DataTransfer()
+      for (const f of list) {
+        const bytes = Uint8Array.from(atob(f.base64), (c) => c.charCodeAt(0))
+        dt.items.add(new File([bytes], f.name, { type: f.type }))
+      }
+      return dt
+    }, files)
+    await section.dispatchEvent('dragenter', { dataTransfer: data })
+    await section.dispatchEvent('dragover', { dataTransfer: data })
+    await expect(
+      section.getByText(/여기에 놓으면 사진이 올라가요|오늘의 사진을 모두 골랐어요/),
+    ).toBeVisible()
+    await section.dispatchEvent('drop', { dataTransfer: data })
+  }
+
+  // 사진이 아닌 파일은 올리지 않는다
+  await drop([{ name: 'ticket.pdf', type: 'application/pdf', base64: btoa('%PDF-1.4') }])
+  await expect(page.getByRole('alert')).toHaveText('사진 파일만 올릴 수 있어요.')
+  expect(db.tables.tn_photos).toHaveLength(0)
+
+  const jpeg = (await makeJpeg(page, 1200, 900, '#2e6a86')).toString('base64')
+  await drop([{ name: 'castle.jpg', type: 'image/jpeg', base64: jpeg }])
+  await expect(page.getByText('사진 1/1 · 오늘의 한 장을 골랐어요')).toBeVisible()
+  expect(db.tables.tn_photos).toHaveLength(1)
+  expect(db.tables.tn_photos[0]).toMatchObject({ width: 1200, height: 900 })
+
+  // 자리가 없으면 안내만
+  await drop([{ name: 'more.jpg', type: 'image/jpeg', base64: jpeg }])
+  await expect(page.getByRole('alert')).toContainText('오늘의 사진을 모두 골랐어요')
+  expect(db.tables.tn_photos).toHaveLength(1)
+})
+
 test('사진 순서를 앞으로·뒤로 버튼과 끌기로 바꾼다', async ({ page }) => {
   const { db } = await loginAsFakeUser(page)
   const trip = seedOsaka(db)

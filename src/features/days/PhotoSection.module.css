@@ -2,9 +2,42 @@
    종이 수첩: 폴라로이드 + 마스킹 테이프 / 항공 여행: 뷰파인더 + 촬영 시각 / 말랑 깜찍: 흰 테두리 스티커 */
 
 .section {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+/* 탐색기에서 사진을 끌고 들어왔을 때 */
+.section[data-dropping] {
+  outline: 3px dashed var(--accent-2);
+  outline-offset: 8px;
+  border-radius: var(--r);
+}
+.dropHint {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--accent-2-soft) 88%, transparent);
+  border-radius: var(--r);
+  pointer-events: none;
+}
+/* 끌어 놓기 안내는 마우스를 쓰는 기기에서만 */
+.dropTip {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .dropTip {
+    display: block;
+  }
 }
 .photos {
   list-style: none;

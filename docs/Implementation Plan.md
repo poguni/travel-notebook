@@ -232,7 +232,7 @@ TravelNotebook/
 
 ### 5.4 Storage
 
-- 비공개 버킷 `tn-photos`, 파일 크기 제한 2MB, 허용 형식 `image/webp`, `image/jpeg` (마이그레이션 `tn_photos_allow_jpeg`)
+- 비공개 버킷 `tn-photos`, 파일 크기 제한 5MB(마이그레이션 `tn_photos_size_5mb`, 줄인 뒤 파일에 걸리는 여유분), 허용 형식 `image/webp`, `image/jpeg` (마이그레이션 `tn_photos_allow_jpeg`)
 - `storage.objects` 정책: `bucket_id = 'tn-photos' and (storage.foldername(name))[1] = (select auth.uid())::text` (읽기·올리기·지우기)
 
 ### 5.5 보안 확인

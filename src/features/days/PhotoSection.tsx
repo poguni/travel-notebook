@@ -1,7 +1,16 @@
 import { DragDropProvider, PointerSensor } from '@dnd-kit/react'
 import { isSortable, useSortable } from '@dnd-kit/react/sortable'
 import { useQueryClient } from '@tanstack/react-query'
-import { useId, useMemo, useState, type ChangeEvent, type Ref } from 'react'
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+  type Ref,
+} from 'react'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Icon } from '../../components/icons/Icon'
 import { SaveStatusText } from '../../components/SaveStatusText'
@@ -23,7 +32,7 @@ import {
   type DayDetail,
   type Photo,
 } from './api'
-import { CAPTION_MAX, clockTime, moveItem, photoSlots } from './dayRules'
+import { CAPTION_MAX, clockTime, isImageFile, moveItem, photoSlots } from './dayRules'
 import { PhotoViewer } from './PhotoViewer'
 import styles from './PhotoSection.module.css'
 
@@ -35,6 +44,9 @@ const STICKERS = [
   ['M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z', '--sticker-pink'],
   ['M6 18h11a4 4 0 0 0 .4-8A5.5 5.5 0 0 0 6.6 9.6A4.2 4.2 0 0 0 6 18z', '--pastel-violet'],
 ] as const
+
+/** 끌고 온 것이 파일인지 (글자·링크를 끌 때는 무시) */
+const hasFiles = (e: DragEvent) => e.dataTransfer.types.includes('Files')
 
 interface PhotoSectionProps {
   trip: Trip
@@ -52,6 +64,22 @@ export function PhotoSection({ trip, day, photos }: PhotoSectionProps) {
   const [message, setMessage] = useState<{ kind: 'error' | 'notice'; text: string } | null>(null)
   const [viewing, setViewing] = useState<Photo | null>(null)
   const [askRemove, setAskRemove] = useState<Photo | null>(null)
+  const [dropping, setDropping] = useState(false)
+  // 안쪽 요소를 지날 때마다 들어옴·나감이 반복되므로 깊이를 세어 진짜로 벗어났을 때만 표시를 끕니다
+  const dragDepth = useRef(0)
+
+  // 사진을 칸 밖(쪽의 다른 곳)에 놓쳐도 브라우저가 사진 파일을 열어 버리지 않게 막습니다
+  useEffect(() => {
+    const block = (e: globalThis.DragEvent) => {
+      if (e.dataTransfer?.types.includes('Files')) e.preventDefault()
+    }
+    window.addEventListener('dragover', block)
+    window.addEventListener('drop', block)
+    return () => {
+      window.removeEventListener('dragover', block)
+      window.removeEventListener('drop', block)
+    }
+  }, [])
 
   const thumbPaths = useMemo(() => photos.map((p) => p.thumb_path), [photos])
   const urls = useSignedUrls(thumbPaths).data ?? {}
@@ -66,9 +94,36 @@ export function PhotoSection({ trip, day, photos }: PhotoSectionProps) {
     ])
   }
 
-  async function onFiles(e: ChangeEvent<HTMLInputElement>) {
+  function onFiles(e: ChangeEvent<HTMLInputElement>) {
     const all = Array.from(e.target.files ?? [])
     e.target.value = '' // 같은 사진을 다시 골라도 올라가도록
+    void uploadFiles(all)
+  }
+
+  /** 탐색기·사진 앱에서 끌어다 놓은 파일 */
+  function onDrop(e: DragEvent) {
+    if (!hasFiles(e)) return
+    e.preventDefault()
+    dragDepth.current = 0
+    setDropping(false)
+    if (editing || progress) return
+    const dropped = Array.from(e.dataTransfer.files)
+    const images = dropped.filter(isImageFile)
+    if (images.length === 0) {
+      setMessage({ kind: 'error', text: '사진 파일만 올릴 수 있어요.' })
+      return
+    }
+    if (!slots.canAdd) {
+      setMessage({
+        kind: 'error',
+        text: '오늘의 사진을 모두 골랐어요. 바꾸려면 "사진 바꾸기"에서 먼저 빼 주세요.',
+      })
+      return
+    }
+    void uploadFiles(images)
+  }
+
+  async function uploadFiles(all: File[]) {
     if (!user || all.length === 0) return
     const files = all.slice(0, slots.remaining)
     setMessage(
@@ -142,6 +197,7 @@ export function PhotoSection({ trip, day, photos }: PhotoSectionProps) {
   }
 
   const busy = progress !== null
+  const canDrop = !editing && !busy
   const summary = slots.over
     ? `사진 ${photos.length}/${trip.photo_limit} · 정한 장수보다 많아요. 새로 올리려면 먼저 빼 주세요`
     : slots.full
@@ -149,7 +205,34 @@ export function PhotoSection({ trip, day, photos }: PhotoSectionProps) {
       : `사진 ${photos.length}/${trip.photo_limit}`
 
   return (
-    <section className={styles.section} aria-label="오늘의 사진">
+    <section
+      className={styles.section}
+      aria-label="오늘의 사진"
+      data-dropping={dropping || undefined}
+      onDragEnter={(e) => {
+        if (!hasFiles(e) || !canDrop) return
+        dragDepth.current++
+        setDropping(true)
+      }}
+      onDragOver={(e) => {
+        if (!hasFiles(e)) return
+        e.preventDefault()
+        e.dataTransfer.dropEffect = canDrop && slots.canAdd ? 'copy' : 'none'
+      }}
+      onDragLeave={(e) => {
+        if (!hasFiles(e)) return
+        dragDepth.current = Math.max(0, dragDepth.current - 1)
+        if (dragDepth.current === 0) setDropping(false)
+      }}
+      onDrop={onDrop}
+    >
+      {dropping && (
+        <div className={styles.dropHint} aria-hidden="true">
+          {slots.canAdd
+            ? `여기에 놓으면 사진이 올라가요 (${slots.remaining}장 더)`
+            : '오늘의 사진을 모두 골랐어요'}
+        </div>
+      )}
       {/* 끌기는 손가락·마우스로만. 키보드는 앞으로·뒤로 버튼을 씁니다 */}
       <DragDropProvider
         sensors={[PointerSensor]}
@@ -194,6 +277,7 @@ export function PhotoSection({ trip, day, photos }: PhotoSectionProps) {
                   {busy ? `올리는 중… (${progress.done}/${progress.total})` : '사진 더하기'}
                 </span>
                 {!busy && <small>{slots.remaining}장 더 고를 수 있어요</small>}
+                {!busy && <small className={styles.dropTip}>사진을 여기로 끌어 놓아도 돼요</small>}
               </label>
             </li>
           )}
