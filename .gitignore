@@ -1,0 +1,46 @@
+# 의존성
+node_modules/
+
+# 빌드 결과
+dist/
+dist-ssr/
+*.local
+
+# 환경 변수 (Supabase 키 등) — .env.example만 올립니다
+.env
+.env.*
+!.env.example
+
+# 로그
+logs/
+*.log
+npm-debug.log*
+
+# 테스트 결과 (Vitest, Playwright)
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Vercel
+.vercel/
+
+# Supabase CLI 로컬 파일 (migrations는 올립니다)
+supabase/.branches/
+supabase/.temp/
+
+# TypeScript 빌드 정보
+*.tsbuildinfo
+
+# 에디터·OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Claude Code·oh-my-claudecode 작업 파일
+.omc/
+.claude/settings.local.json

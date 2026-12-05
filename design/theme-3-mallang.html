@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>여행 수첩 시안 3 · 말랑 깜찍</title>
+<meta name="description" content="여행 수첩(Travel Notebook) 디자인 시안: 종이 수첩, 항공 여행, 말랑 깜찍 세 가지 테마를 바꿔 볼 수 있는 반응형 시안입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Space+Mono:wght@400;700&family=Gaegu:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* ───────── 1. 테마 토큰: 세 테마 모두 같은 이름을 씁니다 ───────── */
+:root, [data-theme="paper"] {
+  --desk: #E6DAC1; --side: #EFE5D0; --side-ink: #2B2A28; --side-ink-2: #5C564D; --side-active: #F8F2E4; --side-line: #D6CAB2;
+  --paper: #F8F2E4; --paper-alt: #FBF7EE; --ink: #2B2A28; --ink-2: #5C564D; --line: #D6CAB2;
+  --accent: #A8432C; --accent-soft: #F0DDD2; --accent-2: #2E6A86; --accent-2-soft: #DCE8EC; --gold: #C99A2E;
+  --on-accent: #FFFFFF; --tab-active-bg: var(--accent);
+  --font-head: 'Gowun Batang', serif; --font-body: 'Noto Sans KR', sans-serif; --font-hand: 'Nanum Pen Script', cursive; --font-code: 'Noto Sans KR', sans-serif;
+  --r: 4px; --r-page: 3px 10px 10px 3px; --r-pill: 4px; --border-strong: 1px solid var(--line);
+  --line-size: 29px; --title-size: 36px; --day-size: 34px;
+  color-scheme: light;
+}
+[data-theme="voyage"] {
+  --desk: #E9EEF3; --side: #0F2A44; --side-ink: #F3EEE4; --side-ink-2: #9FB3C8; --side-active: #1B3D5E; --side-line: #28476A;
+  --paper: #FFFFFF; --paper-alt: #F6F8FA; --ink: #14243A; --ink-2: #4E5D70; --line: #D9DEE5;
+  --accent: #C0501C; --accent-soft: #FBE6DA; --accent-2: #1D63A0; --accent-2-soft: #DDEAF5; --gold: #F2B544;
+  --tab-active-bg: #0F2A44;
+  --font-head: 'IBM Plex Sans KR', sans-serif; --font-body: 'IBM Plex Sans KR', sans-serif; --font-hand: 'IBM Plex Sans KR', sans-serif; --font-code: 'Space Mono', monospace;
+  --r: 10px; --r-page: 16px; --r-pill: 999px; --border-strong: 1px solid var(--line);
+  --line-size: 16px; --title-size: 36px; --day-size: 30px;
+}
+[data-theme="mallang"] {
+  --desk: #FFF1EC; --side: #FFE3DC; --side-ink: #4A3540; --side-ink-2: #715B67; --side-active: #FFFDF8; --side-line: #F6C9D6;
+  --paper: #FFFDF8; --paper-alt: #FFF6F8; --ink: #4A3540; --ink-2: #715B67; --line: #F6C9D6;
+  --accent: #C93D6A; --accent-soft: #FFD9E4; --accent-2: #2F7F6B; --accent-2-soft: #D5F2E7; --gold: #F2C94C;
+  --tab-active-bg: var(--accent);
+  --font-head: 'Gaegu', cursive; --font-body: 'Gowun Dodum', sans-serif; --font-hand: 'Gaegu', cursive; --font-code: 'Gowun Dodum', sans-serif;
+  --r: 20px; --r-page: 30px; --r-pill: 999px; --border-strong: 2.5px solid var(--ink);
+  --line-size: 22px; --title-size: 46px; --day-size: 44px;
+}
+
+/* ───────── 2. 기본 ───────── */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--desk); color: var(--ink); font-family: var(--font-body); word-break: keep-all; overflow-wrap: anywhere; transition: background-color .25s; }
+button { font: inherit; color: inherit; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+[hidden] { display: none !important; }
+/* 테마별 장식: data-only 속성이 현재 테마와 맞을 때만 보입니다 */
+[data-only] { display: none !important; }
+[data-theme="paper"] [data-only~="paper"],
+[data-theme="voyage"] [data-only~="voyage"],
+[data-theme="mallang"] [data-only~="mallang"] { display: revert !important; }
+[data-theme="paper"] [data-only~="paper"].flex,
+[data-theme="voyage"] [data-only~="voyage"].flex,
+[data-theme="mallang"] [data-only~="mallang"].flex { display: flex !important; }
+
+/* ───────── 3. 뼈대 ───────── */
+.app { display: flex; min-height: 100vh; }
+.side {
+  width: 248px; flex-shrink: 0; background: var(--side); color: var(--side-ink); border-right: 1px solid var(--side-line);
+  padding: 28px 18px 24px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh;
+}
+.brand { display: flex; align-items: center; gap: 12px; padding: 4px 6px 22px; }
+.brand-name { font-family: var(--font-head); font-size: 22px; font-weight: 700; line-height: 1.1; display: block; }
+[data-theme="mallang"] .brand-name { font-size: 30px; }
+.brand-sub { font-size: 11px; letter-spacing: .16em; color: var(--side-ink-2); display: block; margin-top: 4px; }
+[data-theme="voyage"] .brand-sub { font-family: 'Space Mono', monospace; }
+.nav { display: flex; flex-direction: column; gap: 4px; }
+.nav-btn {
+  display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 14px; border-radius: calc(var(--r) + 2px);
+  border: 2px solid transparent; background: transparent; cursor: pointer; text-align: left; color: var(--side-ink); font-size: 15px; font-weight: 500;
+}
+[data-theme="mallang"] .nav-btn { border-radius: 999px; font-size: 16px; }
+.nav-btn:hover { background: color-mix(in srgb, var(--side-active) 60%, transparent); }
+.nav-btn[aria-current="page"] { background: var(--side-active); font-weight: 700; color: var(--ink); }
+[data-theme="voyage"] .nav-btn[aria-current="page"] { color: #FFFFFF; }
+[data-theme="paper"] .nav-btn[aria-current="page"] { box-shadow: inset 3px 0 0 var(--accent); }
+[data-theme="mallang"] .nav-btn[aria-current="page"] { border-color: var(--ink); }
+.side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+.side-label { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .12em; color: var(--side-ink-2); }
+.theme-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.theme-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; min-height: 60px; cursor: pointer;
+  border-radius: calc(var(--r) + 2px); background: transparent; border: 2px solid var(--side-line); color: var(--side-ink); font-size: 12px;
+}
+[data-theme="mallang"] .theme-btn { border-radius: 16px; }
+.theme-btn[aria-pressed="true"] { background: var(--side-active); border-color: var(--accent); font-weight: 700; }
+[data-theme="voyage"] .theme-btn[aria-pressed="true"] { border-color: #F2B544; color: #FFFFFF; }
+.swatch { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid currentColor; }
+.sw-paper { background: linear-gradient(135deg, #A8432C 50%, #F8F2E4 50%); }
+.sw-voyage { background: linear-gradient(135deg, #1D63A0 50%, #0F2A44 50%); }
+.sw-mallang { background: linear-gradient(135deg, #F49AB5 50%, #FFE79A 50%); }
+
+.main { flex: 1; min-width: 0; padding: 30px 36px 40px; position: relative; display: flex; flex-direction: column; gap: 22px; overflow: hidden; }
+.deco-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.view { position: relative; display: flex; flex-direction: column; gap: 22px; }
+
+/* ───────── 4. 상단 ───────── */
+.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
+.crumb { margin: 0; font-size: 13px; color: var(--ink-2); }
+[data-theme="voyage"] .crumb { font-family: 'Space Mono', monospace; }
+.title { margin: 6px 0 0; font-family: var(--font-head); font-size: var(--title-size); line-height: 1.1; font-weight: 700; }
+.pager { display: flex; align-items: center; gap: 10px; }
+.icon-btn {
+  width: 44px; height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+  border-radius: var(--r); border: var(--border-strong); background: var(--paper); color: var(--ink);
+}
+[data-theme="mallang"] .icon-btn { border-radius: 50%; }
+.tabs { display: flex; gap: 4px; padding: 4px; background: var(--paper); border-radius: calc(var(--r) + 4px); border: var(--border-strong); overflow-x: auto; }
+[data-theme="paper"] .tabs { background: #EFE5D0; }
+[data-theme="mallang"] .tabs { border-radius: 999px; }
+.tab {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 72px; min-height: 48px; padding: 2px 10px;
+  border: 0; border-radius: calc(var(--r) + 2px); background: transparent; cursor: pointer; color: var(--ink);
+}
+[data-theme="mallang"] .tab { border-radius: 999px; }
+.tab b { font-family: var(--font-head); font-size: 14px; white-space: nowrap; }
+[data-theme="voyage"] .tab b { font-family: 'Space Mono', monospace; }
+[data-theme="mallang"] .tab b { font-size: 18px; }
+.tab span { font-size: 12px; }
+.tab[aria-selected="true"] { background: var(--tab-active-bg); color: #FFFFFF; }
+
+/* ───────── 5. 펼친 쪽 ───────── */
+.spread { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; position: relative; }
+[data-theme="paper"] .spread { gap: 0; filter: drop-shadow(0 14px 22px rgba(80,60,30,.22)); }
+.binding { position: absolute; left: 50%; top: 0; bottom: 0; width: 34px; transform: translateX(-50%); z-index: 2; pointer-events: none;
+  background: linear-gradient(90deg, rgba(0,0,0,0), rgba(80,60,30,.16) 50%, rgba(0,0,0,0)); }
+.page { position: relative; padding: 30px 34px; display: flex; flex-direction: column; gap: 20px; background: var(--paper); color: var(--ink); min-width: 0; }
+[data-theme="paper"] .page { background-image: linear-gradient(#ECE2CB 1px, transparent 1px); background-size: 100% 32px; }
+[data-theme="paper"] .page-l { border-radius: 10px 3px 3px 10px; }
+[data-theme="paper"] .page-r { border-radius: 3px 10px 10px 3px; }
+[data-theme="voyage"] .page { border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(15,42,68,.12); }
+[data-theme="mallang"] .page { border-radius: 30px; border: 3px solid var(--ink); box-shadow: 0 8px 0 var(--ink); }
+
+.day-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.day-big { font-family: var(--font-head); font-size: var(--day-size); font-weight: 700; line-height: 1; color: var(--accent); display: block; }
+[data-theme="voyage"] .day-big { font-family: 'Space Mono', monospace; }
+.day-date { font-size: 14px; color: var(--ink-2); display: block; margin-top: 4px; }
+.picks { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+.pick-row { display: flex; gap: 4px; }
+.chip {
+  width: 44px; height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  border-radius: 8px; color: var(--ink-2); background: transparent; border: 1px solid transparent; transition: transform .15s;
+}
+[data-theme="paper"] .chip { border-radius: 50%; }
+[data-theme="mallang"] .chip { border-radius: 12px; }
+.chip:hover { background: var(--paper-alt); }
+.chip[aria-pressed="true"] { color: #FFFFFF; background: var(--accent-2); border-color: var(--accent-2); }
+[data-theme="paper"] .chip[aria-pressed="true"] { color: var(--accent); background: transparent; border: 2px solid var(--accent); transform: rotate(-10deg); }
+[data-theme="mallang"] .chip[aria-pressed="true"] { background: var(--accent); border: 2px solid var(--ink); }
+
+h2.sec { margin: 0; font-family: var(--font-head); font-size: 17px; font-weight: 700; }
+[data-theme="voyage"] h2.sec { font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: .14em; color: var(--ink-2); }
+[data-theme="mallang"] h2.sec { font-size: 22px; }
+
+/* 사진 */
+.photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.photo { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.photo:first-child { grid-column: 1 / span 2; }
+.frame { position: relative; height: 168px; }
+.photo:first-child .frame { height: 270px; }
+.frame svg.scene { display: block; width: 100%; height: 100%; }
+.cap { font-size: 13px; font-weight: 500; }
+[data-theme="paper"] .photo { background: #FFFFFF; padding: 10px 10px 0; box-shadow: 0 2px 8px rgba(80,60,30,.22); gap: 0; }
+[data-theme="paper"] .photo:nth-child(1) { transform: rotate(-1.6deg); }
+[data-theme="paper"] .photo:nth-child(2) { transform: rotate(1.8deg); }
+[data-theme="paper"] .photo:nth-child(3) { transform: rotate(-1.2deg); }
+[data-theme="paper"] .cap { font-family: var(--font-hand); font-size: 22px; font-weight: 400; text-align: center; padding: 4px 2px 8px; line-height: 1.1; }
+.tape { position: absolute; width: 86px; height: 22px; left: 50%; top: -18px; transform: translateX(-50%) rotate(-4deg); background: rgba(201,154,46,.45); }
+.photo:nth-child(2) .tape { left: auto; right: -14px; top: -8px; transform: rotate(32deg); background: rgba(46,106,134,.35); }
+.photo:nth-child(3) .tape { background: rgba(168,67,44,.32); }
+[data-theme="voyage"] .frame { border-radius: 12px; overflow: hidden; }
+.vf { position: absolute; width: 18px; height: 18px; border: 0 solid #FFFFFF; }
+.vf.tl { left: 10px; top: 10px; border-left-width: 2px; border-top-width: 2px; }
+.vf.tr { right: 10px; top: 10px; border-right-width: 2px; border-top-width: 2px; }
+.vf.bl { left: 10px; bottom: 10px; border-left-width: 2px; border-bottom-width: 2px; }
+.vf.br { right: 10px; bottom: 10px; border-right-width: 2px; border-bottom-width: 2px; }
+.rec { position: absolute; left: 34px; top: 11px; font-family: 'Space Mono', monospace; font-size: 11px; color: #FFFFFF; background: rgba(15,42,68,.72); padding: 1px 6px; border-radius: 4px; }
+[data-theme="mallang"] .photo:nth-child(1) { transform: rotate(-1.6deg); }
+[data-theme="mallang"] .photo:nth-child(2) { transform: rotate(1.4deg); }
+[data-theme="mallang"] .photo:nth-child(3) { transform: rotate(-1deg); }
+[data-theme="mallang"] .frame { border-radius: 22px; border: 7px solid #FFFFFF; box-shadow: 0 0 0 2.5px var(--ink), 0 6px 0 2.5px var(--ink); }
+[data-theme="mallang"] .frame svg.scene { border-radius: 15px; }
+[data-theme="mallang"] .cap { font-family: var(--font-hand); font-size: 20px; font-weight: 400; padding-left: 8px; }
+.sticker { position: absolute; right: -14px; top: -16px; }
+.photo:nth-child(2) .sticker { right: auto; left: -14px; top: auto; bottom: -12px; }
+.photo:nth-child(3) .sticker { top: auto; bottom: -12px; right: -12px; }
+
+.limit { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--ink-2); padding-top: 12px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+[data-theme="paper"] .limit { border-top-style: dashed; }
+.dots { display: flex; gap: 4px; }
+.dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); display: inline-block; }
+.ghost-btn {
+  margin-left: auto; min-height: 44px; padding: 0 16px; border-radius: var(--r); border: var(--border-strong); background: var(--paper-alt); color: var(--ink); font-size: 13px; cursor: pointer;
+}
+[data-theme="mallang"] .ghost-btn { border-radius: 999px; border-width: 2px; }
+
+/* 세 줄 기록 */
+.lines { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.line { display: flex; align-items: flex-end; gap: 10px; min-height: 48px; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
+.line .n { font-family: var(--font-head); font-size: 14px; color: var(--accent); font-weight: 700; padding-bottom: 8px; }
+.line .txt { flex: 1; font-family: var(--font-hand); font-size: var(--line-size); line-height: 1.2; outline: none; border-radius: 4px; }
+.line .txt:focus { background: var(--accent-soft); }
+.line .cnt { font-size: 11px; color: var(--ink-2); font-variant-numeric: tabular-nums; padding-bottom: 10px; }
+[data-theme="voyage"] .line { align-items: center; gap: 12px; min-height: 46px; padding-bottom: 0; }
+[data-theme="voyage"] .line .n { font-family: 'Space Mono', monospace; font-size: 13px; padding: 0; }
+[data-theme="voyage"] .line .txt { line-height: 1.4; }
+[data-theme="voyage"] .line .cnt { padding: 0; }
+[data-theme="mallang"] .lines { gap: 10px; }
+[data-theme="mallang"] .line { align-items: center; min-height: 46px; padding: 4px 16px 4px 8px; border: 2px solid var(--ink); border-radius: 22px 22px 22px 6px; background: #FFD9E4; }
+[data-theme="mallang"] .line:nth-child(2) { background: #D5F2E7; }
+[data-theme="mallang"] .line:nth-child(3) { background: #FFF0B8; }
+[data-theme="mallang"] .line .n { width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; background: #FFFFFF; border: 2px solid var(--ink); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-hand); font-size: 17px; color: var(--ink); padding: 0; }
+[data-theme="mallang"] .line .cnt { padding: 0; }
+
+/* 도장 */
+.stamp { position: absolute; right: 30px; bottom: 26px; pointer-events: none; }
+.stamp-paper { width: 96px; height: 96px; border: 3px double #A8432C; border-radius: 50%; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-14deg); color: #A8432C; font-family: 'Gowun Batang', serif; font-weight: 700; opacity: .85; text-align: center; }
+.stamp-paper .c { font-size: 15px; letter-spacing: .06em; }
+.stamp-paper .d { font-size: 11px; border-top: 1px solid #A8432C; border-bottom: 1px solid #A8432C; padding: 1px 6px; margin: 3px 0; }
+.stamp-paper .t { font-size: 11px; }
+.stamp-voyage { align-items: center; transform: rotate(-8deg); }
+.stamp-voyage .ring { width: 84px; height: 84px; border: 2.5px solid #1D63A0; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #1D63A0; font-family: 'Space Mono', monospace; font-weight: 700; margin-left: -8px; background: #FFFFFF; }
+.stamp-mallang { width: 92px; height: 92px; align-items: center; justify-content: center; transform: rotate(10deg); }
+.stamp-mallang span { position: relative; font-family: 'Gaegu', cursive; font-weight: 700; font-size: 19px; line-height: 1.05; text-align: center; }
+
+/* 티켓 */
+.ticket-paper { background: #EFE3C8; border-radius: 4px; transform: rotate(-1.2deg); box-shadow: 0 2px 6px rgba(80,60,30,.18); width: 92%; }
+.ticket-paper .main-part { flex: 1; padding: 14px 18px; display: flex; flex-direction: column; gap: 6px; border-right: 2px dashed #B9A984; min-width: 0; }
+.ticket-paper .kind { font-size: 12px; letter-spacing: .12em; color: #5C564D; font-weight: 700; }
+.ticket-paper .route { display: flex; align-items: baseline; gap: 12px; font-family: 'Gowun Batang', serif; font-size: 24px; font-weight: 700; flex-wrap: wrap; }
+.ticket-paper .route em { font-style: normal; color: #A8432C; font-size: 16px; }
+.ticket-paper .extra { font-size: 13px; color: #5C564D; }
+.ticket-paper .stub { width: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.ticket-paper .stub small { font-size: 12px; color: #5C564D; }
+.ticket-paper .stub b { font-family: 'Gowun Batang', serif; font-size: 24px; }
+.ticket-paper .stub i { font-style: normal; font-size: 11px; color: #A8432C; font-weight: 700; }
+.ticket-voyage { background: #FFFFFF; border: 1px solid #D9DEE5; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 16px rgba(15,42,68,.1); }
+.ticket-voyage .bar { width: 10px; background: #1D63A0; flex-shrink: 0; }
+.ticket-voyage .main-part { flex: 1; padding: 14px 18px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ticket-voyage .kind { font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: .14em; color: #4E5D70; }
+.ticket-voyage .route { display: flex; align-items: center; gap: 14px; }
+.ticket-voyage .code { display: flex; flex-direction: column; }
+.ticket-voyage .code b { font-family: 'Space Mono', monospace; font-size: 26px; line-height: 1.1; }
+.ticket-voyage .code small { font-size: 12px; color: #4E5D70; }
+.ticket-voyage .path { flex: 1; display: flex; align-items: center; gap: 6px; }
+.ticket-voyage .path span { flex: 1; border-top: 2px dotted #C0501C; }
+.ticket-voyage .extra { font-size: 12px; color: #4E5D70; }
+.ticket-voyage .stub { width: 112px; border-left: 2px dashed #D9DEE5; padding: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.ticket-voyage .stub b { font-family: 'Space Mono', monospace; font-size: 20px; }
+.ticket-mallang { background: #D5F2E7; border-radius: 22px; position: relative; border: 2.5px solid #4A3540; transform: rotate(1deg); width: 94%; }
+.ticket-mallang .notch { position: absolute; left: 66%; width: 22px; height: 22px; border-radius: 50%; background: var(--paper); border: 2.5px solid #4A3540; }
+.ticket-mallang .notch.t { top: -12px; } .ticket-mallang .notch.b { bottom: -12px; }
+.ticket-mallang .main-part { flex: 2; padding: 14px 20px; display: flex; flex-direction: column; gap: 4px; border-right: 2.5px dashed #4A3540; min-width: 0; }
+.ticket-mallang .kind { font-size: 13px; color: #22594B; font-weight: 700; }
+.ticket-mallang .route { display: flex; align-items: center; gap: 10px; font-family: 'Gaegu', cursive; font-size: 28px; font-weight: 700; flex-wrap: wrap; }
+.ticket-mallang .extra { font-size: 13px; }
+.ticket-mallang .stub { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: 'Gaegu', cursive; }
+.ticket-mallang .stub b { font-size: 30px; line-height: 1; }
+
+/* 동선·경비 */
+.duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.mapbox { position: relative; height: 118px; border-radius: min(var(--r), 16px); background: #EFE5D0; overflow: hidden; border: var(--border-strong); }
+[data-theme="voyage"] .mapbox { background: var(--accent-2-soft); }
+[data-theme="mallang"] .mapbox { background: #EAF8F2; border-width: 2px; }
+.mapbox svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pin { position: absolute; transform: translate(-50%, -50%); width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid #FFFFFF; }
+[data-theme="voyage"] .pin { border-radius: 50% 50% 50% 0; background: var(--accent-2); }
+[data-theme="mallang"] .pin { box-shadow: 0 0 0 2px var(--ink); }
+.pin.last { background: var(--accent); }
+.plist { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.plist li { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.plist .num { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #FFFFFF; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.plist .tm { margin-left: auto; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+[data-theme="voyage"] .plist .tm { font-family: 'Space Mono', monospace; }
+.money { font-family: var(--font-head); font-size: 30px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; display: block; }
+[data-theme="voyage"] .money { font-family: 'Space Mono', monospace; }
+[data-theme="mallang"] .money { font-size: 38px; }
+.money-sub { font-size: 13px; color: var(--ink-2); }
+.bar-track { display: flex; height: 14px; border-radius: 6px; overflow: hidden; background: var(--line); }
+[data-theme="paper"] .bar-track { border-radius: 2px; }
+[data-theme="mallang"] .bar-track { border-radius: 999px; border: 2px solid var(--ink); }
+.bar-track span { height: 100%; transition: width .3s; }
+.legend { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
+.legend li { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+[data-theme="paper"] .legend i { border-radius: 2px; }
+.legend small { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 12px; }
+.mascot { position: absolute; left: -46px; bottom: 6px; pointer-events: none; }
+
+/* ───────── 6. 책장 ───────── */
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.stat { background: var(--paper); border: var(--border-strong); border-radius: var(--r); padding: 14px 16px; }
+[data-theme="mallang"] .stat { box-shadow: 0 4px 0 var(--ink); }
+[data-theme="voyage"] .stat { background: #0F2A44; color: #F3EEE4; border: 0; }
+.stat small { display: block; font-size: 12px; color: var(--ink-2); }
+[data-theme="voyage"] .stat small { color: #9FB3C8; }
+.stat b { display: block; font-family: var(--font-head); font-size: 28px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+[data-theme="voyage"] .stat b { font-family: 'Space Mono', monospace; }
+.filters { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.filter { flex-shrink: 0; min-height: 44px; padding: 0 16px; cursor: pointer; font-size: 14px; border-radius: var(--r-pill); background: var(--paper); color: var(--ink); border: var(--border-strong); }
+[data-theme="paper"] .filter { border: 1px dashed var(--ink-2); }
+.filter[aria-pressed="true"] { background: var(--tab-active-bg); color: #FFFFFF; font-weight: 700; border-color: transparent; }
+[data-theme="mallang"] .filter[aria-pressed="true"] { border-color: var(--ink); }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 30px 20px; }
+.book { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--ink); cursor: pointer; background: none; border: 0; padding: 0; text-align: left; }
+.cover { position: relative; height: 230px; display: flex; flex-direction: column; transition: transform .2s; }
+.book:hover .cover { transform: translateY(-4px) rotate(0deg) !important; }
+[data-theme="paper"] .book { border-bottom: 10px solid #B89B6B; box-shadow: 0 6px 0 -2px #8C7247; }
+[data-theme="paper"] .cover { border-radius: 3px 10px 10px 3px; box-shadow: 2px 3px 8px rgba(60,40,20,.28); align-items: center; padding-top: 40px; }
+[data-theme="paper"] .cover::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 9px; background: rgba(0,0,0,.14); }
+[data-theme="paper"] .cover::after { content: ''; position: absolute; right: 16px; top: 0; bottom: 0; width: 7px; background: rgba(0,0,0,.42); }
+.label { background: #F8F2E4; width: 74%; padding: 10px; display: flex; flex-direction: column; gap: 4px; align-items: center; text-align: center; border-radius: 2px; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+.label b { font-family: 'Gowun Batang', serif; font-size: 17px; line-height: 1.2; color: #2B2A28; }
+.label small { font-size: 11px; color: #5C564D; }
+[data-theme="voyage"] .cover { border-radius: 14px; padding: 16px; gap: 6px; box-shadow: 0 8px 18px rgba(15,42,68,.18); color: #FFFFFF; }
+.tag-hole { position: absolute; right: 14px; top: 14px; width: 14px; height: 14px; border-radius: 50%; background: #E9EEF3; box-shadow: inset 0 0 0 3px rgba(0,0,0,.18); }
+.v-year { font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: .14em; opacity: .85; }
+.v-code { font-family: 'Space Mono', monospace; font-size: 40px; font-weight: 700; line-height: 1; }
+.v-line { display: flex; align-items: center; gap: 6px; } .v-line span { flex: 1; border-top: 2px dotted rgba(255,255,255,.7); }
+.v-title { margin-top: auto; font-size: 15px; font-weight: 700; line-height: 1.3; }
+.v-period { font-size: 11px; opacity: .9; }
+[data-theme="mallang"] .cover { border-radius: 26px; padding: 14px; border: 2.5px solid var(--ink); box-shadow: 0 5px 0 var(--ink); align-items: center; }
+.m-eyes { display: flex; gap: 10px; margin-top: 22px; } .m-eyes i { width: 6px; height: 6px; border-radius: 50%; background: #4A3540; }
+.m-mouth { width: 14px; height: 7px; border-bottom: 2.5px solid #4A3540; border-radius: 0 0 10px 10px; margin-top: 2px; }
+.m-title { margin-top: auto; font-family: 'Gaegu', cursive; font-size: 24px; font-weight: 700; line-height: 1.05; text-align: center; color: #4A3540; }
+.m-period { font-size: 11px; color: #4A3540; }
+.m-sticker { position: absolute; right: -10px; top: -12px; }
+.book-meta { font-size: 12px; color: var(--ink-2); }
+[data-theme="paper"] .book-meta { display: none; }
+.new-book { height: 230px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; cursor: pointer; font-size: 14px; font-weight: 700; color: var(--ink-2); background: transparent; border: 2px dashed var(--line); border-radius: var(--r-page); }
+[data-theme="mallang"] .new-book { border-color: var(--ink-2); font-family: var(--font-head); font-size: 20px; }
+
+/* ───────── 7. 하단 탭(모바일) ───────── */
+.tabbar { display: none; }
+.fab { width: 56px; height: 56px; border-radius: 50%; background: var(--accent); color: #FFFFFF; display: flex; align-items: center; justify-content: center; border: 0; cursor: pointer; box-shadow: 0 6px 14px rgba(0,0,0,.2); margin-top: -22px; }
+[data-theme="paper"] .fab { border-radius: 8px; transform: rotate(-4deg); }
+[data-theme="mallang"] .fab { border: 2.5px solid var(--ink); box-shadow: 0 4px 0 var(--ink); margin-top: 0; }
+
+/* ───────── 8. 반응형 ───────── */
+@media (max-width: 1023px) {
+  .side { display: none; }
+  .main { padding: 20px 16px 120px; }
+  .spread { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  [data-theme="paper"] .spread { gap: 0; }
+  [data-theme] .binding[data-only], [data-theme] .deco-layer[data-only] { display: none !important; }
+  [data-theme="paper"] .page-l { border-radius: 10px 10px 0 0; }
+  [data-theme="paper"] .page-r { border-radius: 0 0 10px 10px; border-top: 1px dashed var(--line); }
+  .mascot { left: auto; right: 10px; bottom: auto; top: -30px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tabbar {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; height: 76px; z-index: 30; align-items: center; justify-content: space-around;
+    padding: 0 8px env(safe-area-inset-bottom); background: var(--paper); border-top: 1px solid var(--line);
+  }
+  [data-theme="voyage"] .tabbar { background: #0F2A44; border: 0; }
+  [data-theme="mallang"] .tabbar { left: 12px; right: 12px; bottom: 12px; height: 68px; border-radius: 999px; border: 2.5px solid var(--ink); box-shadow: 0 5px 0 var(--ink); }
+  .tb { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 56px; min-height: 48px; justify-content: center; font-size: 11px; background: none; border: 0; cursor: pointer; color: var(--ink-2); }
+  [data-theme="voyage"] .tb { color: #C9D5E2; }
+  .tb[aria-current="page"] { color: var(--accent); font-weight: 700; }
+  [data-theme="voyage"] .tb[aria-current="page"] { color: #F2B544; }
+  .mobile-theme { display: flex !important; }
+}
+@media (max-width: 639px) {
+  .page { padding: 22px 18px; }
+  .title { font-size: calc(var(--title-size) * .78); }
+  .head { align-items: stretch; flex-direction: column; }
+  .pager { width: 100%; }
+  .tabs { flex: 1; }
+  .tab { min-width: 62px; flex: 1; }
+  [data-theme="mallang"] .tab b { font-size: 15px; }
+  .picks { align-items: flex-start; }
+  .photo:first-child .frame { height: 210px; }
+  .frame { height: 130px; }
+  .duo { grid-template-columns: minmax(0, 1fr); }
+  .stamp { position: relative; right: auto; bottom: auto; order: 10; align-self: flex-end; margin-top: -8px; }
+  .line { align-items: flex-start; }
+  .line .n, .line .cnt { padding-top: 8px; padding-bottom: 0; }
+  .ticket-paper, .ticket-mallang { width: 100%; }
+  .ticket-voyage .stub, .ticket-paper .stub { width: 84px; }
+  .ticket-voyage .stub b { font-size: 16px; }
+  .ticket-voyage .stub svg { width: 60px; }
+  .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; }
+  .cover, .new-book { height: 200px; }
+}
+.mobile-theme { display: none; gap: 6px; }
+.mobile-theme .theme-btn { min-height: 44px; padding: 4px 10px; flex-direction: row; border-color: var(--line); color: var(--ink); }
+[data-theme="voyage"] .mobile-theme .theme-btn[aria-pressed="true"] { color: #FFFFFF; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body data-theme="mallang">
+<div class="app">
+  <aside class="side" aria-label="주 메뉴">
+    <div class="brand">
+      <span data-only="paper" aria-hidden="true">
+        <svg width="44" height="54" viewBox="0 0 44 54"><rect width="44" height="54" rx="5" fill="#A8432C"></rect><rect width="6" height="54" fill="rgba(0,0,0,.18)"></rect><rect x="32" width="4" height="54" fill="#2B2A28"></rect><rect x="11" y="14" width="20" height="12" rx="2" fill="#F8F2E4"></rect></svg>
+      </span>
+      <span data-only="voyage" aria-hidden="true">
+        <svg width="48" height="48" viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#C0501C"></circle><path transform="translate(10 10)" d="M2 13l8-1.5L14.5 4h2l-2.5 7.5 5.5-.8 1.8-2.2h1.5l-.8 3.5.8 3.5h-1.5l-1.8-2.2-5.5-.8 2.5 7.5h-2L10 14.5 2 13z" fill="#FFFFFF"></path></svg>
+      </span>
+      <span data-only="mallang" aria-hidden="true">
+        <svg width="52" height="52" viewBox="0 0 64 64"><use href="#jimkkuni"></use></svg>
+      </span>
+      <span><span class="brand-name">여행 수첩</span><span class="brand-sub">TRAVEL NOTEBOOK</span></span>
+    </div>
+    <nav class="nav" aria-label="수첩 메뉴" id="sideNav"></nav>
+    <div class="side-foot">
+      <svg data-only="voyage" width="220" height="92" viewBox="0 0 250 92" aria-hidden="true" style="margin: 0 auto">
+        <path d="M20 88 L30 40 L34 10 L36 10 L40 40 L50 88 L44 88 L36 60 L34 60 L26 88 Z M56 88 L82 52 L108 88 Z M114 88 V38 L121 24 L128 38 V88 Z M136 88 V72 H142 V64 H168 V72 H174 V88 Z M144 64 V57 H166 V64 Z M148 57 L155 49 L162 57 Z M187 88 L189 42 H193 L195 88 Z M184 42 H198 V35 H184 Z M190 35 V16 H192 V35 Z M206 58 H244 V63 H206 Z M211 66 H215 V88 H211 Z M235 66 H239 V88 H235 Z M209 69 H241 V72 H209 Z" fill="#28476A"></path>
+        <path d="M0 88.5 H250" stroke="#28476A" stroke-width="1.5"></path>
+      </svg>
+      <p class="side-label">테마</p>
+      <div class="theme-pick" role="group" aria-label="테마 선택" data-theme-group></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <svg data-only="voyage" class="deco-layer" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r="1.4" fill="#B9C7D6"></circle></pattern></defs>
+      <path fill="url(#dots)" d="M60 90 L170 60 L260 70 L300 120 L260 160 L230 210 L190 230 L160 260 L120 210 L80 170 Z M230 270 L290 280 L320 330 L290 410 L260 460 L240 400 L220 320 Z M440 80 L520 60 L560 90 L540 130 L480 150 L450 130 Z M450 170 L540 160 L590 210 L580 290 L540 360 L500 380 L480 300 L440 240 Z M560 60 L760 50 L880 90 L900 150 L840 200 L780 230 L720 260 L660 230 L600 180 L570 130 Z M790 330 L870 320 L900 370 L860 410 L800 400 Z"></path>
+      <path d="M818 150 C 840 110, 880 110, 905 150" fill="none" stroke="#C0501C" stroke-width="1.6" stroke-dasharray="4 5"></path>
+      <circle cx="818" cy="150" r="3.5" fill="#1D63A0"></circle><circle cx="905" cy="150" r="3.5" fill="#C0501C"></circle>
+    </svg>
+    <svg data-only="mallang" class="deco-layer" viewBox="0 0 1192 960" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <path d="M600 36 l6 14 15 2 -11 10 3 15 -13 -8 -13 8 3 -15 -11 -10 15 -2z" fill="#FFE79A" stroke="#4A3540" stroke-width="2" stroke-linejoin="round"></path>
+      <path d="M1110 120 c-8 -14 -28 -6 -22 8 l22 20 22 -20 c6 -14 -14 -22 -22 -8z" fill="#FFB8CB" stroke="#4A3540" stroke-width="2"></path>
+      <path d="M1060 880 h70 a18 18 0 0 0 0 -36 a26 26 0 0 0 -50 -6 a20 20 0 0 0 -20 42z" fill="#FFFFFF" stroke="#4A3540" stroke-width="2"></path>
+      <circle cx="40" cy="900" r="9" fill="#BDEBD9" stroke="#4A3540" stroke-width="2"></circle>
+      <circle cx="1150" cy="520" r="6" fill="#D9CCFF" stroke="#4A3540" stroke-width="2"></circle>
+    </svg>
+
+    <!-- 날짜별 쪽 -->
+    <section class="view" id="view-day" aria-labelledby="tripTitle">
+      <header class="head">
+        <div>
+          <p class="crumb">책장 › 2026 › 오사카 3박 4일</p>
+          <h1 class="title" id="tripTitle">오사카 3박 4일</h1>
+        </div>
+        <div class="mobile-theme" role="group" aria-label="테마 선택" data-theme-group></div>
+        <div class="pager">
+          <button class="icon-btn" type="button" id="prevDay" aria-label="이전 쪽"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+          <div class="tabs" role="tablist" aria-label="날짜 선택" id="dayTabs"></div>
+          <button class="icon-btn" type="button" id="nextDay" aria-label="다음 쪽"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></button>
+        </div>
+      </header>
+
+      <div class="spread" id="spread">
+        <div class="binding" data-only="paper"></div>
+        <article class="page page-l" aria-label="사진 쪽">
+          <div class="day-head">
+            <div><span class="day-big" id="dayLabel"></span><span class="day-date" id="dayDate"></span></div>
+            <div class="picks">
+              <div class="pick-row" role="group" aria-label="날씨" id="weatherRow"></div>
+              <div class="pick-row" role="group" aria-label="기분" id="moodRow"></div>
+            </div>
+          </div>
+          <div class="photos" id="photos"></div>
+          <div class="limit">
+            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span>사진 3/3 · 오늘의 세 장을 골랐어요</span>
+            <button class="ghost-btn" type="button">사진 바꾸기</button>
+          </div>
+          <svg data-only="mallang" class="mascot" width="78" height="78" viewBox="0 0 64 64" aria-hidden="true"><use href="#jimkkuni"></use></svg>
+        </article>
+
+        <article class="page page-r" aria-label="기록 쪽">
+          <div class="stamp stamp-paper flex" data-only="paper" aria-hidden="true"><span class="c">OSAKA</span><span class="d" data-bind="label"></span><span class="t" data-bind="stamp"></span></div>
+          <div class="stamp stamp-voyage flex" data-only="voyage" aria-hidden="true">
+            <svg width="70" height="40" viewBox="0 0 70 40"><path d="M0 8 q8 -6 16 0 t16 0 t16 0 t16 0 M0 20 q8 -6 16 0 t16 0 t16 0 t16 0 M0 32 q8 -6 16 0 t16 0 t16 0 t16 0" fill="none" stroke="#1D63A0" stroke-width="2"></path></svg>
+            <span class="ring"><span style="font-size: 16px">KIX</span><span style="font-size: 10px" data-bind="stamp"></span></span>
+          </div>
+          <div class="stamp stamp-mallang flex" data-only="mallang" aria-hidden="true">
+            <svg width="92" height="92" viewBox="0 0 92 92" style="position: absolute; inset: 0"><path d="M46 4 l9 10 13 -4 3 13 13 3 -4 13 10 9 -10 9 4 13 -13 3 -3 13 -13 -4 -9 10 -9 -10 -13 4 -3 -13 -13 -3 4 -13 -10 -9 10 -9 -4 -13 13 -3 3 -13 13 4z" fill="#FFE79A" stroke="#4A3540" stroke-width="2" stroke-linejoin="round"></path></svg>
+            <span>참 잘<br>했어요</span>
+          </div>
+
+          <div class="col">
+            <h2 class="sec">세 줄 기록</h2>
+            <ol class="lines" id="lines"></ol>
+          </div>
+
+          <div class="col">
+            <h2 class="sec">오늘의 티켓</h2>
+            <div id="ticket"></div>
+          </div>
+
+          <div class="duo">
+            <div class="col">
+              <h2 class="sec">오늘의 동선</h2>
+              <div class="mapbox" id="mapbox"></div>
+              <ul class="plist" id="places"></ul>
+            </div>
+            <div class="col">
+              <h2 class="sec">오늘 쓴 돈</h2>
+              <div><span class="money" id="yen"></span><span class="money-sub" id="krw"></span></div>
+              <div class="bar-track" id="bars" aria-hidden="true"></div>
+              <ul class="legend" id="legend"></ul>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 책장 -->
+    <section class="view" id="view-shelf" hidden aria-labelledby="shelfTitle">
+      <header class="head">
+        <div>
+          <p class="crumb">여행 수첩</p>
+          <h1 class="title" id="shelfTitle">내 책장</h1>
+        </div>
+        <div class="mobile-theme" role="group" aria-label="테마 선택" data-theme-group></div>
+      </header>
+      <div class="stats">
+        <div class="stat"><small>올해 여행</small><b>4번</b></div>
+        <div class="stat"><small>여행 일수</small><b>17일</b></div>
+        <div class="stat"><small>기록한 쪽</small><b>16쪽</b></div>
+        <div class="stat"><small>고른 사진</small><b>48장</b></div>
+      </div>
+      <div class="filters" role="group" aria-label="필터" id="filters"></div>
+      <div class="shelf" id="shelf"></div>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="하단 메뉴" id="tabbar"></nav>
+</div>
+
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <defs>
+    <g id="jimkkuni">
+      <rect x="10" y="16" width="44" height="40" rx="12" fill="#FFD9E4" stroke="#4A3540" stroke-width="2.5"></rect>
+      <path d="M24 16 V10 a4 4 0 0 1 4 -4 h8 a4 4 0 0 1 4 4 V16" fill="none" stroke="#4A3540" stroke-width="2.5"></path>
+      <circle cx="25" cy="34" r="2.6" fill="#4A3540"></circle><circle cx="39" cy="34" r="2.6" fill="#4A3540"></circle>
+      <path d="M28 41 q4 4 8 0" fill="none" stroke="#4A3540" stroke-width="2.5" stroke-linecap="round"></path>
+      <circle cx="20" cy="40" r="3" fill="#F49AB5"></circle><circle cx="44" cy="40" r="3" fill="#F49AB5"></circle>
+    </g>
+  </defs>
+</svg>
+
+<script>
+(function () {
+  var ICON = {
+    shelf: 'M3 4h4v16H3zM9 4h4v16H9zM15 5l3.6-1 3.9 15-3.6 1z',
+    day: 'M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2zM5 17a2 2 0 0 1 2-2h12M9 7h6',
+    map: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14',
+    money: 'M3 7h18v12H3zM3 11h18M16 15h2M7 4h10',
+    check: 'M10 6h10M10 12h10M10 18h10M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17',
+    plan: 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M8 14h3',
+    stats: 'M5 20V11M11 20V5M17 20v-7M3 20h18',
+    search: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M21 21l-5-5',
+    plane: 'M2 13l8-1.5L14.5 4h2l-2.5 7.5 5.5-.8 1.8-2.2h1.5l-.8 3.5.8 3.5h-1.5l-1.8-2.2-5.5-.8 2.5 7.5h-2L10 14.5 2 13z'
+  };
+  var SHAPE = {
+    castle: 'M28 62h44v-8h-5v-6H33v6h-5zM35 48v-7h30v7zM39 41v-6h22v6zM42 35l8-7l8 7z',
+    tower: 'M47 62l1-30h4l1 30zM44 34h12v-4H44zM46 30l4-14l4 14z',
+    torii: 'M24 28h52v5H24zM30 37h40v3H30zM34 33h4v29h-4zM62 33h4v29h-4z',
+    market: 'M22 46h56l-6-10H28zM26 46h48v16H26zM34 52h8v10h-8zM58 52h8v10h-8z',
+    pagoda: 'M50 18l-12 8h24zM42 26h16v6H42zM36 32l14-4l14 4zM44 36h12v6H44zM38 42l12-3l12 3zM46 45h8v17h-8z',
+    plane: 'M18 38l30-3l10-12h5l-4 12l20-1l4-5h3l-2 8l2 8h-3l-4-5l-20-1l4 12h-5l-10-12l-30-3z',
+    bowl: 'M28 46h44a22 15 0 0 1-44 0zM38 42q2-8 5 0zM49 40q2-8 5 0zM60 42q2-8 5 0z'
+  };
+  var SKY = {
+    bright: ['#BFD9EA', '#F7D774', '#9CC59A', '#3B4A5A'], warm: ['#F4D6B8', '#F29C6B', '#C9A27E', '#5A3B2E'],
+    night: ['#2C3550', '#F3E3A0', '#46506B', '#151B2B'], grey: ['#CBD2D9', '#EEF1F4', '#9FB0A0', '#3E4650']
+  };
+  var DAYS = [
+    { label: 'DAY 1', short: '10.14', date: '2026년 10월 14일 수요일', stamp: '2026.10.14', w: 0, m: 4,
+      lines: ['아침 비행기 창가 자리에서 구름 바다를 봤다.', '난바 숙소에 짐을 풀자마자 도톤보리로!', '글리코 간판 앞 인파 속에서 타코야키 첫 입.'],
+      photos: [['구름 위 창가 자리', '09:42', 'plane', 'bright'], ['난바 골목 상점가', '15:10', 'market', 'warm'], ['도톤보리 밤 풍경', '20:05', 'tower', 'night']],
+      places: [['인천국제공항', '08:00'], ['간사이국제공항', '11:20'], ['난바 숙소', '14:30'], ['도톤보리', '19:00']],
+      ticket: { kind: '항공권', en: 'BOARDING PASS', c1: 'ICN', n1: '인천', c2: 'KIX', n2: '간사이', time: '09:10', extra: '좌석 32A · 탑승구 23', no: '0001' },
+      exp: [3800, 2900, 0, 1500] },
+    { label: 'DAY 2', short: '10.15', date: '2026년 10월 15일 목요일', stamp: '2026.10.15', w: 1, m: 3,
+      lines: ['오사카성 천수각 꼭대기에서 바람을 맞았다.', '구로몬 시장 참치 초밥, 오늘 최고의 한 입.', '공중정원 전망대에서 노을 지는 도시를 봤다.'],
+      photos: [['오사카성 천수각', '10:24', 'castle', 'bright'], ['구로몬 시장', '12:48', 'market', 'warm'], ['공중정원 노을', '17:36', 'tower', 'warm']],
+      places: [['오사카성', '10:00'], ['구로몬 시장', '12:30'], ['우메다 공중정원', '17:20']],
+      ticket: { kind: '지하철 1일 승차권', en: 'METRO PASS', c1: 'NMB', n1: '난바', c2: 'TNM', n2: '다니마치', time: '09:30', extra: '오사카 메트로 · 하루 무제한', no: '0002' },
+      exp: [5200, 820, 3200, 0] },
+    { label: 'DAY 3', short: '10.16', date: '2026년 10월 16일 금요일', stamp: '2026.10.16', w: 2, m: 4,
+      lines: ['이른 아침 후시미 이나리, 끝없는 주황 도리이.', '기요미즈데라 무대에서 내려다본 교토 지붕들.', '기온 골목 말차 파르페로 다리 쉬어 가기.'],
+      photos: [['후시미 이나리 도리이', '08:12', 'torii', 'grey'], ['기요미즈데라', '11:50', 'pagoda', 'grey'], ['기온 말차 파르페', '15:22', 'bowl', 'warm']],
+      places: [['후시미 이나리', '08:00'], ['기요미즈데라', '11:30'], ['기온', '15:00']],
+      ticket: { kind: '열차표', en: 'TRAIN TICKET', c1: 'YDB', n1: '요도야바시', c2: 'GSJ', n2: '기온시조', time: '07:05', extra: '게이한 본선 특급', no: '0003' },
+      exp: [4600, 1240, 500, 3300] },
+    { label: 'DAY 4', short: '10.17', date: '2026년 10월 17일 토요일', stamp: '2026.10.17', w: 3, m: 2,
+      lines: ['비 오는 신세카이, 츠텐카쿠 아래 쿠시카츠.', '마지막 쇼핑은 드러그스토어 장바구니 가득.', '돌아오는 비행기, 다음엔 겨울에 오자고 약속.'],
+      photos: [['비 오는 신세카이', '11:18', 'tower', 'grey'], ['쿠시카츠 한 상', '12:40', 'bowl', 'warm'], ['집으로 가는 밤 비행', '19:02', 'plane', 'night']],
+      places: [['신세카이', '11:00'], ['신사이바시', '14:00'], ['간사이국제공항', '17:00']],
+      ticket: { kind: '항공권', en: 'BOARDING PASS', c1: 'KIX', n1: '간사이', c2: 'ICN', n2: '인천', time: '18:40', extra: '좌석 41K · 탑승구 12', no: '0004' },
+      exp: [3100, 1300, 0, 6700] }
+  ];
+  var WEATHER = [
+    ['맑음', 'M12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8'],
+    ['구름 조금', 'M8 2.5v2M3.5 5l1.4 1.4M2 10h2M5.2 12.3A3.5 3.5 0 0 1 10.8 8M9 20h9a4 4 0 0 0 0-8a5.5 5.5 0 0 0-10.6 1.5A3.3 3.3 0 0 0 9 20z'],
+    ['흐림', 'M7 19h10a4.5 4.5 0 0 0 .5-9A6 6 0 0 0 6 11.5A3.8 3.8 0 0 0 7 19z'],
+    ['비', 'M7 15h10a4.5 4.5 0 0 0 .5-9A6 6 0 0 0 6 7.5A3.8 3.8 0 0 0 7 15zM8 18l-1 3M12 18l-1 3M16 18l-1 3'],
+    ['눈', 'M7 14h10a4.5 4.5 0 0 0 .5-9A6 6 0 0 0 6 6.5A3.8 3.8 0 0 0 7 14zM8 18h.01M12 19h.01M16 18h.01M10 22h.01M14 22h.01']
+  ];
+  var FACE = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M9 10h.01M15 10h.01';
+  var MOODS = [['지침', 'M8 17q4-4 8 0'], ['그저 그럼', 'M8.5 16q3.5-2 7 0'], ['보통', 'M8.5 15.5h7'], ['좋음', 'M8.5 14.5q3.5 2.5 7 0'], ['최고', 'M8 14q4 5 8 0']];
+  var STICKERS = [
+    ['M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z', '#FFE79A'],
+    ['M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z', '#FFB8CB'],
+    ['M6 18h11a4 4 0 0 0 .4-8A5.5 5.5 0 0 0 6.6 9.6A4.2 4.2 0 0 0 6 18z', '#D9CCFF'],
+    ['M12 2l2 6.5H21l-5.5 4 2 6.5-5.5-4-5.5 4 2-6.5L3 8.5h7z', '#BDEBD9']
+  ];
+  var TRIPS = [
+    { title: '오사카 3박 4일', period: '2026.10.14 – 10.17', year: '2026', code: 'KIX', meta: '4/4쪽 · 사진 12장', tags: ['2026', '#해외'], c: ['#A8432C', '#1D63A0', '#FFD9E4'] },
+    { title: '제주 2박 3일', period: '2026.05.02 – 05.04', year: '2026', code: 'CJU', meta: '3/3쪽 · 사진 9장', tags: ['2026', '#가족여행'], c: ['#2E6A86', '#C0501C', '#D5F2E7'] },
+    { title: '파리 6박 8일', period: '2025.09.20 – 09.27', year: '2025', code: 'CDG', meta: '7/8쪽 · 사진 21장', tags: ['2025', '#해외'], c: ['#5E7A4A', '#0F2A44', '#FFF0B8'] },
+    { title: '강릉 1박 2일', period: '2025.02.08 – 02.09', year: '2025', code: 'KTX', meta: '2/2쪽 · 사진 6장', tags: ['2025', '#가족여행'], c: ['#B7862A', '#2F7F6B', '#E6DDFF'] }
+  ];
+  var FILTERS = ['전체', '2026', '2025', '#해외', '#가족여행'];
+  var RATE = 9.2;
+
+  var state = { theme: document.body.dataset.theme || 'paper', day: 1, view: 'day', filter: 0, w: {}, m: {} };
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function icon(d, size, sw) { return '<svg width="' + (size || 20) + '" height="' + (size || 20) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 1.8) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"></path></svg>'; }
+  function $(id) { return document.getElementById(id); }
+  function yen(n) { return n.toLocaleString('ko-KR'); }
+
+  function setTheme(t) {
+    state.theme = t; document.body.dataset.theme = t;
+    renderThemeButtons(); renderDay();
+  }
+  function renderThemeButtons() {
+    var defs = [['paper', '수첩'], ['voyage', '여행'], ['mallang', '깜찍']];
+    document.querySelectorAll('[data-theme-group]').forEach(function (g) {
+      g.innerHTML = defs.map(function (d) {
+        return '<button type="button" class="theme-btn" data-set-theme="' + d[0] + '" aria-pressed="' + (state.theme === d[0]) + '"><span class="swatch sw-' + d[0] + '"></span><span>' + d[1] + '</span></button>';
+      }).join('');
+    });
+  }
+  function renderNav() {
+    var items = [['shelf', '책장', 'shelf'], ['day', '날짜별 쪽', 'day'], ['map', '지도'], ['money', '경비'], ['check', '준비물'], ['plan', '일정'], ['stats', '통계'], ['search', '검색']];
+    $('sideNav').innerHTML = items.map(function (it) {
+      var cur = it[2] && it[2] === state.view;
+      return '<button type="button" class="nav-btn" ' + (it[2] ? 'data-view="' + it[2] + '"' : 'title="시안에서는 책장과 날짜별 쪽만 열 수 있습니다"') + (cur ? ' aria-current="page"' : '') + '>' + icon(ICON[it[0]]) + '<span>' + it[1] + '</span></button>';
+    }).join('');
+    var tb = [['shelf', '책장', 'shelf'], ['day', '오늘 쪽', 'day'], null, ['map', '지도'], ['stats', '통계']];
+    $('tabbar').innerHTML = tb.map(function (it) {
+      if (!it) return '<button type="button" class="fab" aria-label="오늘의 쪽 쓰기" data-view="day">' + icon('M12 5v14M5 12h14', 26, 2.2) + '</button>';
+      var cur = it[2] && it[2] === state.view;
+      return '<button type="button" class="tb" ' + (it[2] ? 'data-view="' + it[2] + '"' : '') + (cur ? ' aria-current="page"' : '') + '>' + icon(ICON[it[0]], 24) + '<span>' + it[1] + '</span></button>';
+    }).join('');
+  }
+  function setView(v) {
+    state.view = v;
+    $('view-day').hidden = v !== 'day';
+    $('view-shelf').hidden = v !== 'shelf';
+    renderNav();
+    window.scrollTo(0, 0);
+  }
+
+  function scene(p) {
+    var c = SKY[p[3]];
+    return '<svg class="scene" viewBox="0 0 100 64" preserveAspectRatio="xMidYMid slice" role="img" aria-label="사진 자리: ' + esc(p[0]) + '">' +
+      '<rect width="100" height="64" fill="' + c[0] + '"></rect><circle cx="78" cy="16" r="7" fill="' + c[1] + '"></circle>' +
+      '<path d="M0 52 Q25 40 50 50 T100 46 V64 H0 Z" fill="' + c[2] + '"></path><g transform="translate(0 -6)"><path d="' + SHAPE[p[2]] + '" fill="' + c[3] + '"></path></g></svg>';
+  }
+  function ticketHtml(t) {
+    var th = state.theme;
+    if (th === 'voyage') {
+      return '<div class="ticket-voyage flex" style="display:flex"><div class="bar"></div><div class="main-part"><span class="kind">' + t.en + ' · ' + esc(t.kind) + '</span>' +
+        '<div class="route"><span class="code"><b>' + t.c1 + '</b><small>' + esc(t.n1) + '</small></span><span class="path"><span></span><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICON.plane + '" fill="#C0501C"></path></svg><span></span></span><span class="code" style="align-items:flex-end"><b>' + t.c2 + '</b><small>' + esc(t.n2) + '</small></span></div>' +
+        '<span class="extra">' + esc(t.extra) + '</span></div><div class="stub"><b>' + t.time + '</b><svg width="84" height="26" viewBox="0 0 84 26" aria-hidden="true"><path d="M2 0v26M5 0v26M9 0v26M11 0v26M16 0v26M18 0v26M22 0v26M27 0v26M29 0v26M33 0v26M37 0v26M40 0v26M44 0v26M46 0v26M51 0v26M55 0v26M57 0v26M61 0v26M64 0v26M69 0v26M71 0v26M75 0v26M78 0v26M82 0v26" stroke="#14243A" stroke-width="1.6"></path></svg></div></div>';
+    }
+    if (th === 'mallang') {
+      return '<div class="ticket-mallang" style="display:flex"><span class="notch t"></span><span class="notch b"></span><div class="main-part"><span class="kind">' + esc(t.kind) + '</span>' +
+        '<div class="route"><span>' + esc(t.n1) + '</span><svg width="26" height="16" viewBox="0 0 26 16" aria-hidden="true"><path d="M1 8 q6 -7 12 0 t12 0" fill="none" stroke="#C93D6A" stroke-width="2.5" stroke-linecap="round"></path></svg><span>' + esc(t.n2) + '</span></div>' +
+        '<span class="extra">' + esc(t.extra) + '</span></div><div class="stub"><span style="font-size:15px">출발!</span><b>' + t.time + '</b></div></div>';
+    }
+    return '<div class="ticket-paper" style="display:flex"><div class="main-part"><span class="kind">' + esc(t.kind) + '</span>' +
+      '<div class="route"><span>' + esc(t.n1) + '</span><em>→</em><span>' + esc(t.n2) + '</span></div><span class="extra">' + esc(t.extra) + '</span></div>' +
+      '<div class="stub"><small>출발</small><b>' + t.time + '</b><i>No. ' + t.no + '</i></div></div>';
+  }
+
+  function renderDay() {
+    var d = DAYS[state.day], di = state.day;
+    var wSel = state.w[di] != null ? state.w[di] : d.w;
+    var mSel = state.m[di] != null ? state.m[di] : d.m;
+    $('dayTabs').innerHTML = DAYS.map(function (x, i) {
+      return '<button type="button" role="tab" class="tab" data-day="' + i + '" aria-selected="' + (i === di) + '"><b>' + x.label + '</b><span>' + x.short + '</span></button>';
+    }).join('');
+    $('dayLabel').textContent = d.label;
+    $('dayDate').textContent = d.date;
+    document.querySelectorAll('[data-bind="label"]').forEach(function (n) { n.textContent = d.label; });
+    document.querySelectorAll('[data-bind="stamp"]').forEach(function (n) { n.textContent = d.stamp; });
+    $('weatherRow').innerHTML = WEATHER.map(function (w, i) {
+      return '<button type="button" class="chip" data-weather="' + i + '" aria-pressed="' + (i === wSel) + '" aria-label="' + w[0] + '" title="' + w[0] + '">' + icon(w[1], 22) + '</button>';
+    }).join('');
+    $('moodRow').innerHTML = MOODS.map(function (m, i) {
+      return '<button type="button" class="chip" data-mood="' + i + '" aria-pressed="' + (i === mSel) + '" aria-label="기분 ' + m[0] + '" title="기분 ' + m[0] + '">' + icon(FACE + m[1], 22) + '</button>';
+    }).join('');
+    $('photos').innerHTML = d.photos.map(function (p, i) {
+      return '<figure class="photo"><div class="frame">' + scene(p) +
+        '<span class="tape" data-only="paper"></span>' +
+        '<span data-only="voyage"><span class="vf tl"></span><span class="vf tr"></span><span class="vf bl"></span><span class="vf br"></span><span class="rec">● ' + p[1] + '</span></span>' +
+        '<span class="sticker" data-only="mallang"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="' + STICKERS[i][0] + '" fill="' + STICKERS[i][1] + '" stroke="#4A3540" stroke-width="1.4" stroke-linejoin="round"></path></svg></span>' +
+        '</div><figcaption class="cap">' + esc(p[0]) + '</figcaption></figure>';
+    }).join('');
+    $('lines').innerHTML = d.lines.map(function (t, i) {
+      return '<li class="line"><span class="n">' + (state.theme === 'voyage' ? '0' + (i + 1) : i + 1) + '</span><span class="txt" contenteditable="true" role="textbox" aria-label="기록 ' + (i + 1) + '번째 줄" data-line="' + i + '">' + esc(t) + '</span><span class="cnt">' + t.length + '/60</span></li>';
+    }).join('');
+    $('ticket').innerHTML = ticketHtml(d.ticket);
+    var n = d.places.length;
+    var pts = d.places.map(function (_, i) { return [14 + i * (212 / Math.max(1, n - 1)), i % 2 === 0 ? 40 : 82]; });
+    var route = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0] + ' ' + p[1]; }).join(' ');
+    $('mapbox').innerHTML = '<svg viewBox="0 0 240 130" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100 Q60 80 120 96 T240 84" fill="none" stroke="var(--line)" stroke-width="10" stroke-linecap="round"></path><path d="' + route + '" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-dasharray="5 5" stroke-linecap="round"></path></svg>' +
+      pts.map(function (p, i) { return '<span class="pin' + (i === n - 1 ? ' last' : '') + '" style="left:' + (p[0] / 240 * 100) + '%;top:' + (p[1] / 130 * 100) + '%" aria-hidden="true">' + (i + 1) + '</span>'; }).join('');
+    $('places').innerHTML = d.places.map(function (p, i) { return '<li><span class="num">' + (i + 1) + '</span><span>' + esc(p[0]) + '</span><span class="tm">' + p[1] + '</span></li>'; }).join('');
+    var total = d.exp.reduce(function (a, b) { return a + b; }, 0);
+    var cats = [['식비', 'var(--accent)'], ['교통', 'var(--accent-2)'], ['관광', 'var(--gold)'], ['쇼핑', 'var(--ink-2)']];
+    $('yen').textContent = '¥' + yen(total);
+    $('krw').textContent = '약 ' + yen(Math.round(total * RATE)) + '원 · 1엔 = 9.2원';
+    $('bars').innerHTML = cats.map(function (c, i) { return '<span style="width:' + (total ? d.exp[i] / total * 100 : 0) + '%;background:' + c[1] + '"></span>'; }).join('');
+    $('legend').innerHTML = cats.map(function (c, i) { return '<li><i style="background:' + c[1] + '"></i><span>' + c[0] + '</span><small>¥' + yen(d.exp[i]) + '</small></li>'; }).join('');
+  }
+
+  function renderShelf() {
+    $('filters').innerHTML = FILTERS.map(function (f, i) { return '<button type="button" class="filter" data-filter="' + i + '" aria-pressed="' + (i === state.filter) + '">' + f + '</button>'; }).join('');
+    var f = FILTERS[state.filter];
+    var tilts = [-1, 0.8, -0.6, 1.2];
+    $('shelf').innerHTML = TRIPS.filter(function (t) { return f === '전체' || t.tags.indexOf(f) > -1; }).map(function (t) {
+      var i = TRIPS.indexOf(t);
+      return '<button type="button" class="book" data-view="day" aria-label="' + esc(t.title + ', ' + t.period) + '">' +
+        '<span class="cover" style="background:var(--cover-' + i + ');transform:rotate(' + tilts[i] + 'deg)">' +
+          '<span class="label" data-only="paper"><b>' + esc(t.title) + '</b><small>' + t.period + '</small></span>' +
+          '<span class="tag-hole" data-only="voyage"></span>' +
+          '<span data-only="voyage" class="v-year">' + t.year + '</span><span data-only="voyage" class="v-code">' + t.code + '</span>' +
+          '<span data-only="voyage" class="v-line flex"><span></span><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICON.plane + '" fill="#FFFFFF"></path></svg></span>' +
+          '<span data-only="voyage" class="v-title">' + esc(t.title) + '</span><span data-only="voyage" class="v-period">' + t.period + '</span>' +
+          '<span class="m-sticker" data-only="mallang"><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true"><path d="' + STICKERS[i][0] + '" fill="' + STICKERS[i][1] + '" stroke="#4A3540" stroke-width="1.3" stroke-linejoin="round"></path></svg></span>' +
+          '<span class="m-eyes flex" data-only="mallang"><i></i><i></i></span><span class="m-mouth" data-only="mallang"></span>' +
+          '<span class="m-title" data-only="mallang">' + esc(t.title) + '</span><span class="m-period" data-only="mallang">' + t.period + '</span>' +
+        '</span><span class="book-meta">' + t.meta + '</span></button>';
+    }).join('') + '<button type="button" class="new-book">' + icon('M12 5v14M5 12h14', 28, 2) + '<span>새 여행 수첩</span></button>';
+  }
+
+  // 표지 색은 테마마다 다르므로 CSS 변수로 둡니다
+  var coverCss = document.createElement('style');
+  coverCss.textContent = ['paper', 'voyage', 'mallang'].map(function (th, k) {
+    return '[data-theme="' + th + '"]{' + TRIPS.map(function (t, i) { return '--cover-' + i + ':' + t.c[k]; }).join(';') + '}';
+  }).join('');
+  document.head.appendChild(coverCss);
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.setTheme) setTheme(b.dataset.setTheme);
+    else if (b.dataset.view) setView(b.dataset.view);
+    else if (b.dataset.day != null) { state.day = +b.dataset.day; renderDay(); }
+    else if (b.dataset.weather != null) { state.w[state.day] = +b.dataset.weather; renderDay(); }
+    else if (b.dataset.mood != null) { state.m[state.day] = +b.dataset.mood; renderDay(); }
+    else if (b.dataset.filter != null) { state.filter = +b.dataset.filter; renderShelf(); }
+    else if (b.id === 'prevDay') { state.day = Math.max(0, state.day - 1); renderDay(); }
+    else if (b.id === 'nextDay') { state.day = Math.min(DAYS.length - 1, state.day + 1); renderDay(); }
+  });
+  document.addEventListener('input', function (e) {
+    var t = e.target; if (t.dataset.line == null) return;
+    var max = 60;
+    if (t.textContent.length > max) { t.textContent = t.textContent.slice(0, max); }
+    DAYS[state.day].lines[+t.dataset.line] = t.textContent;
+    t.parentNode.querySelector('.cnt').textContent = t.textContent.length + '/60';
+  });
+  document.addEventListener('keydown', function (e) {
+    if (state.view !== 'day' || e.target.isContentEditable) return;
+    if (e.key === 'ArrowLeft') { state.day = Math.max(0, state.day - 1); renderDay(); }
+    if (e.key === 'ArrowRight') { state.day = Math.min(DAYS.length - 1, state.day + 1); renderDay(); }
+  });
+
+  document.body.dataset.theme = state.theme;
+  renderThemeButtons(); renderNav(); renderDay(); renderShelf();
+})();
+</script>
+</body>
+</html>
