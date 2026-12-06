@@ -1,39 +1,260 @@
-import type { CSSProperties } from 'react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react'
 import { Stamp, Tape } from '../../components/stamps/Stamp'
-import { decorName, type DecorItem, type DecorPage } from './decorItems'
+import {
+  clampRatio,
+  decorName,
+  normalizeRot,
+  nudge,
+  type DecorItem,
+  type DecorPage,
+} from './decorItems'
 import styles from './DecorLayer.module.css'
+import type { PlacePatch } from './useDecorations'
+
+interface DecorLayerProps {
+  items: DecorItem[]
+  page: DecorPage
+  /** 자리 옮기기 중이면 요소를 고르고 끌고 돌릴 수 있습니다 */
+  arranging?: boolean
+  selectedId?: string | null
+  onSelect?: (id: string | null) => void
+  onPlace?: (id: string, patch: PlacePatch) => void
+  onRemove?: (id: string) => void
+  /** 키보드로 뗀 뒤 포커스를 돌려줄 요소 id ("다 옮겼어요" 버튼) */
+  returnFocusId?: string
+}
+
+/** 끄는 중인 상태: 눌렀을 때의 손가락 자리와 요소 자리 */
+type Drag =
+  | { kind: 'move'; id: string; px: number; py: number; x: number; y: number; moved: boolean }
+  | { kind: 'turn'; id: string; cx: number; cy: number }
+
+const KEY_SAVE_DELAY = 500
 
 /**
  * 쪽 위에 놓인 스탬프·테이프 (DESIGN.md 4.13).
- * 자리는 쪽 크기에 대한 비율이라 화면 크기·테마가 바뀌어도 같은 곳에 놓이고,
- * 쪽 가장자리 밖으로 나가지 않도록 안쪽으로 맞춥니다. 아래의 입력 칸을 누를 수 있게 손가락·마우스는 통과시킵니다.
+ * 자리는 쪽 크기에 대한 비율이라 화면 크기·테마가 바뀌어도 같은 곳에 놓이고, 쪽 밖으로 나가지 않게 안쪽으로 맞춥니다.
+ * 평소에는 누르기를 아래로 통과시켜 입력 칸을 가리지 않고, "자리 옮기기" 중에만 끌기·돌리기·키보드 조작을 받습니다.
  */
-export function DecorLayer({ items, page }: { items: DecorItem[]; page: DecorPage }) {
+export function DecorLayer({
+  items,
+  page,
+  arranging = false,
+  selectedId = null,
+  onSelect,
+  onPlace,
+  onRemove,
+  returnFocusId,
+}: DecorLayerProps) {
+  const layerRef = useRef<HTMLDivElement>(null)
+  const drag = useRef<Drag | null>(null)
+  // 끄는 중·키를 누르는 중의 자리 (저장 전 미리 보기)
+  const [draft, setDraft] = useState<Record<string, PlacePatch>>({})
+  const keyTimer = useRef<number | undefined>(undefined)
+  const pendingKey = useRef<{ id: string; patch: PlacePatch } | null>(null)
+  const hintId = useId()
+
   const here = items.filter((i) => i.page === page)
+
+  // 키보드로 바꾼 자리는 잠깐 멈춘 뒤 한 번에 저장합니다
+  function flushKeys() {
+    window.clearTimeout(keyTimer.current)
+    const pending = pendingKey.current
+    pendingKey.current = null
+    if (!pending) return
+    onPlace?.(pending.id, pending.patch)
+    setDraft((d) => {
+      const next = { ...d }
+      delete next[pending.id]
+      return next
+    })
+  }
+  useEffect(() => () => window.clearTimeout(keyTimer.current), [])
+
   if (here.length === 0) return null
+
+  const shown = (item: DecorItem) => ({ ...item, ...draft[item.id] })
+
+  /** 요소 절반 크기를 쪽 크기 비율로 (쪽 밖으로 나가지 않게) */
+  function halfRatio(el: HTMLElement) {
+    const rect = layerRef.current!.getBoundingClientRect()
+    return { hx: el.offsetWidth / 2 / rect.width, hy: el.offsetHeight / 2 / rect.height, rect }
+  }
+
+  function onPointerDown(e: PointerEvent<HTMLElement>, item: DecorItem) {
+    if (!arranging || e.button > 0) return
+    e.preventDefault()
+    onSelect?.(item.id)
+    e.currentTarget.focus({ preventScroll: true })
+    e.currentTarget.setPointerCapture(e.pointerId)
+    const s = shown(item)
+    drag.current = {
+      kind: 'move',
+      id: item.id,
+      px: e.clientX,
+      py: e.clientY,
+      x: s.x,
+      y: s.y,
+      moved: false,
+    }
+  }
+
+  function onTurnDown(e: PointerEvent<HTMLElement>, item: DecorItem) {
+    e.preventDefault()
+    e.stopPropagation()
+    const itemEl = e.currentTarget.closest<HTMLElement>('[data-decor-item]')!
+    const r = itemEl.getBoundingClientRect()
+    e.currentTarget.setPointerCapture(e.pointerId)
+    drag.current = { kind: 'turn', id: item.id, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }
+  }
+
+  function onPointerMove(e: PointerEvent<HTMLElement>) {
+    const d = drag.current
+    if (!d) return
+    if (d.kind === 'move') {
+      const el = e.currentTarget.closest<HTMLElement>('[data-decor-item]')!
+      const { hx, hy, rect } = halfRatio(el)
+      const dx = e.clientX - d.px
+      const dy = e.clientY - d.py
+      if (!d.moved && Math.hypot(dx, dy) < 3) return
+      d.moved = true
+      setDraft((prev) => ({
+        ...prev,
+        [d.id]: {
+          x: clampRatio(d.x + dx / rect.width, hx),
+          y: clampRatio(d.y + dy / rect.height, hy),
+        },
+      }))
+    } else {
+      // 손잡이는 요소 위쪽에 있으므로 위쪽을 0도로 셉니다
+      const deg = (Math.atan2(e.clientY - d.cy, e.clientX - d.cx) * 180) / Math.PI + 90
+      setDraft((prev) => ({ ...prev, [d.id]: { rot: normalizeRot(deg) } }))
+    }
+  }
+
+  function onPointerUp() {
+    const d = drag.current
+    drag.current = null
+    if (!d) return
+    const patch = draft[d.id]
+    if (patch && (d.kind === 'turn' || d.moved)) onPlace?.(d.id, patch)
+    setDraft((prev) => {
+      const next = { ...prev }
+      delete next[d.id]
+      return next
+    })
+  }
+
+  function onKeyDown(e: KeyboardEvent<HTMLElement>, item: DecorItem) {
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault()
+      window.clearTimeout(keyTimer.current)
+      pendingKey.current = null
+      onRemove?.(item.id)
+      onSelect?.(null)
+      if (returnFocusId) document.getElementById(returnFocusId)?.focus()
+      return
+    }
+    if (e.key === 'Escape') {
+      onSelect?.(null)
+      return
+    }
+    const s = shown(item)
+    const patch = nudge(s, e.key, e.shiftKey)
+    if (!patch) return
+    e.preventDefault()
+    onSelect?.(item.id)
+    // 쪽 밖으로 나가지 않게 요소 크기만큼 안쪽으로
+    const { hx, hy } = halfRatio(e.currentTarget)
+    if (patch.x !== undefined) patch.x = clampRatio(patch.x, hx)
+    if (patch.y !== undefined) patch.y = clampRatio(patch.y, hy)
+    const merged = { ...draft[item.id], ...patch }
+    setDraft((prev) => ({ ...prev, [item.id]: merged }))
+    pendingKey.current = { id: item.id, patch: merged }
+    window.clearTimeout(keyTimer.current)
+    keyTimer.current = window.setTimeout(flushKeys, KEY_SAVE_DELAY)
+  }
+
   return (
-    <div className={styles.layer}>
-      {here.map((item) => (
-        <span
-          key={item.id}
-          role="img"
-          aria-label={decorName(item)}
-          className={`${styles.item} ${item.type === 'tape' ? styles.tape : styles.stamp}`}
-          style={
-            {
-              '--x': `${item.x * 100}%`,
-              '--y': `${item.y * 100}%`,
-              '--rot': `${item.rot}deg`,
-            } as CSSProperties
-          }
-        >
-          {item.type === 'stamp' ? (
+    <div className={styles.layer} ref={layerRef} data-arranging={arranging ? '' : undefined}>
+      {arranging && (
+        <span id={hintId} className="sr-only">
+          화살표로 옮기고, Shift와 함께 누르면 크게 옮겨요. 대괄호 키로 돌리고, Delete로 떼요.
+        </span>
+      )}
+      {here.map((item) => {
+        const s = shown(item)
+        const selected = arranging && selectedId === item.id
+        const style = {
+          '--x': `${s.x * 100}%`,
+          '--y': `${s.y * 100}%`,
+          '--rot': `${s.rot}deg`,
+        } as CSSProperties
+        const art =
+          item.type === 'stamp' ? (
             <Stamp stamp={item.stamp} />
           ) : (
             <Tape color={item.color} pattern={item.pattern} />
-          )}
-        </span>
-      ))}
+          )
+        const cls = `${styles.item} ${item.type === 'tape' ? styles.tape : styles.stamp}`
+
+        if (!arranging)
+          return (
+            <span
+              key={item.id}
+              role="img"
+              aria-label={decorName(item)}
+              className={cls}
+              style={style}
+            >
+              {art}
+            </span>
+          )
+        return (
+          <button
+            key={item.id}
+            type="button"
+            className={cls}
+            style={style}
+            data-decor-item=""
+            data-no-swipe=""
+            data-selected={selected ? '' : undefined}
+            // 날짜별 쪽의 ←·→ 쪽 넘기기가 이 요소의 화살표 키를 가로채지 않게 합니다
+            aria-roledescription="꾸미기"
+            aria-label={decorName(item)}
+            aria-describedby={hintId}
+            aria-pressed={selected}
+            onFocus={() => onSelect?.(item.id)}
+            onBlur={flushKeys}
+            onPointerDown={(e) => onPointerDown(e, item)}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+            onKeyDown={(e) => onKeyDown(e, item)}
+          >
+            {art}
+            {selected && (
+              <span
+                className={styles.handle}
+                aria-hidden="true"
+                title="끌어서 돌리기"
+                onPointerDown={(e) => onTurnDown(e, item)}
+                onPointerMove={onPointerMove}
+                onPointerUp={onPointerUp}
+                onPointerCancel={onPointerUp}
+              />
+            )}
+          </button>
+        )
+      })}
     </div>
   )
 }

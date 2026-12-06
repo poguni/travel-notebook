@@ -385,6 +385,88 @@ test('스탬프·테이프를 골라 붙이고, 티켓 포함 5개에서 막고,
   await expect(photoPage.getByRole('img', { name: '성 스탬프' })).toBeVisible()
 })
 
+test('자리 옮기기: 끌어서 옮기고, 손잡이로 돌리고, 키보드로 다룬다', async ({ page }) => {
+  const { db } = await loginAsFakeUser(page)
+  const trip = seedOsaka(db)
+  db.tables.tn_days[0].decorations = {
+    items: [{ id: 's1', type: 'stamp', stamp: 'castle', page: 'photo', x: 0.5, y: 0.5, rot: 0 }],
+  }
+  type Item = { id: string; x: number; y: number; rot: number; page: string; stamp?: string }
+  const items = () => (db.tables.tn_days[0].decorations as { items: Item[] }).items
+  await page.goto(`/trips/${trip.id}/days/${DATES[0]}`)
+  const photoPage = page.getByRole('article', { name: '사진 쪽' })
+  const section = page.getByRole('region', { name: '꾸미기' })
+
+  // 평소에는 그림일 뿐 버튼이 아니다
+  await expect(photoPage.getByRole('img', { name: '성 스탬프' })).toBeVisible()
+  await section.getByRole('button', { name: '자리 옮기기' }).click()
+  const stamp = photoPage.getByRole('button', { name: '성 스탬프', exact: true })
+  await expect(stamp).toBeVisible()
+
+  // 끌어서 옮기기
+  // 스마트폰에서는 아래 탭 바에 가리지 않도록 화면 가운데로
+  await stamp.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  const pageBox = (await photoPage.boundingBox())!
+  let b = (await stamp.boundingBox())!
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(b.x + b.width / 2 + 40, b.y + b.height / 2 + 30, { steps: 5 })
+  await page.mouse.move(b.x + b.width / 2 + 80, b.y + b.height / 2 + 60, { steps: 5 })
+  await page.mouse.up()
+  await expect(stamp).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(() => items()[0].x).toBeCloseTo(0.5 + 80 / pageBox.width, 1)
+  expect(items()[0].y).toBeCloseTo(0.5 + 60 / pageBox.height, 1)
+
+  await photoPage.screenshot({
+    path: `test-results/shots/m2-${test.info().project.name}-arrange.png`,
+  })
+
+  // 손잡이를 오른쪽으로 끌면 90도쯤 돈다
+  b = (await stamp.boundingBox())!
+  const cx = b.x + b.width / 2
+  const cy = b.y + b.height / 2
+  const handle = stamp.locator('[class*="handle"]')
+  const h = (await handle.boundingBox())!
+  await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(cx + 60, cy - 20, { steps: 4 })
+  await page.mouse.move(cx + 80, cy, { steps: 4 })
+  await page.mouse.up()
+  await expect.poll(() => items()[0].rot).toBeGreaterThan(80)
+  expect(items()[0].rot).toBeLessThan(100)
+
+  // 키보드: 화살표로 옮기고 [ ]로 돌린다 (쪽은 넘어가지 않는다)
+  const before = { ...items()[0] }
+  await stamp.focus()
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('Shift+ArrowUp')
+  await page.keyboard.press(']')
+  await expect(page).toHaveURL(new RegExp(`/days/${DATES[0]}$`))
+  await expect.poll(() => items()[0].rot).toBe(before.rot + 5)
+  expect(items()[0].x).toBeCloseTo(before.x - 0.02, 3)
+  expect(items()[0].y).toBeCloseTo(before.y - 0.05, 3)
+
+  // 기록 쪽에도 붙일 수 있다
+  await section.getByRole('button', { name: '스탬프·테이프 고르기' }).click()
+  await section.getByRole('radio', { name: '기록 쪽' }).check()
+  await section.getByRole('button', { name: '별 스탬프 붙이기' }).click()
+  const recordPage = page.getByRole('article', { name: '기록 쪽' })
+  await expect(recordPage.getByRole('button', { name: '별 스탬프', exact: true })).toBeVisible()
+  await expect.poll(() => items().map((i) => i.page)).toEqual(['photo', 'record'])
+
+  // Delete로 떼면 "다 옮겼어요" 버튼으로 돌아간다
+  await recordPage.getByRole('button', { name: '별 스탬프', exact: true }).focus()
+  await page.keyboard.press('Delete')
+  await expect.poll(() => items().length).toBe(1)
+  await expect(section.getByRole('button', { name: '다 옮겼어요' })).toBeFocused()
+
+  // 끝내면 다시 그림으로
+  await section.getByRole('button', { name: '다 옮겼어요' }).click()
+  await expect(photoPage.getByRole('img', { name: '성 스탬프' })).toBeVisible()
+  expect(await hasHorizontalScroll(page)).toBe(false)
+})
+
 test('저장이 안 되면 입력을 잃지 않고, 연결되면 다시 저장한다', async ({ page }) => {
   test.slow()
   const { db } = await loginAsFakeUser(page)

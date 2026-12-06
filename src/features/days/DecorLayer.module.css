@@ -12,6 +12,11 @@
   top: clamp(var(--half-h), var(--y), calc(100% - var(--half-h)));
   transform: translate(-50%, -50%) rotate(var(--rot));
   line-height: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
 }
 .stamp {
   --half-w: 34px;
@@ -21,6 +26,59 @@
   --half-w: 54px;
   --half-h: 16px;
 }
+
+/* 자리 옮기기 중: 요소를 누르고 끌 수 있음 */
+.layer[data-arranging] .item {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  outline: 1.5px dashed var(--accent-2);
+  outline-offset: 3px;
+  border-radius: 50%;
+}
+.layer[data-arranging] .tape {
+  border-radius: 4px;
+}
+.layer[data-arranging] .item:active {
+  cursor: grabbing;
+}
+/* 고른 요소: 3px 점선 테두리와 회전 손잡이 (DESIGN.md 4.13) */
+.layer[data-arranging] .item[data-selected] {
+  outline: 3px dashed var(--accent-2);
+  z-index: 1;
+}
+.item:focus-visible {
+  outline: 3px solid var(--accent-2) !important;
+}
+.handle {
+  position: absolute;
+  left: 50%;
+  top: -34px;
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 3px solid var(--accent-2);
+  cursor: grab;
+  touch-action: none;
+}
+/* 손가락으로 잡기 쉽게 누르는 영역을 44px로 넓힙니다 */
+.handle::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+}
+.handle::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 0;
+  height: 10px;
+  border-left: 2px solid var(--accent-2);
+}
+
 /* 스마트폰: 스탬프를 조금 작게 */
 @media (max-width: 639px) {
   .stamp svg {

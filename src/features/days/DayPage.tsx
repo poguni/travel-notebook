@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type TouchEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type TouchEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Jimkkuni } from '../../components/decor/Decor'
 import { Icon } from '../../components/icons/Icon'
@@ -19,6 +19,7 @@ import { DayStamps } from './DayStamps'
 import { LinesEditor } from './LinesEditor'
 import { PhotoSection } from './PhotoSection'
 import { TicketSection } from './TicketSection'
+import { useDecorations } from './useDecorations'
 import styles from './DayPage.module.css'
 
 /** 입력 중이거나 대화상자가 열려 있으면 화살표 키로 쪽을 넘기지 않습니다. */
@@ -158,6 +159,23 @@ interface DaySpreadProps {
 function DaySpread({ trip, date, onPrev, onNext }: DaySpreadProps) {
   const day = useDay(trip.id, date)
   const touch = useRef<{ x: number; y: number } | null>(null)
+  // 꾸미기: 한 훅으로 저장 순서를 지키고, 자리 옮기기 중인지·고른 요소를 두 쪽이 함께 씁니다
+  const decorations = useDecorations(day.data?.day)
+  const [arrangeOn, setArrangeOn] = useState(false)
+  const [selected, setSelected] = useState<string | null>(null)
+  const arrangeButtonId = useId()
+  const decor = readItems(day.data?.day.decorations)
+  const arranging = arrangeOn && decor.length > 0
+
+  // 자리 옮기기 중에 꾸미기 밖을 누르면 고르기를 풉니다
+  useEffect(() => {
+    if (!arranging) return
+    function onDown(e: PointerEvent) {
+      if (!(e.target as HTMLElement).closest('[data-decor-item]')) setSelected(null)
+    }
+    document.addEventListener('pointerdown', onDown)
+    return () => document.removeEventListener('pointerdown', onDown)
+  }, [arranging])
 
   // 스마트폰: 좌우로 밀어 쪽 넘기기 (입력 칸·사진 손잡이에서 시작한 밀기는 무시)
   function onTouchStart(e: TouchEvent) {
@@ -186,7 +204,6 @@ function DaySpread({ trip, date, onPrev, onNext }: DaySpreadProps) {
     )
   const { day: row, photos } = day.data
   const n = dayNumber(trip.start_date, date)
-  const decor = readItems(row.decorations)
 
   return (
     <div
@@ -207,7 +224,16 @@ function DaySpread({ trip, date, onPrev, onNext }: DaySpreadProps) {
           <DayStamps day={row} />
         </div>
         <PhotoSection trip={trip} day={row} photos={photos} />
-        <DecorLayer items={decor} page="photo" />
+        <DecorLayer
+          items={decor}
+          page="photo"
+          arranging={arranging}
+          selectedId={selected}
+          onSelect={setSelected}
+          onPlace={decorations.place}
+          onRemove={decorations.remove}
+          returnFocusId={arrangeButtonId}
+        />
         <span className={styles.mascot} data-only="mallang" aria-hidden="true">
           <Jimkkuni size={78} />
         </span>
@@ -227,8 +253,26 @@ function DaySpread({ trip, date, onPrev, onNext }: DaySpreadProps) {
       <article className={`${styles.page} ${styles.pageR}`} aria-label="기록 쪽">
         <LinesEditor day={row} limit={trip.line_limit} />
         <TicketSection day={row} serial={n} />
-        <DecorSection day={row} />
-        <DecorLayer items={decor} page="record" />
+        <DecorSection
+          day={row}
+          decorations={decorations}
+          arranging={arranging}
+          onArrange={(on) => {
+            setArrangeOn(on)
+            setSelected(null)
+          }}
+          arrangeButtonId={arrangeButtonId}
+        />
+        <DecorLayer
+          items={decor}
+          page="record"
+          arranging={arranging}
+          selectedId={selected}
+          onSelect={setSelected}
+          onPlace={decorations.place}
+          onRemove={decorations.remove}
+          returnFocusId={arrangeButtonId}
+        />
         {onNext && (
           <button
             type="button"

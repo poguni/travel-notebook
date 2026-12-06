@@ -19,16 +19,33 @@ import {
   readItems,
   withItems,
   type DecorItem,
+  type DecorPage,
 } from './decorItems'
 import styles from './DecorSection.module.css'
-import { useDecorations } from './useDecorations'
+import type { Decorations } from './useDecorations'
 
 /**
  * 꾸미기 고르기 (PRD F-06, DESIGN.md 4.13): 스탬프·마스킹 테이프를 골라 쪽에 붙이고, 붙인 것을 뗍니다.
  * 쪽 하나에 티켓을 포함해 5개까지 둘 수 있습니다.
  */
-export function DecorSection({ day }: { day: Day }) {
-  const { update, error } = useDecorations(day)
+interface DecorSectionProps {
+  day: Day
+  decorations: Decorations
+  arranging: boolean
+  onArrange: (on: boolean) => void
+  /** "자리 옮기기" 버튼 id (키보드로 뗀 뒤 돌아올 곳) */
+  arrangeButtonId: string
+}
+
+export function DecorSection({
+  day,
+  decorations,
+  arranging,
+  onArrange,
+  arrangeButtonId,
+}: DecorSectionProps) {
+  const { update, remove, error } = decorations
+  const [target, setTarget] = useState<DecorPage>('photo')
   const [open, setOpen] = useState(false)
   const [tapeColor, setTapeColor] = useState<TapeColor>('gold')
   const [tapePattern, setTapePattern] = useState<TapePattern>('stripe')
@@ -43,17 +60,9 @@ export function DecorSection({ day }: { day: Day }) {
     update((current) => {
       const now = readItems(current)
       if (decorCount(current) >= DECOR_MAX) return withItems(current, now)
-      return withItems(current, [...now, make(nextSlot(now))])
+      return withItems(current, [...now, make(nextSlot(now, target))])
     })
   }
-
-  const remove = (id: string) =>
-    update((current) =>
-      withItems(
-        current,
-        readItems(current).filter((i) => i.id !== id),
-      ),
-    )
 
   return (
     <section className={styles.col} aria-labelledby={headingId}>
@@ -91,6 +100,24 @@ export function DecorSection({ day }: { day: Day }) {
         </ul>
       )}
 
+      {items.length > 0 && (
+        <button
+          id={arrangeButtonId}
+          type="button"
+          className={arranging ? ui.btnPrimary : ui.btnGhost}
+          aria-pressed={arranging}
+          onClick={() => onArrange(!arranging)}
+        >
+          {arranging ? '다 옮겼어요' : '자리 옮기기'}
+        </button>
+      )}
+      {arranging && (
+        <p className={ui.hint}>
+          스탬프·테이프를 끌어서 옮기고, 고른 것 위의 동그란 손잡이를 끌어 돌려요. 키보드는 Tab으로
+          고른 뒤 화살표(Shift와 함께 크게)로 옮기고, [ ]로 돌리고, Delete로 떼요.
+        </p>
+      )}
+
       <button
         type="button"
         className={ui.btnGhost}
@@ -113,9 +140,26 @@ export function DecorSection({ day }: { day: Day }) {
             쪽 하나에 꾸미기는 티켓을 포함해 {DECOR_MAX}개까지 둘 수 있어요. 새로 붙이려면 하나를
             떼어 주세요.
           </p>
-        ) : (
-          <p className={ui.hint}>고른 스탬프·테이프는 사진 쪽에 붙어요.</p>
-        )}
+        ) : null}
+        <fieldset className={styles.choices}>
+          <legend className={styles.legend}>붙일 쪽</legend>
+          {(
+            [
+              ['photo', '사진 쪽'],
+              ['record', '기록 쪽'],
+            ] as const
+          ).map(([key, name]) => (
+            <label key={key} className={styles.pattern}>
+              <input
+                type="radio"
+                name={`${panelId}-target`}
+                checked={target === key}
+                onChange={() => setTarget(key)}
+              />
+              <span>{name}</span>
+            </label>
+          ))}
+        </fieldset>
 
         {STAMP_GROUPS.map((group) => (
           <div key={group} className={styles.group} role="group" aria-label={`${group} 스탬프`}>
