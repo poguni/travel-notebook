@@ -204,6 +204,34 @@ test('기록 제한을 줄여도 이미 쓴 줄은 남고, 사진 장수를 늘�
   await expect(page.getByText('사진 0/5')).toBeVisible()
 })
 
+test('표지 스탬프를 고르면 미리보기·표지·책장에 찍힌다', async ({ page }) => {
+  const { db } = await loginAsFakeUser(page)
+  const trip = seedTrip(
+    db,
+    FAKE_USER.id,
+    { title: '교토', start_date: '2026-05-02', end_date: '2026-05-02' },
+    ['2026-05-02'],
+  )
+  await page.goto(`/trips/${trip.id}/settings`)
+  await expect(page.getByRole('radio', { name: '없음' })).toBeChecked()
+  const preview = page.getByRole('complementary', { name: '표지 미리보기' })
+  await expect(preview.locator('[class*="coverStamp"]')).toHaveCount(0)
+  await page.getByRole('radio', { name: '도리이 스탬프' }).check()
+  await expect(preview.locator('[class*="coverStamp"]')).toHaveCount(1)
+  await page.getByRole('button', { name: '저장하기' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: '교토' })).toBeVisible()
+  expect(db.tables.tn_trips[0].cover_stamp).toBe('torii')
+  await expect(page.locator('[class*="coverStamp"]')).toHaveCount(1)
+  await page.goto('/')
+  await expect(page.locator('[class*="coverStamp"]')).toHaveCount(1)
+  for (const theme of ['paper', 'voyage', 'mallang']) {
+    await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme)
+    await page.getByRole('link', { name: /교토/ }).screenshot({
+      path: `test-results/shots/m2-${test.info().project.name}-${theme}-cover-stamp.png`,
+    })
+  }
+})
+
 test('여행을 지우면 사진 폴더를 먼저 비우고 책장으로 돌아간다', async ({ page }) => {
   const { db } = await loginAsFakeUser(page)
   const trip = seedTrip(

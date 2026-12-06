@@ -1,0 +1,198 @@
+/* 꾸미기 고르기 (DESIGN.md 4.13) */
+
+.col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+.head {
+  align-self: stretch;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sec {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 17px;
+  font-weight: 700;
+}
+:global([data-theme='voyage']) .sec {
+  font-family: var(--font-code);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--ink-2);
+}
+:global([data-theme='mallang']) .sec {
+  font-size: 22px;
+}
+.count {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* 붙인 꾸미기 목록 */
+.placed {
+  align-self: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.placed li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.mini {
+  width: 44px;
+  display: inline-flex;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.name {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+}
+.removeBtn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.removeBtn:hover {
+  background: var(--paper-alt);
+}
+
+/* 고르기 패널 */
+.panel {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  border: var(--border-strong);
+  border-radius: var(--r);
+  background: var(--paper-alt);
+}
+.panel[hidden] {
+  display: none;
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.groupName {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pick {
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--r);
+  background: var(--paper);
+  cursor: pointer;
+}
+.pick:hover:not(:disabled) {
+  border-color: var(--line);
+  transform: rotate(-6deg);
+}
+.pick:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.legend {
+  float: left;
+  width: 36px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+.swatch {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  cursor: pointer;
+}
+.swatch input,
+.pattern input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.swatch:has(input:checked) {
+  box-shadow:
+    0 0 0 3px var(--paper-alt),
+    0 0 0 5px var(--ink);
+}
+.pattern {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 64px;
+  min-height: 44px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--paper);
+  font-size: 12px;
+  cursor: pointer;
+}
+.pattern:has(input:checked) {
+  border: 2px solid var(--ink);
+  font-weight: 700;
+}
+.swatch:has(input:focus-visible),
+.pattern:has(input:focus-visible) {
+  outline: 3px solid var(--accent-2);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pick:hover:not(:disabled) {
+    transform: none;
+  }
+}

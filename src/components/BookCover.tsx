@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { PLANE_PATH } from './icons/iconPaths'
+import { Stamp } from './stamps/Stamp'
 import styles from './BookCover.module.css'
 
 // 말랑 깜찍 표지에 붙이는 스티커 4가지 (별, 하트, 구름, 반짝이) — design/theme-3-mallang.html
@@ -24,6 +25,8 @@ interface BookCoverProps {
   coverColor: number
   /** 책장에서 몇 번째 책인지 (기울기·스티커를 바꿔 가며 씀) */
   index?: number
+  /** 표지 스탬프 (스탬프 이름표, 없으면 null) */
+  coverStamp?: string | null
   /** 표지 사진 임시 주소 (없으면 색 표지만) */
   photoUrl?: string | null
   /** 기울이지 않고 반듯하게 (미리보기, 표지 화면) */
@@ -45,6 +48,7 @@ export function BookCover({
   coverColor,
   index = 0,
   photoUrl,
+  coverStamp,
   straight = false,
   className,
 }: BookCoverProps) {
@@ -64,6 +68,11 @@ export function BookCover({
       aria-hidden="true"
     >
       {photoUrl && <img className={styles.photo} src={photoUrl} alt="" />}
+      {coverStamp && (
+        <span className={styles.coverStamp}>
+          <Stamp stamp={coverStamp} size={52} tone="currentColor" />
+        </span>
+      )}
       {/* 종이 수첩 */}
       <span className={`${styles.label} flex`} data-only="paper">
         <b>{title}</b>

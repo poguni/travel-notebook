@@ -1,4 +1,5 @@
 import { datesInRange, dayCount, isDateString } from '../../lib/dates'
+import { findStamp } from '../../components/stamps/catalog'
 import type { Tables, TablesInsert } from '../../lib/database.types'
 
 export type Trip = Tables<'tn_trips'>
@@ -44,6 +45,8 @@ export interface TripFormValues {
   exchangeRate: string
   photoLimit: number
   lineLimit: number
+  /** 표지 스탬프 이름표, 없으면 빈 글자 */
+  coverStamp: string
 }
 
 export function emptyTripForm(start: string): TripFormValues {
@@ -60,6 +63,7 @@ export function emptyTripForm(start: string): TripFormValues {
     exchangeRate: '1',
     photoLimit: 3,
     lineLimit: 3,
+    coverStamp: '',
   }
 }
 
@@ -77,6 +81,7 @@ export function tripToForm(trip: Trip): TripFormValues {
     exchangeRate: String(trip.exchange_rate),
     photoLimit: trip.photo_limit,
     lineLimit: trip.line_limit,
+    coverStamp: findStamp(trip.cover_stamp) ? (trip.cover_stamp ?? '') : '',
   }
 }
 
@@ -112,6 +117,7 @@ export function tripFormProblem(v: TripFormValues): string | null {
     return `하루 사진은 1~${PHOTO_LIMIT_MAX}장으로 정해 주세요.`
   if (!inRange(v.lineLimit, LINE_LIMIT_MAX))
     return `기록 줄 수는 1~${LINE_LIMIT_MAX}줄로 정해 주세요.`
+  if (v.coverStamp && !findStamp(v.coverStamp)) return '표지 스탬프를 다시 골라 주세요.'
   return null
 }
 
@@ -131,6 +137,7 @@ export function formToTrip(v: TripFormValues): TablesInsert<'tn_trips'> {
     exchange_rate: v.currencyCode === 'KRW' ? 1 : Number(v.exchangeRate),
     photo_limit: v.photoLimit,
     line_limit: v.lineLimit,
+    cover_stamp: v.coverStamp || null,
   }
 }
 

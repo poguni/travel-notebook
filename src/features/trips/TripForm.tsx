@@ -1,5 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { BookCover } from '../../components/BookCover'
+import { STAMPS } from '../../components/stamps/catalog'
+import { Stamp } from '../../components/stamps/Stamp'
 import { TextField } from '../../components/TextField'
 import ui from '../../components/ui.module.css'
 import { dayCount, isDateString, periodLabel } from '../../lib/dates'
@@ -119,6 +121,33 @@ export function TripForm({ initial, submitLabel, busyLabel, onSubmit }: TripForm
                   onChange={() => set('coverColor', i)}
                   aria-label={`${i + 1}번 색`}
                 />
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset className={styles.group}>
+          <legend className={ui.label}>표지 스탬프 (선택)</legend>
+          <div className={styles.stamps}>
+            <label className={`${styles.stampPick} ${styles.stampNone}`}>
+              <input
+                type="radio"
+                name="cover-stamp"
+                checked={v.coverStamp === ''}
+                onChange={() => set('coverStamp', '')}
+              />
+              없음
+            </label>
+            {STAMPS.map((s) => (
+              <label key={s.key} className={styles.stampPick} title={s.name}>
+                <input
+                  type="radio"
+                  name="cover-stamp"
+                  checked={v.coverStamp === s.key}
+                  onChange={() => set('coverStamp', s.key)}
+                  aria-label={`${s.name} 스탬프`}
+                />
+                <Stamp stamp={s.key} size={40} />
               </label>
             ))}
           </div>
@@ -258,6 +287,7 @@ export function TripForm({ initial, submitLabel, busyLabel, onSubmit }: TripForm
           code={v.code.trim() || null}
           destination={v.destination.trim() || null}
           coverColor={v.coverColor}
+          coverStamp={v.coverStamp || null}
           straight
         />
       </aside>

@@ -4,6 +4,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { TextField } from '../../components/TextField'
 import ui from '../../components/ui.module.css'
 import { dayKeys, saveDecorations, type Day, type DayDetail } from './api'
+import { DECOR_MAX, decorCount } from './decorItems'
 import {
   EXTRA_MAX,
   KIND_LABELS,
@@ -30,6 +31,8 @@ export function TicketSection({ day, serial }: { day: Day; serial: number }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const headingId = `ticket-${day.id}`
+  // 티켓도 꾸미기 5개에 들어갑니다
+  const full = !ticket && decorCount(day.decorations) >= DECOR_MAX
 
   async function save(next: Ticket | null) {
     const decorations = withTicket(day.decorations, next)
@@ -86,9 +89,18 @@ export function TicketSection({ day, serial }: { day: Day; serial: number }) {
           </div>
         </>
       ) : (
-        <button type="button" className={styles.empty} onClick={() => setDraft(emptyTicket())}>
+        <button
+          type="button"
+          className={styles.empty}
+          disabled={full}
+          onClick={() => setDraft(emptyTicket())}
+        >
           <b>+ 티켓 붙이기</b>
-          <span>비행기·기차·버스·배 표를 한 장 붙여 두세요</span>
+          <span>
+            {full
+              ? `꾸미기가 ${DECOR_MAX}개라 더 붙일 수 없어요. 스탬프·테이프를 하나 떼어 주세요`
+              : '비행기·기차·버스·배 표를 한 장 붙여 두세요'}
+          </span>
         </button>
       )}
 

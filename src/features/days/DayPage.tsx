@@ -11,6 +11,9 @@ import { useRememberTrip } from '../trips/rememberTrip'
 import { TripNotFound } from '../trips/TripNotFound'
 import type { Trip } from '../trips/tripRules'
 import { useDay } from './api'
+import { DecorLayer } from './DecorLayer'
+import { DecorSection } from './DecorSection'
+import { readItems } from './decorItems'
 import { longDate } from './dayRules'
 import { DayStamps } from './DayStamps'
 import { LinesEditor } from './LinesEditor'
@@ -183,6 +186,7 @@ function DaySpread({ trip, date, onPrev, onNext }: DaySpreadProps) {
     )
   const { day: row, photos } = day.data
   const n = dayNumber(trip.start_date, date)
+  const decor = readItems(row.decorations)
 
   return (
     <div
@@ -203,6 +207,7 @@ function DaySpread({ trip, date, onPrev, onNext }: DaySpreadProps) {
           <DayStamps day={row} />
         </div>
         <PhotoSection trip={trip} day={row} photos={photos} />
+        <DecorLayer items={decor} page="photo" />
         <span className={styles.mascot} data-only="mallang" aria-hidden="true">
           <Jimkkuni size={78} />
         </span>
@@ -222,6 +227,8 @@ function DaySpread({ trip, date, onPrev, onNext }: DaySpreadProps) {
       <article className={`${styles.page} ${styles.pageR}`} aria-label="기록 쪽">
         <LinesEditor day={row} limit={trip.line_limit} />
         <TicketSection day={row} serial={n} />
+        <DecorSection day={row} />
+        <DecorLayer items={decor} page="record" />
         {onNext && (
           <button
             type="button"

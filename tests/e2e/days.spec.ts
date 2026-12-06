@@ -286,6 +286,105 @@ test('오늘의 티켓을 붙이고, 고치고, 뗀다', async ({ page }) => {
   expect(db.tables.tn_days[1].decorations).toEqual({ items })
 })
 
+test('스탬프·테이프를 골라 붙이고, 티켓 포함 5개에서 막고, 뗀다', async ({ page }) => {
+  const { db } = await loginAsFakeUser(page)
+  const trip = seedOsaka(db)
+  await page.goto(`/trips/${trip.id}/days/${DATES[0]}`)
+  const section = page.getByRole('region', { name: '꾸미기' })
+  const photoPage = page.getByRole('article', { name: '사진 쪽' })
+  await expect(section.getByText('티켓 포함 0/5')).toBeVisible()
+
+  const toggle = section.getByRole('button', { name: '스탬프·테이프 고르기' })
+  await toggle.click()
+  await expect(section.getByRole('button', { name: '고르기 닫기' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  )
+  // 4분류, 20종 이상
+  expect(
+    await section.getByRole('button', { name: / 스탬프 붙이기$/ }).count(),
+  ).toBeGreaterThanOrEqual(20)
+
+  expect(await hasHorizontalScroll(page)).toBe(false)
+  await section.screenshot({
+    path: `test-results/shots/m2-${test.info().project.name}-decor-panel.png`,
+  })
+  await section.getByRole('button', { name: '성 스탬프 붙이기' }).click()
+  await expect(photoPage.getByRole('img', { name: '성 스탬프' })).toBeVisible()
+  await section.getByRole('radio', { name: '민트' }).check()
+  await section.getByRole('radio', { name: '물방울' }).check()
+  await section.getByRole('button', { name: '테이프 붙이기' }).click()
+  await expect(photoPage.getByRole('img', { name: '민트 물방울 테이프' })).toBeVisible()
+  await expect(section.getByText('티켓 포함 2/5')).toBeVisible()
+  await expect
+    .poll(() => (db.tables.tn_days[0].decorations as { items?: unknown[] }).items?.length)
+    .toBe(2)
+  expect((db.tables.tn_days[0].decorations as { items: unknown[] }).items[1]).toMatchObject({
+    type: 'tape',
+    color: 'mint',
+    pattern: 'dot',
+    page: 'photo',
+  })
+
+  // 붙인 꾸미기는 쪽 안에 있고, 아래 버튼을 가리지 않는다
+  const box = (await photoPage.boundingBox())!
+  for (const el of await photoPage.getByRole('img', { name: /스탬프|테이프/ }).all()) {
+    const b = (await el.boundingBox())!
+    expect(b.x).toBeGreaterThanOrEqual(box.x - 2)
+    expect(b.x + b.width).toBeLessThanOrEqual(box.x + box.width + 2)
+  }
+  await page.getByRole('button', { name: '맑음' }).click()
+  await expect(page.getByRole('button', { name: '맑음' })).toHaveAttribute('aria-pressed', 'true')
+
+  // 티켓 1 + 스탬프·테이프 4 = 5개면 더 붙일 수 없다
+  for (const name of ['라멘', '기차']) {
+    await section.getByRole('button', { name: `${name} 스탬프 붙이기` }).click()
+  }
+  await expect(section.getByText('티켓 포함 4/5')).toBeVisible()
+  await page
+    .getByRole('region', { name: '오늘의 티켓' })
+    .getByRole('button', { name: /티켓 붙이기/ })
+    .click()
+  const ticket = page.getByRole('region', { name: '오늘의 티켓' })
+  await ticket.getByLabel('출발지').fill('난바')
+  await ticket.getByLabel('도착지').fill('교토')
+  await ticket.getByRole('button', { name: '티켓 붙이기', exact: true }).click()
+  await expect(section.getByText('티켓 포함 5/5')).toBeVisible()
+  await expect(section.getByText(/5개까지 둘 수 있어요/)).toBeVisible()
+  await expect(section.getByRole('button', { name: '별 스탬프 붙이기' })).toBeDisabled()
+  await expect(section.getByRole('button', { name: '테이프 붙이기' })).toBeDisabled()
+
+  // 하나 떼면 다시 붙일 수 있다 (티켓은 그대로)
+  await section.getByRole('button', { name: '라멘 스탬프 떼기' }).click()
+  await expect(section.getByText('티켓 포함 4/5')).toBeVisible()
+  await expect(section.getByRole('button', { name: '별 스탬프 붙이기' })).toBeEnabled()
+  await expect
+    .poll(() =>
+      (db.tables.tn_days[0].decorations as { items: { stamp?: string }[] }).items.map(
+        (i) => i.stamp ?? 'tape',
+      ),
+    )
+    .toEqual(['castle', 'tape', 'train'])
+  expect(db.tables.tn_days[0].decorations).toMatchObject({ ticket: { from: '난바' } })
+
+  // 다른 쪽에 갔다 와도 그대로
+  await page.getByRole('button', { name: '다음 쪽' }).click()
+  await expect(photoPage.getByRole('img', { name: '성 스탬프' })).toHaveCount(0)
+  await page.getByRole('button', { name: '이전 쪽' }).click()
+  await expect(photoPage.getByRole('img', { name: '성 스탬프' })).toBeVisible()
+
+  // 저장이 안 되면 알려 주고 서버의 값으로 되돌린다
+  db.failWrites = true
+  await page
+    .getByRole('region', { name: '꾸미기' })
+    .getByRole('button', { name: '성 스탬프 떼기' })
+    .click()
+  await expect(page.getByRole('region', { name: '꾸미기' }).getByRole('alert')).toContainText(
+    '꾸미기를 저장하지 못했어요',
+  )
+  await expect(photoPage.getByRole('img', { name: '성 스탬프' })).toBeVisible()
+})
+
 test('저장이 안 되면 입력을 잃지 않고, 연결되면 다시 저장한다', async ({ page }) => {
   test.slow()
   const { db } = await loginAsFakeUser(page)
@@ -541,6 +640,20 @@ for (const theme of ['paper', 'voyage', 'mallang']) {
     ]
     db.tables.tn_days[1].weather = 'partly'
     db.tables.tn_days[1].decorations = {
+      items: [
+        { id: 's1', type: 'stamp', stamp: 'castle', page: 'photo', x: 0.86, y: 0.34, rot: -10 },
+        {
+          id: 't1',
+          type: 'tape',
+          color: 'mint',
+          pattern: 'stripe',
+          page: 'photo',
+          x: 0.14,
+          y: 0.36,
+          rot: 16,
+        },
+        { id: 's2', type: 'stamp', stamp: 'ramen', page: 'record', x: 0.9, y: 0.95, rot: 8 },
+      ],
       ticket: {
         kind: 'flight',
         from: '인천',

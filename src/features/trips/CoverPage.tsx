@@ -75,6 +75,7 @@ export function CoverPage() {
           destination={trip.destination}
           coverColor={trip.cover_color}
           photoUrl={coverUrl}
+          coverStamp={trip.cover_stamp}
           straight
         />
         <div className={styles.info}>

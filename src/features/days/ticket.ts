@@ -41,7 +41,7 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /** 저장된 꾸미기에서 티켓을 꺼냅니다. 모양이 맞지 않으면 없음으로 봅니다. */
-export function readTicket(decorations: Json): Ticket | null {
+export function readTicket(decorations: unknown): Ticket | null {
   if (!isObject(decorations) || !isObject(decorations.ticket)) return null
   const t = decorations.ticket
   if (!TICKET_KINDS.includes(t.kind as TicketKind)) return null
@@ -58,7 +58,7 @@ export function readTicket(decorations: Json): Ticket | null {
 }
 
 /** 티켓을 붙이거나(null이면 떼어) 다른 꾸미기는 그대로 둔 새 꾸미기 값 */
-export function withTicket(decorations: Json, ticket: Ticket | null): NonNullable<Json> {
+export function withTicket(decorations: unknown, ticket: Ticket | null): NonNullable<Json> {
   const rest = isObject(decorations) ? { ...decorations } : {}
   delete rest.ticket
   return (ticket ? { ...rest, ticket: { ...ticket } } : rest) as NonNullable<Json>

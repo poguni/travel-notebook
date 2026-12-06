@@ -1,0 +1,34 @@
+/* 쪽 위 꾸미기 층: 쪽 전체를 덮지만 누르기는 아래로 통과 */
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.item {
+  position: absolute;
+  /* 가운데 기준 비율 자리. 요소 절반만큼 안쪽으로 맞춰 쪽 밖으로 나가지 않게 합니다 */
+  left: clamp(var(--half-w), var(--x), calc(100% - var(--half-w)));
+  top: clamp(var(--half-h), var(--y), calc(100% - var(--half-h)));
+  transform: translate(-50%, -50%) rotate(var(--rot));
+  line-height: 0;
+}
+.stamp {
+  --half-w: 34px;
+  --half-h: 34px;
+}
+.tape {
+  --half-w: 54px;
+  --half-h: 16px;
+}
+/* 스마트폰: 스탬프를 조금 작게 */
+@media (max-width: 639px) {
+  .stamp svg {
+    width: 54px;
+    height: 54px;
+  }
+  .stamp {
+    --half-w: 29px;
+    --half-h: 29px;
+  }
+}

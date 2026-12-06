@@ -51,6 +51,15 @@ describe('새 여행 입력 검사', () => {
   })
 })
 
+describe('표지 스탬프', () => {
+  it('없거나 목록에 있는 스탬프만 받는다', () => {
+    expect(tripFormProblem({ ...ok, coverStamp: 'castle' })).toBeNull()
+    expect(tripFormProblem({ ...ok, coverStamp: 'ufo' })).toContain('표지 스탬프')
+    expect(formToTrip({ ...ok, coverStamp: '' }).cover_stamp).toBeNull()
+    expect(formToTrip({ ...ok, coverStamp: 'torii' }).cover_stamp).toBe('torii')
+  })
+})
+
 describe('태그', () => {
   it('#, 쉼표, 띄어쓰기로 나누고 겹치면 하나만 남긴다', () => {
     expect(parseTags('#가족여행, 해외  #가족여행 ##봄')).toEqual(['가족여행', '해외', '봄'])

@@ -134,6 +134,7 @@ export function BookshelfPage() {
                   destination={t.destination}
                   coverColor={t.cover_color}
                   photoUrl={t.cover_photo_path ? coverUrls[t.cover_photo_path] : null}
+                  coverStamp={t.cover_stamp}
                   index={i}
                 />
                 <span className={styles.meta} aria-hidden="true">

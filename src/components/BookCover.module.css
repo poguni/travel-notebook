@@ -220,3 +220,29 @@
 :global([data-theme='mallang']) .cover[data-photo] .mMouth {
   display: none !important;
 }
+
+/* 표지 스탬프: 테마마다 비어 있는 모서리에, 표지 글자색으로 찍습니다 */
+.coverStamp {
+  position: absolute;
+  z-index: 2;
+  line-height: 0;
+  transform: rotate(-14deg);
+  pointer-events: none;
+}
+:global([data-theme='paper']) .coverStamp {
+  right: 30px;
+  bottom: 16px;
+  color: var(--paper);
+  opacity: 0.85;
+}
+:global([data-theme='voyage']) .coverStamp {
+  right: 12px;
+  top: 104px;
+  color: #ffffff;
+  opacity: 0.85;
+}
+:global([data-theme='mallang']) .coverStamp {
+  left: 10px;
+  top: 10px;
+  color: var(--ink);
+}

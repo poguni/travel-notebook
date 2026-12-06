@@ -185,11 +185,15 @@ TravelNotebook/
   "ticket": { "kind": "flight", "from": "인천", "fromCode": "ICN", "to": "간사이", "toCode": "KIX",
               "time": "09:10", "extra": "좌석 32A · 탑승구 23" },
   "items": [
-    { "id": "uuid", "type": "stamp", "stamp": "osaka-castle", "x": 0.72, "y": 0.18, "rot": -8 },
-    { "id": "uuid", "type": "tape", "color": "gold", "pattern": "stripe", "x": 0.1, "y": 0.05, "rot": 12 }
+    { "id": "uuid", "type": "stamp", "stamp": "castle", "page": "photo", "x": 0.72, "y": 0.18, "rot": -8 },
+    { "id": "uuid", "type": "tape", "color": "gold", "pattern": "stripe", "page": "record", "x": 0.1, "y": 0.05, "rot": 12 }
   ]
 }
 ```
+
+- `page`는 요소가 놓인 쪽(`photo` 사진 쪽, `record` 기록 쪽)입니다. 데스크탑은 두 쪽이 나란히, 스마트폰은 위아래로 놓이므로 쪽마다 따로 비율 자리를 정해야 화면이 바뀌어도 같은 곳에 보입니다.
+- 스탬프 이름표(`stamp`)와 테이프 색·무늬는 `src/components/stamps/catalog.ts`의 목록에 있는 값만 받고, 모르는 값은 읽을 때 건너뜁니다.
+- 새로 붙인 요소는 사진 쪽의 날짜·도장 아래, 사진 모서리 둘레의 빈자리에 놓입니다.
 
 - 티켓 종류: 비행기·기차·버스·배 (PRD F-06). 티켓 1개 + 자유 배치 요소 합쳐 최대 5개.
 - `x`, `y`는 쪽 크기에 대한 비율(0~1)이라 화면 크기가 바뀌어도 같은 자리에 놓입니다. 스마트폰에서는 글자를 가리지 않도록 가장자리 안쪽으로 맞춥니다.

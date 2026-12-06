@@ -119,3 +119,43 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* 표지 스탬프: 44px 칸 */
+.stamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.stampPick {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--paper);
+  font-size: 13px;
+  cursor: pointer;
+}
+.stampNone {
+  width: auto;
+  padding: 0 12px;
+}
+.stampPick input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.stampPick:has(input:checked) {
+  border: 2px solid var(--ink);
+  background: var(--paper-alt);
+  font-weight: 700;
+}
+.stampPick:has(input:focus-visible) {
+  outline: 3px solid var(--accent-2);
+  outline-offset: 2px;
+}
