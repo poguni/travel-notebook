@@ -8,6 +8,7 @@ import ui from '../../components/ui.module.css'
 import { dayNumber, nightsLabel, periodLabel, shortDate, today, weekday } from '../../lib/dates'
 import { useSignedUrls } from '../days/api'
 import { useTrip } from './api'
+import { useRememberTrip } from './rememberTrip'
 import { TripNotFound } from './TripNotFound'
 import styles from './CoverPage.module.css'
 
@@ -17,6 +18,7 @@ export function CoverPage() {
   const detail = useTrip(id)
   const coverPath = detail.data?.trip.cover_photo_path
   const coverUrl = useSignedUrls(coverPath ? [coverPath] : []).data?.[coverPath ?? '']
+  useRememberTrip(detail.data?.trip.id)
 
   if (detail.isPending) return <p role="status">여행을 불러오는 중…</p>
   if (detail.isError)

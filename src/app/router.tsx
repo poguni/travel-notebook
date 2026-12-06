@@ -8,6 +8,7 @@ import { BookshelfPage } from '../features/bookshelf/BookshelfPage'
 import { DayPage } from '../features/days/DayPage'
 import { SettingsPage } from '../features/settings/SettingsPage'
 import { CoverPage } from '../features/trips/CoverPage'
+import { CurrentTripRedirect } from '../features/trips/CurrentTripRedirect'
 import { NewTripPage } from '../features/trips/NewTripPage'
 import { TripSettingsPage } from '../features/trips/TripSettingsPage'
 import { AppLayout } from './layouts/AppLayout'
@@ -42,9 +43,9 @@ export const routes = [
           { path: '/trips/:id/checklist', element: <PendingPage title="준비물" milestone="M5" /> },
           { path: '/trips/:id/plans', element: <PendingPage title="일정" milestone="M5" /> },
           { path: '/trips/:id/settings', element: <TripSettingsPage /> },
-          // 현재 여행 바로 가기: M1(1-9)에서 현재 여행 규칙으로 해당 화면으로 보냅니다
-          { path: '/today', element: <PendingPage title="오늘 쪽" milestone="M1" /> },
-          { path: '/current/:section', element: <PendingPage title="현재 여행" milestone="M1" /> },
+          // 현재 여행 바로 가기: 현재 여행 규칙(lib/currentTrip.ts)으로 해당 화면으로 보냅니다
+          { path: '/today', element: <CurrentTripRedirect section="days" /> },
+          { path: '/current/:section', element: <CurrentTripRedirect /> },
           { path: '/search', element: <PendingPage title="검색" milestone="M6" /> },
           { path: '/stats', element: <PendingPage title="통계" milestone="M6" /> },
           { path: '/settings', element: <SettingsPage /> },

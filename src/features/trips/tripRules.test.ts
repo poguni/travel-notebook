@@ -37,6 +37,18 @@ describe('새 여행 입력 검사', () => {
     expect(tripFormProblem({ ...ok, currencyCode: 'JPY', exchangeRate: '0' })).toContain('환율')
     expect(tripFormProblem({ ...ok, currencyCode: 'JPY', exchangeRate: '9.2' })).toBeNull()
   })
+
+  it('하루 사진 1~9장, 기록 1~10줄', () => {
+    expect(tripFormProblem({ ...ok, photoLimit: 9, lineLimit: 10 })).toBeNull()
+    expect(tripFormProblem({ ...ok, photoLimit: 1, lineLimit: 1 })).toBeNull()
+    expect(tripFormProblem({ ...ok, photoLimit: 0 })).toContain('1~9장')
+    expect(tripFormProblem({ ...ok, photoLimit: 10 })).toContain('1~9장')
+    expect(tripFormProblem({ ...ok, lineLimit: 11 })).toContain('1~10줄')
+    expect(formToTrip({ ...ok, photoLimit: 5, lineLimit: 7 })).toMatchObject({
+      photo_limit: 5,
+      line_limit: 7,
+    })
+  })
 })
 
 describe('태그', () => {

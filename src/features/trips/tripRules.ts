@@ -7,6 +7,9 @@ export type Trip = Tables<'tn_trips'>
 export const MAX_TRIP_DAYS = 90
 export const COVER_COLORS = 8
 export const MAX_TAGS = 20
+/** 하루 사진 수·기록 줄 수로 고를 수 있는 범위 (PRD F-04, F-05) */
+export const PHOTO_LIMIT_MAX = 9
+export const LINE_LIMIT_MAX = 10
 
 /** 경비 가계부에서 고를 통화. 1 단위가 몇 원인지(환율)를 함께 적습니다. */
 export const CURRENCIES = [
@@ -39,6 +42,8 @@ export interface TripFormValues {
   tags: string
   currencyCode: string
   exchangeRate: string
+  photoLimit: number
+  lineLimit: number
 }
 
 export function emptyTripForm(start: string): TripFormValues {
@@ -53,6 +58,8 @@ export function emptyTripForm(start: string): TripFormValues {
     tags: '',
     currencyCode: 'KRW',
     exchangeRate: '1',
+    photoLimit: 3,
+    lineLimit: 3,
   }
 }
 
@@ -68,6 +75,8 @@ export function tripToForm(trip: Trip): TripFormValues {
     tags: trip.tags.map((t) => `#${t}`).join(' '),
     currencyCode: trip.currency_code,
     exchangeRate: String(trip.exchange_rate),
+    photoLimit: trip.photo_limit,
+    lineLimit: trip.line_limit,
   }
 }
 
@@ -79,6 +88,8 @@ export function parseTags(text: string): string[] {
     .filter(Boolean)
   return [...new Set(tags)]
 }
+
+const inRange = (n: number, max: number) => Number.isInteger(n) && n >= 1 && n <= max
 
 /** 입력이 맞지 않으면 사용자에게 보여 줄 문장을, 맞으면 null을 돌려줍니다. */
 export function tripFormProblem(v: TripFormValues): string | null {
@@ -97,6 +108,10 @@ export function tripFormProblem(v: TripFormValues): string | null {
   if (tags.some((t) => t.length > 20)) return '태그 하나는 20자까지 쓸 수 있어요.'
   const rate = Number(v.exchangeRate)
   if (v.currencyCode !== 'KRW' && !(rate > 0)) return '환율은 0보다 큰 숫자로 적어 주세요.'
+  if (!inRange(v.photoLimit, PHOTO_LIMIT_MAX))
+    return `하루 사진은 1~${PHOTO_LIMIT_MAX}장으로 정해 주세요.`
+  if (!inRange(v.lineLimit, LINE_LIMIT_MAX))
+    return `기록 줄 수는 1~${LINE_LIMIT_MAX}줄로 정해 주세요.`
   return null
 }
 
@@ -114,6 +129,8 @@ export function formToTrip(v: TripFormValues): TablesInsert<'tn_trips'> {
     tags: parseTags(v.tags),
     currency_code: v.currencyCode,
     exchange_rate: v.currencyCode === 'KRW' ? 1 : Number(v.exchangeRate),
+    photo_limit: v.photoLimit,
+    line_limit: v.lineLimit,
   }
 }
 

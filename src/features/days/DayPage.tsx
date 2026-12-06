@@ -7,6 +7,7 @@ import { PageHeader } from '../../components/PageHeader'
 import ui from '../../components/ui.module.css'
 import { dayNumber, shortDate } from '../../lib/dates'
 import { useTrip } from '../trips/api'
+import { useRememberTrip } from '../trips/rememberTrip'
 import { TripNotFound } from '../trips/TripNotFound'
 import type { Trip } from '../trips/tripRules'
 import { useDay } from './api'
@@ -37,6 +38,8 @@ export function DayPage() {
   const prev = index > 0 ? days[index - 1].date : null
   const next = index >= 0 && index < days.length - 1 ? days[index + 1].date : null
   const base = `/trips/${id}`
+  // 기간 안의 쪽을 열면 "마지막으로 연 여행·쪽"으로 기억합니다 (/today가 이어서 엶)
+  useRememberTrip(index >= 0 ? id : undefined, index >= 0 ? date : undefined)
 
   // 데스크탑: ←·→ 키로 쪽 넘기기
   // 키를 빠르게 연달아 누르면 화면이 다시 그려지기 전일 수 있어, 지금 주소의 날짜로 앞뒤를 정합니다

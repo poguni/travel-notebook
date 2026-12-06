@@ -23,6 +23,8 @@ export const FAKE_USER = {
 export interface FakeServer {
   /** 앱이 tn_settings에 보낸 저장 요청 (테마 저장 확인용) */
   settingsWrites: { method: string; body: unknown }[]
+  /** 계정의 설정 행 (없으면 null). 저장 요청이 오면 고쳐집니다. */
+  settings: Record<string, unknown> | null
   /** 여행·쪽 등 tn_ 테이블의 가짜 데이터 */
   db: FakeDb
 }
@@ -54,10 +56,14 @@ export async function loginAsFakeUser(page: Page, savedTheme?: string): Promise<
     [key, JSON.stringify(session)],
   )
 
-  const server: FakeServer = { settingsWrites: [], db: await installFakeDb(page, FAKE_USER.id) }
+  const server: FakeServer = {
+    settingsWrites: [],
+    settings: savedTheme ? { theme: savedTheme } : null,
+    db: await installFakeDb(page, FAKE_USER.id),
+  }
   await page.route('**/rest/v1/tn_settings**', async (route, req: Request) => {
     if (req.method() === 'GET') {
-      const rows = savedTheme ? [{ theme: savedTheme }] : []
+      const rows = server.settings ? [server.settings] : []
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -65,7 +71,11 @@ export async function loginAsFakeUser(page: Page, savedTheme?: string): Promise<
       })
       return
     }
-    server.settingsWrites.push({ method: req.method(), body: req.postDataJSON() })
+    const body = req.postDataJSON()
+    server.settingsWrites.push({ method: req.method(), body })
+    // 첫 로그인의 행 만들기(겹치면 무시)와 고치기(행이 있을 때만)
+    if (req.method() === 'POST') server.settings ??= { ...body }
+    else if (server.settings) Object.assign(server.settings, body)
     await route.fulfill({ status: req.method() === 'POST' ? 201 : 204, body: '' })
   })
   await page.route('**/auth/v1/logout**', async (route) => {

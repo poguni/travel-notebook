@@ -177,6 +177,33 @@ test('기간을 늘리면 확인 없이 쪽이 더해진다', async ({ page }) =
   expect(db.tables.tn_days).toHaveLength(3)
 })
 
+test('기록 제한을 줄여도 이미 쓴 줄은 남고, 사진 장수를 늘릴 수 있다', async ({ page }) => {
+  const { db } = await loginAsFakeUser(page)
+  const trip = seedTrip(
+    db,
+    FAKE_USER.id,
+    { title: '제주', start_date: '2026-05-02', end_date: '2026-05-02' },
+    ['2026-05-02'],
+  )
+  db.tables.tn_days[0].lines = ['첫째 줄', '둘째 줄', '셋째 줄']
+
+  await page.goto(`/trips/${trip.id}/settings`)
+  await expect(page.getByLabel('하루 사진')).toHaveValue('3')
+  await expect(page.getByLabel('기록 줄 수')).toHaveValue('3')
+  await page.getByLabel('하루 사진').selectOption('5')
+  await page.getByLabel('기록 줄 수').selectOption('2')
+  await page.getByRole('button', { name: '저장하기' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: '제주' })).toBeVisible()
+  expect(db.tables.tn_trips[0]).toMatchObject({ photo_limit: 5, line_limit: 2 })
+
+  await page.goto(`/trips/${trip.id}/days/2026-05-02`)
+  await expect(page.getByRole('heading', { name: '두 줄 기록' })).toBeVisible()
+  // 제한보다 많이 써 둔 셋째 줄도 지워지지 않고 보인다
+  await expect(page.getByLabel('기록 3번째 줄')).toHaveValue('셋째 줄')
+  await expect(page.getByLabel('기록 4번째 줄')).toHaveCount(0)
+  await expect(page.getByText('사진 0/5')).toBeVisible()
+})
+
 test('여행을 지우면 사진 폴더를 먼저 비우고 책장으로 돌아간다', async ({ page }) => {
   const { db } = await loginAsFakeUser(page)
   const trip = seedTrip(

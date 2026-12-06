@@ -8,6 +8,7 @@ import ui from '../../components/ui.module.css'
 import { dayNumber, shortDate } from '../../lib/dates'
 import { useAuth } from '../auth/AuthContext'
 import { datesWithContent, deleteTrip, tripKeys, updateTrip, useTrip } from './api'
+import { useRememberTrip } from './rememberTrip'
 import { TripForm } from './TripForm'
 import { dayChanges, tripToForm, type Trip, type TripFormValues } from './tripRules'
 import { TripNotFound } from './TripNotFound'
@@ -30,6 +31,7 @@ export function TripSettingsPage() {
   const [askDelete, setAskDelete] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  useRememberTrip(detail.data?.trip.id)
 
   if (detail.isPending) return <p role="status">여행을 불러오는 중…</p>
   if (detail.isError)

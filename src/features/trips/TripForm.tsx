@@ -6,7 +6,9 @@ import { dayCount, isDateString, periodLabel } from '../../lib/dates'
 import {
   COVER_COLORS,
   CURRENCIES,
+  LINE_LIMIT_MAX,
   MAX_TRIP_DAYS,
+  PHOTO_LIMIT_MAX,
   tripFormProblem,
   type TripFormValues,
 } from './tripRules'
@@ -27,6 +29,8 @@ export function TripForm({ initial, submitLabel, busyLabel, onSubmit }: TripForm
   const [busy, setBusy] = useState(false)
   const rateId = useId()
   const currencyId = useId()
+  const photoLimitId = useId()
+  const lineLimitId = useId()
 
   const set = <K extends keyof TripFormValues>(key: K, value: TripFormValues[K]) =>
     setV((prev) => ({ ...prev, [key]: value }))
@@ -118,6 +122,49 @@ export function TripForm({ initial, submitLabel, busyLabel, onSubmit }: TripForm
               </label>
             ))}
           </div>
+        </fieldset>
+
+        <fieldset className={styles.group}>
+          <legend className={ui.label}>기록 제한</legend>
+          <div className={styles.row}>
+            <div className={ui.field}>
+              <label className={ui.label} htmlFor={photoLimitId}>
+                하루 사진
+              </label>
+              <select
+                id={photoLimitId}
+                className={ui.input}
+                value={v.photoLimit}
+                onChange={(e) => set('photoLimit', Number(e.target.value))}
+              >
+                {Array.from({ length: PHOTO_LIMIT_MAX }, (_, i) => (
+                  <option key={i} value={i + 1}>
+                    {i + 1}장
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className={ui.field}>
+              <label className={ui.label} htmlFor={lineLimitId}>
+                기록 줄 수
+              </label>
+              <select
+                id={lineLimitId}
+                className={ui.input}
+                value={v.lineLimit}
+                onChange={(e) => set('lineLimit', Number(e.target.value))}
+              >
+                {Array.from({ length: LINE_LIMIT_MAX }, (_, i) => (
+                  <option key={i} value={i + 1}>
+                    {i + 1}줄
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <p className={ui.hint}>
+            줄여도 이미 남긴 사진과 기록은 그대로 남고, 새로 더하는 것만 막아요.
+          </p>
         </fieldset>
 
         <fieldset className={styles.group}>

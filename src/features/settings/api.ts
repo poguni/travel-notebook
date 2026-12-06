@@ -22,3 +22,20 @@ export async function saveTheme(userId: string, theme: Theme): Promise<void> {
   const { error } = await supabase.from('tn_settings').update({ theme }).eq('user_id', userId)
   if (error) throw error
 }
+
+export const settingsKeys = { lastTrip: ['settings', 'lastTrip'] as const }
+
+/** 마지막으로 연 여행 (기기 간에 이어짐). 설정 행이 아직 없으면 null */
+export async function fetchLastTripId(): Promise<string | null> {
+  const { data, error } = await supabase.from('tn_settings').select('last_trip_id').maybeSingle()
+  if (error) throw error
+  return data?.last_trip_id ?? null
+}
+
+export async function saveLastTripId(userId: string, tripId: string): Promise<void> {
+  const { error } = await supabase
+    .from('tn_settings')
+    .update({ last_trip_id: tripId })
+    .eq('user_id', userId)
+  if (error) throw error
+}
