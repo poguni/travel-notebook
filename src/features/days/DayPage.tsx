@@ -17,6 +17,8 @@ import { readItems } from './decorItems'
 import { longDate } from './dayRules'
 import { DayStamps } from './DayStamps'
 import { LinesEditor } from './LinesEditor'
+import { hasRecord } from './stampRules'
+import { PageStamp } from './PageStamp'
 import { PhotoSection } from './PhotoSection'
 import { TicketSection } from './TicketSection'
 import { useDecorations } from './useDecorations'
@@ -263,6 +265,7 @@ function DaySpread({ trip, date, onPrev, onNext }: DaySpreadProps) {
           }}
           arrangeButtonId={arrangeButtonId}
         />
+        {hasRecord(row.lines, photos.length) && <PageStamp trip={trip} date={date} day={n} />}
         <DecorLayer
           items={decor}
           page="record"

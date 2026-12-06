@@ -164,6 +164,67 @@ test('세 줄 기록을 쓰면 자동 저장되고 표지에도 보인다', asyn
   await expect(page.getByText('아침 비행기 창가 자리에서 구름 바다를 봤다.')).toBeVisible()
 })
 
+test('그날 기록이 생기면 기록 쪽에 쪽 도장이 찍힌다', async ({ page }) => {
+  const { db } = await loginAsFakeUser(page)
+  const trip = seedOsaka(db, { stamp_label: 'OSAKA' })
+  await page.goto(`/trips/${trip.id}/days/${DATES[1]}`)
+  await expect(page.getByRole('heading', { name: '세 줄 기록' })).toBeVisible()
+  const stamp = page.getByRole('img', { name: 'DAY 2 기록 도장' })
+  await expect(stamp).toHaveCount(0)
+
+  await page.getByLabel('기록 1번째 줄').fill('오사카성 천수각 꼭대기에서 바람을 맞았다.')
+  await expect(page.getByRole('status').filter({ hasText: '저장됨' })).toBeVisible()
+  await expect(stamp).toBeVisible()
+  // 종이 수첩(기본): 도장 이름 · DAY · 날짜
+  await expect(stamp.getByText('OSAKA')).toBeVisible()
+  await expect(stamp.getByText('2026.10.15').first()).toBeVisible()
+
+  // 글을 다 지우면 도장도 사라진다
+  await page.getByLabel('기록 1번째 줄').fill('')
+  await expect(page.getByRole('status').filter({ hasText: '저장됨' })).toBeVisible()
+  await expect(stamp).toHaveCount(0)
+})
+
+for (const [theme, text] of [
+  ['paper', 'OSAKA'],
+  ['voyage', 'KIX'],
+  ['mallang', '했어요'],
+] as const) {
+  test(`${theme} 테마: 쪽 도장이 글자를 가리지 않고 기록 쪽 아래에 찍힌다`, async ({
+    page,
+  }, info) => {
+    await page.addInitScript((t) => localStorage.setItem('tn-theme', t), theme)
+    const { db } = await loginAsFakeUser(page)
+    const trip = seedOsaka(db, { stamp_label: 'OSAKA' })
+    db.tables.tn_days[1].lines = ['구로몬 시장 참치 초밥, 오늘 최고의 한 입.']
+    await page.goto(`/trips/${trip.id}/days/${DATES[1]}`)
+    const stamp = page.getByRole('img', { name: 'DAY 2 기록 도장' })
+    await expect(stamp.getByText(text)).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    expect(await hasHorizontalScroll(page)).toBe(false)
+
+    // 도장은 기록 쪽 안, 맨 아래 내용(꾸미기 칸)보다 아래에 놓인다
+    const record = page.getByRole('article', { name: '기록 쪽' })
+    const box = (await stamp.boundingBox())!
+    const pageBox = (await record.boundingBox())!
+    const decorBox = (await record.getByRole('region', { name: '꾸미기' }).boundingBox())!
+    expect(box.y).toBeGreaterThanOrEqual(decorBox.y + decorBox.height - 1)
+    expect(box.x + box.width).toBeLessThanOrEqual(pageBox.x + pageBox.width)
+    expect(box.y + box.height).toBeLessThanOrEqual(pageBox.y + pageBox.height)
+    // 맨 아래까지 굴려도 아래 탭 바에 가리지 않는다
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    const tabbar = page.getByRole('navigation').last()
+    if (!isDesktop(page)) {
+      const bar = (await tabbar.boundingBox())!
+      const now = (await stamp.boundingBox())!
+      expect(now.y + now.height).toBeLessThanOrEqual(bar.y)
+    }
+    await page.screenshot({
+      path: `test-results/shots/m2-${info.project.name}-${theme}-page-stamp.png`,
+    })
+  })
+}
+
 test('날씨·기분 도장을 하나씩 찍고, 다시 누르면 지운다', async ({ page }) => {
   const { db } = await loginAsFakeUser(page)
   const trip = seedOsaka(db)

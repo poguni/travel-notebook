@@ -1,0 +1,99 @@
+/* 쪽 도장 (DESIGN.md 4.7). 값은 design/theme-*.html의 .stamp-paper, .stamp-voyage, .stamp-mallang과 같습니다. */
+.wrap {
+  align-self: flex-end;
+  margin-top: auto;
+  margin-right: 6px;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* 종이 수첩: 잉크 번진 이중선 원형 도장 */
+.paper {
+  width: 96px;
+  height: 96px;
+  border: 3px double var(--accent);
+  border-radius: 50%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-14deg);
+  color: var(--accent);
+  font-family: var(--font-head);
+  font-weight: 700;
+  opacity: 0.85;
+  text-align: center;
+}
+.city {
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  max-width: 76px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.day {
+  font-size: 11px;
+  border-top: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  padding: 1px 6px;
+  margin: 3px 0;
+}
+.date {
+  font-size: 11px;
+}
+
+/* 항공 여행: 물결선 + 원형 공항 소인 */
+.voyage {
+  align-items: center;
+  transform: rotate(-8deg);
+  color: var(--accent-2);
+}
+.ring {
+  width: 84px;
+  height: 84px;
+  border: 2.5px solid currentColor;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-code);
+  font-weight: 700;
+  margin-left: -8px;
+  background: var(--paper);
+}
+.code {
+  font-size: 16px;
+  max-width: 66px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ringDate {
+  font-size: 10px;
+}
+
+/* 말랑 깜찍: 노란 별 "참 잘했어요" */
+.mallang {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(10deg);
+}
+.mallang svg {
+  position: absolute;
+  inset: 0;
+  fill: var(--sticker-yellow);
+  stroke: var(--ink);
+}
+.good {
+  position: relative;
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 1.05;
+  text-align: center;
+  color: var(--ink);
+}
