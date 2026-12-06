@@ -1,0 +1,241 @@
+/* 오늘의 티켓 (DESIGN.md 4.6). 값은 design/theme-*.html의 .ticket-* 와 같습니다. */
+
+.wrap {
+  min-width: 0;
+}
+/* 보일 때는 전역 .flex 규칙으로 display: flex (data-only) */
+.ticket {
+  min-width: 0;
+}
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 18px;
+}
+.route {
+  display: flex;
+  min-width: 0;
+}
+.route > span {
+  overflow-wrap: anywhere;
+}
+.extra {
+  font-size: 13px;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.stub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* 종이 수첩: 누런 종이 승차권, 절취선 오른쪽에 출발 시각과 일련번호, -1.2° 기울임 */
+.paper {
+  width: 92%;
+  background: var(--ticket-paper, #efe3c8);
+  border-radius: 4px;
+  transform: rotate(-1.2deg);
+  box-shadow: 0 2px 6px rgba(80, 60, 30, 0.18);
+}
+.paper .main {
+  border-right: 2px dashed #b9a984;
+}
+.paper .kind {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: var(--ink-2);
+  font-weight: 700;
+}
+.paper .route {
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-family: var(--font-head);
+  font-size: 24px;
+  font-weight: 700;
+}
+.paper .route em {
+  font-style: normal;
+  color: var(--accent);
+  font-size: 16px;
+}
+.paper .stub {
+  width: 104px;
+  gap: 2px;
+}
+.paper .stub small {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.paper .stub b {
+  font-family: var(--font-head);
+  font-size: 24px;
+}
+.paper .stub i {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* 항공 여행: 왼쪽 파란 띠 탑승권, 공항 코드와 교통편 아이콘, 오른쪽에 시각과 바코드 */
+.voyage {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 6px 16px rgba(15, 42, 68, 0.1);
+}
+.bar {
+  width: 10px;
+  flex-shrink: 0;
+  background: var(--accent-2);
+}
+.voyage .kind {
+  font-family: var(--font-code);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--ink-2);
+}
+.voyage .route {
+  align-items: center;
+  gap: 14px;
+}
+.code {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.codeEnd {
+  align-items: flex-end;
+  text-align: right;
+}
+.code b {
+  font-family: var(--font-code);
+  font-size: 26px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.code small {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.path {
+  flex: 1;
+  min-width: 36px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+}
+.path > span {
+  flex: 1;
+  border-top: 2px dotted var(--accent);
+}
+.voyage .extra {
+  font-size: 12px;
+}
+.voyage .stub {
+  width: 112px;
+  gap: 6px;
+  padding: 12px;
+  border-left: 2px dashed var(--line);
+}
+.voyage .stub b {
+  font-family: var(--font-code);
+  font-size: 20px;
+}
+.barcode {
+  width: 84px;
+  height: 26px;
+  color: var(--ink);
+}
+
+/* 말랑 깜찍: 민트색 둥근 티켓, 위아래 반원 홈, 물결 화살표, "출발!" */
+.mallang {
+  position: relative;
+  width: 94%;
+  background: var(--pastel-mint, #d5f2e7);
+  border: 2.5px solid var(--ink);
+  border-radius: 22px;
+  transform: rotate(1deg);
+}
+.notch {
+  position: absolute;
+  left: 66%;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+}
+.notchT {
+  top: -12px;
+}
+.notchB {
+  bottom: -12px;
+}
+.mallang .main {
+  flex: 2;
+  gap: 4px;
+  padding: 14px 20px;
+  border-right: 2.5px dashed var(--ink);
+}
+.mallang .kind {
+  font-size: 13px;
+  color: #22594b;
+  font-weight: 700;
+}
+.mallang .route {
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-family: var(--font-head);
+  font-size: 28px;
+  font-weight: 700;
+}
+.mallang .route svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.mallang .extra {
+  color: var(--ink);
+}
+.mallang .stub {
+  flex: 1;
+  font-family: var(--font-head);
+}
+.go {
+  font-size: 15px;
+}
+.mallang .stub b {
+  font-size: 30px;
+  line-height: 1;
+}
+
+/* 스마트폰 (시안 640px 미만 규칙) */
+@media (max-width: 639px) {
+  .paper,
+  .mallang {
+    width: 100%;
+  }
+  .paper .stub,
+  .voyage .stub {
+    width: 84px;
+  }
+  .voyage .stub b {
+    font-size: 16px;
+  }
+  .barcode {
+    width: 60px;
+  }
+  .code b {
+    font-size: 22px;
+  }
+}

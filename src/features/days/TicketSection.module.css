@@ -1,0 +1,162 @@
+/* 오늘의 티켓 칸 (DESIGN.md 4.6) */
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.sec {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 17px;
+  font-weight: 700;
+}
+:global([data-theme='voyage']) .sec {
+  font-family: var(--font-code);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--ink-2);
+}
+:global([data-theme='mallang']) .sec {
+  font-size: 22px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* 티켓이 없을 때: 점선 자리 */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 72px;
+  padding: 14px 18px;
+  border: 2px dashed var(--line);
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.empty b {
+  color: var(--accent);
+  font-size: 15px;
+}
+.empty:hover {
+  background: var(--paper-alt);
+}
+:global([data-theme='paper']) .empty {
+  border-color: var(--ink-2);
+}
+:global([data-theme='mallang']) .empty {
+  border-radius: 22px;
+  border-color: var(--ink);
+}
+
+/* 티켓 입력 양식 */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: var(--border-strong);
+  border-radius: var(--r);
+  background: var(--paper-alt);
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px;
+  gap: 12px;
+  align-items: start;
+}
+.rowTime {
+  grid-template-columns: 150px minmax(0, 1fr);
+}
+
+/* 교통편 4가지: 아이콘 + 이름, 44px 이상 */
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.kinds legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+.kind {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: var(--border-strong);
+  border-radius: var(--r);
+  background: var(--paper);
+  color: var(--ink-2);
+  font-size: 14px;
+  cursor: pointer;
+}
+.kind input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.kind:has(input:checked) {
+  background: var(--accent-2);
+  border-color: var(--accent-2);
+  color: #ffffff;
+  font-weight: 700;
+}
+.kind:has(input:focus-visible) {
+  outline: 3px solid var(--accent-2);
+  outline-offset: 2px;
+}
+:global([data-theme='mallang']) .kind {
+  border-radius: 999px;
+}
+:global([data-theme='mallang']) .kind:has(input:checked) {
+  background: var(--accent);
+  border: 2px solid var(--ink);
+}
+
+@media (max-width: 639px) {
+  .form {
+    padding: 14px 12px;
+  }
+  .row {
+    grid-template-columns: minmax(0, 1fr) 96px;
+  }
+  .rowTime {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* 교통편 4가지를 한 줄에: 아이콘 위, 이름 아래 */
+  .kinds {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .kinds legend {
+    grid-column: 1 / -1;
+  }
+  .kind {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 56px;
+    padding: 4px;
+    font-size: 13px;
+  }
+}

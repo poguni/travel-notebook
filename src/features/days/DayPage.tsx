@@ -15,6 +15,7 @@ import { longDate } from './dayRules'
 import { DayStamps } from './DayStamps'
 import { LinesEditor } from './LinesEditor'
 import { PhotoSection } from './PhotoSection'
+import { TicketSection } from './TicketSection'
 import styles from './DayPage.module.css'
 
 /** 입력 중이거나 대화상자가 열려 있으면 화살표 키로 쪽을 넘기지 않습니다. */
@@ -220,6 +221,7 @@ function DaySpread({ trip, date, onPrev, onNext }: DaySpreadProps) {
 
       <article className={`${styles.page} ${styles.pageR}`} aria-label="기록 쪽">
         <LinesEditor day={row} limit={trip.line_limit} />
+        <TicketSection day={row} serial={n} />
         {onNext && (
           <button
             type="button"

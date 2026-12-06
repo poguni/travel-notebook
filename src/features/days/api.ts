@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import type { Tables } from '../../lib/database.types'
+import type { Json, Tables } from '../../lib/database.types'
 import { preparePhoto } from '../../lib/photo'
 import { supabase } from '../../lib/supabase'
 
@@ -195,5 +195,14 @@ export async function saveDayStamps(
   patch: { weather?: string | null; mood?: number | null },
 ): Promise<void> {
   const { error } = await supabase.from('tn_days').update(patch).eq('id', dayId)
+  if (error) throw error
+}
+
+/** 꾸미기(티켓·스탬프·테이프) 저장 */
+export async function saveDecorations(
+  dayId: string,
+  decorations: NonNullable<Json>,
+): Promise<void> {
+  const { error } = await supabase.from('tn_days').update({ decorations }).eq('id', dayId)
   if (error) throw error
 }

@@ -205,6 +205,87 @@ test('날씨·기분 도장을 하나씩 찍고, 다시 누르면 지운다', as
   await expect(page.getByRole('button', { name: '안개' })).toHaveAttribute('aria-pressed', 'false')
 })
 
+test('오늘의 티켓을 붙이고, 고치고, 뗀다', async ({ page }) => {
+  const { db } = await loginAsFakeUser(page)
+  const trip = seedOsaka(db)
+  // 다른 꾸미기(스탬프)가 이미 있어도 티켓과 함께 남아야 한다
+  const items = [{ id: 's1', type: 'stamp', stamp: 'castle', x: 0.5, y: 0.5, rot: 0 }]
+  db.tables.tn_days[1].decorations = { items }
+  await page.goto(`/trips/${trip.id}/days/${DATES[1]}`)
+  const section = page.getByRole('region', { name: '오늘의 티켓' })
+
+  await section.getByRole('button', { name: /티켓 붙이기/ }).click()
+  await expect(section.getByRole('radio', { name: '비행기' })).toBeFocused()
+  expect(await hasHorizontalScroll(page)).toBe(false)
+  await section.screenshot({
+    path: `test-results/shots/m2-${test.info().project.name}-ticket-form.png`,
+  })
+  await section.getByRole('button', { name: '티켓 붙이기', exact: true }).click()
+  await expect(section.getByRole('alert')).toHaveText('출발지와 도착지를 적어 주세요.')
+
+  await section.getByRole('radio', { name: '기차' }).check()
+  await section.getByLabel('출발지').fill('요도야바시')
+  await section.getByLabel('출발 코드').fill('ydb')
+  await section.getByLabel('도착지').fill('기온시조')
+  await section.getByLabel('출발 시각').fill('07:05')
+  await section.getByLabel('부가 정보').fill('게이한 본선 특급')
+  await section.getByRole('button', { name: '티켓 붙이기', exact: true }).click()
+
+  await expect(section.getByText('열차표').first()).toBeVisible()
+  await expect(section.getByText('기온시조').first()).toBeVisible()
+  await expect(section.getByText('No. 0002')).toBeVisible()
+  expect(db.tables.tn_days[1].decorations).toEqual({
+    items,
+    ticket: {
+      kind: 'train',
+      from: '요도야바시',
+      fromCode: 'YDB',
+      to: '기온시조',
+      toCode: '',
+      time: '07:05',
+      extra: '게이한 본선 특급',
+    },
+  })
+
+  // 고치다 Esc로 그만두면 그대로
+  await section.getByRole('button', { name: '티켓 고치기' }).click()
+  await section.getByLabel('출발 시각').fill('08:00')
+  await page.keyboard.press('Escape')
+  await expect(section.getByLabel('출발 시각')).toHaveCount(0)
+  await expect(section.getByText('07:05').first()).toBeVisible()
+
+  await section.getByRole('button', { name: '티켓 고치기' }).click()
+  await expect(section.getByLabel('출발지')).toHaveValue('요도야바시')
+  await section.getByLabel('출발 시각').fill('08:00')
+  await section.getByRole('button', { name: '고친 티켓 붙이기' }).click()
+  await expect(section.getByText('08:00').first()).toBeVisible()
+  expect(db.tables.tn_days[1].decorations).toMatchObject({ ticket: { time: '08:00' } })
+
+  // 테마를 바꿔도 같은 티켓이 모양만 바뀐다
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'voyage'))
+  await expect(section.getByText('TRAIN TICKET · 열차표')).toBeVisible()
+  await expect(section.getByText('YDB')).toBeVisible()
+
+  // 다른 쪽에 갔다 와도 그대로
+  await page.getByRole('button', { name: '다음 쪽' }).click()
+  await expect(section.getByRole('button', { name: /티켓 붙이기/ })).toBeVisible()
+  await page.getByRole('button', { name: '이전 쪽' }).click()
+  await expect(section.getByText('YDB')).toBeVisible()
+
+  // 저장이 안 되면 알려 주고 티켓은 그대로
+  db.failWrites = true
+  await section.getByRole('button', { name: '티켓 떼기' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '떼기' }).click()
+  await expect(section.getByRole('alert')).toContainText('티켓을 저장하지 못했어요')
+  await expect(section.getByText('YDB')).toBeVisible()
+
+  db.failWrites = false
+  await section.getByRole('button', { name: '티켓 떼기' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '떼기' }).click()
+  await expect(section.getByRole('button', { name: /티켓 붙이기/ })).toBeVisible()
+  expect(db.tables.tn_days[1].decorations).toEqual({ items })
+})
+
 test('저장이 안 되면 입력을 잃지 않고, 연결되면 다시 저장한다', async ({ page }) => {
   test.slow()
   const { db } = await loginAsFakeUser(page)
@@ -459,6 +540,17 @@ for (const theme of ['paper', 'voyage', 'mallang']) {
       '공중정원 전망대에서 노을 지는 도시를 봤다.',
     ]
     db.tables.tn_days[1].weather = 'partly'
+    db.tables.tn_days[1].decorations = {
+      ticket: {
+        kind: 'flight',
+        from: '인천',
+        fromCode: 'ICN',
+        to: '간사이',
+        toCode: 'KIX',
+        time: '09:10',
+        extra: '좌석 32A · 탑승구 23',
+      },
+    }
     db.tables.tn_days[1].mood = 5
     await page.goto(`/trips/${trip.id}/days/${DATES[1]}`)
     const colors = ['#2e6a86', '#c99a2e', '#a8432c']
