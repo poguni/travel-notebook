@@ -12,6 +12,7 @@ import { TripNotFound } from '../trips/TripNotFound'
 import type { Trip } from '../trips/tripRules'
 import { useDay } from './api'
 import { longDate } from './dayRules'
+import { DayStamps } from './DayStamps'
 import { LinesEditor } from './LinesEditor'
 import { PhotoSection } from './PhotoSection'
 import styles from './DayPage.module.css'
@@ -198,6 +199,7 @@ function DaySpread({ trip, date, onPrev, onNext }: DaySpreadProps) {
             <span className={styles.dayBig}>DAY {n}</span>
             <span className={styles.dayDate}>{longDate(date)}</span>
           </div>
+          <DayStamps day={row} />
         </div>
         <PhotoSection trip={trip} day={row} photos={photos} />
         <span className={styles.mascot} data-only="mallang" aria-hidden="true">

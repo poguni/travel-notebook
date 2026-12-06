@@ -188,3 +188,12 @@ export async function setCoverPhoto(tripId: string, thumbPath: string | null): P
     .eq('id', tripId)
   if (error) throw error
 }
+
+/** 날씨·기분 도장 저장 (null이면 지움) */
+export async function saveDayStamps(
+  dayId: string,
+  patch: { weather?: string | null; mood?: number | null },
+): Promise<void> {
+  const { error } = await supabase.from('tn_days').update(patch).eq('id', dayId)
+  if (error) throw error
+}

@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { fitSize } from '../../lib/photo'
-import { cleanLines, isImageFile, linesForEdit, longDate, moveItem, photoSlots } from './dayRules'
+import {
+  MOODS,
+  WEATHERS,
+  cleanLines,
+  isImageFile,
+  linesForEdit,
+  longDate,
+  moveItem,
+  photoSlots,
+  toggleStamp,
+} from './dayRules'
 
 describe('세 줄 기록', () => {
   it('제한만큼 입력 칸을 만들고, 더 써 둔 줄은 남긴다', () => {
@@ -45,5 +55,27 @@ describe('사진 제한', () => {
 describe('날짜 표시', () => {
   it('긴 날짜', () => {
     expect(longDate('2026-10-14')).toBe('2026년 10월 14일 수요일')
+  })
+})
+
+describe('날씨·기분 도장', () => {
+  it('날씨 7종은 DB의 날씨 코드와 같고, 기분은 5단계', () => {
+    expect(WEATHERS.map(([code]) => code)).toEqual([
+      'sunny',
+      'partly',
+      'cloudy',
+      'rain',
+      'snow',
+      'wind',
+      'fog',
+    ])
+    expect(MOODS).toHaveLength(5)
+  })
+
+  it('다른 도장을 누르면 바꾸고, 같은 도장을 다시 누르면 지운다', () => {
+    expect(toggleStamp(null, 'rain')).toBe('rain')
+    expect(toggleStamp('rain', 'sunny')).toBe('sunny')
+    expect(toggleStamp('rain', 'rain')).toBeNull()
+    expect(toggleStamp(4, 4)).toBeNull()
   })
 })

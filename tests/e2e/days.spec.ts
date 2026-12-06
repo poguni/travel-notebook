@@ -164,6 +164,47 @@ test('세 줄 기록을 쓰면 자동 저장되고 표지에도 보인다', asyn
   await expect(page.getByText('아침 비행기 창가 자리에서 구름 바다를 봤다.')).toBeVisible()
 })
 
+test('날씨·기분 도장을 하나씩 찍고, 다시 누르면 지운다', async ({ page }) => {
+  const { db } = await loginAsFakeUser(page)
+  const trip = seedOsaka(db)
+  await page.goto(`/trips/${trip.id}/days/${DATES[0]}`)
+  const weather = page.getByRole('group', { name: '날씨' }).getByRole('button')
+  await expect(weather).toHaveCount(7)
+  await expect(page.getByRole('group', { name: '기분' }).getByRole('button')).toHaveCount(5)
+
+  const pressed = page
+    .locator('[role="group"][aria-label="날씨"], [role="group"][aria-label="기분"]')
+    .locator('[aria-pressed="true"]')
+  const rain = page.getByRole('button', { name: '비', exact: true })
+  await rain.click()
+  await expect(rain).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: '기분 좋음' }).click()
+  await expect.poll(() => db.tables.tn_days[0]).toMatchObject({ weather: 'rain', mood: 4 })
+
+  // 다른 날씨를 고르면 하나만 남는다
+  await page.getByRole('button', { name: '맑음' }).click()
+  await expect(rain).toHaveAttribute('aria-pressed', 'false')
+  await expect(pressed).toHaveCount(2)
+  await expect.poll(() => db.tables.tn_days[0].weather).toBe('sunny')
+
+  // 다른 쪽에 갔다 와도 그대로
+  await page.getByRole('button', { name: '다음 쪽' }).click()
+  await expect(pressed).toHaveCount(0)
+  await page.getByRole('button', { name: '이전 쪽' }).click()
+  await expect(page.getByRole('button', { name: '맑음' })).toHaveAttribute('aria-pressed', 'true')
+
+  // 같은 도장을 다시 누르면 지운다
+  await page.getByRole('button', { name: '기분 좋음' }).click()
+  await expect.poll(() => db.tables.tn_days[0].mood).toBeNull()
+
+  // 저장이 안 되면 저장된 도장으로 되돌리고 알려 준다
+  db.failWrites = true
+  await page.getByRole('button', { name: '안개' }).click()
+  await expect(page.getByRole('alert')).toContainText('도장을 저장하지 못했어요')
+  await expect(page.getByRole('button', { name: '맑음' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: '안개' })).toHaveAttribute('aria-pressed', 'false')
+})
+
 test('저장이 안 되면 입력을 잃지 않고, 연결되면 다시 저장한다', async ({ page }) => {
   test.slow()
   const { db } = await loginAsFakeUser(page)
@@ -417,6 +458,8 @@ for (const theme of ['paper', 'voyage', 'mallang']) {
       '구로몬 시장 참치 초밥, 오늘 최고의 한 입.',
       '공중정원 전망대에서 노을 지는 도시를 봤다.',
     ]
+    db.tables.tn_days[1].weather = 'partly'
+    db.tables.tn_days[1].mood = 5
     await page.goto(`/trips/${trip.id}/days/${DATES[1]}`)
     const colors = ['#2e6a86', '#c99a2e', '#a8432c']
     const files = await Promise.all(colors.map((c) => makeJpeg(page, 1200, 800, c)))

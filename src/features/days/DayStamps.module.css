@@ -1,0 +1,82 @@
+/* 날씨·기분 도장 (DESIGN.md 4.3) */
+.picks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-end;
+  min-width: 0;
+}
+/* 한 줄에 다 들어가지 않으면 두 줄로 접습니다 */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.chip {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: 8px;
+  color: var(--ink-2);
+  background: transparent;
+  border: 1px solid transparent;
+  transition: transform 0.15s;
+}
+:global([data-theme='paper']) .chip {
+  border-radius: 50%;
+}
+:global([data-theme='mallang']) .chip {
+  border-radius: 12px;
+}
+.chip:hover {
+  background: var(--paper-alt);
+}
+/* 항공 여행: 하늘 파랑 사각 배경, 흰 아이콘 */
+.chip[aria-pressed='true'] {
+  color: #ffffff;
+  background: var(--accent-2);
+  border-color: var(--accent-2);
+}
+/* 종이 수첩: 빨간 원형 테두리, -10° 기울여 도장을 찍은 느낌 */
+:global([data-theme='paper']) .chip[aria-pressed='true'] {
+  color: var(--accent);
+  background: transparent;
+  border: 2px solid var(--accent);
+  transform: rotate(-10deg);
+}
+/* 말랑 깜찍: 분홍 둥근 사각 배경, 진한 테두리, 흰 아이콘 */
+:global([data-theme='mallang']) .chip[aria-pressed='true'] {
+  background: var(--accent);
+  border: 2px solid var(--ink);
+}
+.error {
+  margin: 0;
+  max-width: 320px;
+  font-size: 13px;
+  color: var(--accent);
+  text-align: right;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chip {
+    transition: none;
+  }
+}
+/* 스마트폰: 날짜 아래로 내려와 왼쪽부터. 버튼은 44px 그대로 두고 간격만 없애 날씨 7종이 한 줄에 들어가게 합니다 */
+@media (max-width: 639px) {
+  .picks {
+    width: 100%;
+    align-items: flex-start;
+  }
+  .row {
+    gap: 0;
+    justify-content: flex-start;
+  }
+  .error {
+    text-align: left;
+  }
+}

@@ -47,3 +47,23 @@ export function clockTime(iso: string): string {
   const t = new Date(iso)
   return `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`
 }
+
+/** 날씨 7종 (PRD 9.2의 코드와 같음) */
+export const WEATHERS = [
+  ['sunny', '맑음'],
+  ['partly', '구름 조금'],
+  ['cloudy', '흐림'],
+  ['rain', '비'],
+  ['snow', '눈'],
+  ['wind', '바람'],
+  ['fog', '안개'],
+] as const
+export type Weather = (typeof WEATHERS)[number][0]
+
+/** 기분 5단계 (1 지침 ~ 5 최고) */
+export const MOODS = ['지침', '그저 그럼', '보통', '좋음', '최고'] as const
+
+/** 같은 도장을 다시 누르면 지웁니다. */
+export function toggleStamp<T>(current: T | null, picked: T): T | null {
+  return current === picked ? null : picked
+}
