@@ -49,6 +49,13 @@ export function DayPage() {
   // 기간 안의 쪽을 열면 "마지막으로 연 여행·쪽"으로 기억합니다 (/today가 이어서 엶)
   useRememberTrip(index >= 0 ? id : undefined, index >= 0 ? date : undefined)
 
+  // 쪽 넘김 효과의 방향: 앞 쪽으로 가면 'prev', 뒤 쪽으로 가면 'next' (처음 열 때는 없음)
+  const [turn, setTurn] = useState<{ date: string; dir: Turn | null }>({ date, dir: null })
+  if (turn.date !== date) {
+    const from = days.findIndex((d) => d.date === turn.date)
+    setTurn({ date, dir: from < 0 || index < 0 ? null : index > from ? 'next' : 'prev' })
+  }
+
   // 데스크탑: ←·→ 키로 쪽 넘기기
   // 키를 빠르게 연달아 누르면 화면이 다시 그려지기 전일 수 있어, 지금 주소의 날짜로 앞뒤를 정합니다
   const dates = useMemo(() => days.map((d) => d.date), [days])
@@ -144,6 +151,7 @@ export function DayPage() {
         key={date}
         trip={trip}
         date={date}
+        turn={turn.date === date ? turn.dir : null}
         onPrev={prev ? () => go(prev) : null}
         onNext={next ? () => go(next) : null}
       />
@@ -151,14 +159,18 @@ export function DayPage() {
   )
 }
 
+type Turn = 'prev' | 'next'
+
 interface DaySpreadProps {
   trip: Trip
   date: string
+  /** 쪽 넘김 효과 방향 (DESIGN.md 8장, 0.3초, 움직임 줄이기면 tokens.css가 끔) */
+  turn: Turn | null
   onPrev: (() => void) | null
   onNext: (() => void) | null
 }
 
-function DaySpread({ trip, date, onPrev, onNext }: DaySpreadProps) {
+function DaySpread({ trip, date, turn, onPrev, onNext }: DaySpreadProps) {
   const day = useDay(trip.id, date)
   const touch = useRef<{ x: number; y: number } | null>(null)
   // 꾸미기: 한 훅으로 저장 순서를 지키고, 자리 옮기기 중인지·고른 요소를 두 쪽이 함께 씁니다
@@ -213,6 +225,7 @@ function DaySpread({ trip, date, onPrev, onNext }: DaySpreadProps) {
       role="tabpanel"
       aria-label={`DAY ${n} 쪽`}
       className={styles.spread}
+      data-turn={turn ?? undefined}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >

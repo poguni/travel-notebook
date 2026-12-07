@@ -250,3 +250,59 @@
     font-size: 15px;
   }
 }
+
+/* 쪽 넘김 (DESIGN.md 8장): 0.3초. 움직임 줄이기를 켜면 tokens.css가 모든 효과를 끕니다.
+   데스크탑은 책장을 넘기듯 접힌 선을 축으로 쪽이 넘어오고, 작은 화면은 넘기는 쪽에서 살짝 밀려 들어옵니다. */
+@keyframes turnNext {
+  from {
+    transform: perspective(1800px) rotateY(-70deg);
+    opacity: 0.3;
+  }
+}
+@keyframes turnPrev {
+  from {
+    transform: perspective(1800px) rotateY(70deg);
+    opacity: 0.3;
+  }
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0.4;
+  }
+}
+@keyframes slideNext {
+  from {
+    transform: translateX(20px);
+    opacity: 0;
+  }
+}
+@keyframes slidePrev {
+  from {
+    transform: translateX(-20px);
+    opacity: 0;
+  }
+}
+@media (min-width: 1024px) {
+  .spread[data-turn='next'] .pageR {
+    transform-origin: left center;
+    animation: turnNext 0.3s ease-out;
+  }
+  .spread[data-turn='next'] .pageL {
+    animation: fadeIn 0.3s ease-out;
+  }
+  .spread[data-turn='prev'] .pageL {
+    transform-origin: right center;
+    animation: turnPrev 0.3s ease-out;
+  }
+  .spread[data-turn='prev'] .pageR {
+    animation: fadeIn 0.3s ease-out;
+  }
+}
+@media (max-width: 1023px) {
+  .spread[data-turn='next'] .page {
+    animation: slideNext 0.3s ease-out;
+  }
+  .spread[data-turn='prev'] .page {
+    animation: slidePrev 0.3s ease-out;
+  }
+}

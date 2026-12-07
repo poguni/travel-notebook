@@ -94,6 +94,37 @@ test('쪽을 탭·이전 다음 버튼·화살표 키로 넘긴다', async ({ pa
   expect(await hasHorizontalScroll(page)).toBe(false)
 })
 
+test('쪽을 넘기면 0.3초 넘김 효과가 있고, 움직임 줄이기면 끈다', async ({ page }) => {
+  const { db } = await loginAsFakeUser(page)
+  const trip = seedOsaka(db)
+  await page.goto(`/trips/${trip.id}/days/${DATES[1]}`)
+  const spread = page.locator('#day-spread')
+  await expect(spread).toBeVisible()
+  // 처음 열 때는 효과 없음
+  await expect(spread).not.toHaveAttribute('data-turn')
+  const pageR = page.getByRole('article', { name: '기록 쪽' })
+  const anim = () =>
+    pageR.evaluate((el) => {
+      const s = getComputedStyle(el)
+      return { name: s.animationName, duration: s.animationDuration }
+    })
+
+  await page.getByRole('button', { name: '다음 쪽' }).click()
+  await expect(spread).toHaveAttribute('data-turn', 'next')
+  expect(await anim()).toEqual({
+    name: expect.stringMatching(isDesktop(page) ? /turnNext/ : /slideNext/),
+    duration: '0.3s',
+  })
+  await page.getByRole('button', { name: '이전 쪽' }).click()
+  await expect(spread).toHaveAttribute('data-turn', 'prev')
+  expect((await anim()).name).toMatch(isDesktop(page) ? /fadeIn/ : /slidePrev/)
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.getByRole('button', { name: '다음 쪽' }).click()
+  await expect(spread).toHaveAttribute('data-turn', 'next')
+  expect((await anim()).name).toBe('none')
+})
+
 test.describe('스마트폰 밀기', () => {
   test.use({ hasTouch: true })
   test('좌우로 밀어 쪽을 넘긴다', async ({ page }) => {
