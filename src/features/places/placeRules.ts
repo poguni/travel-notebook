@@ -145,3 +145,38 @@ export function dayRoutes(places: Place[], days: { id: string; date: string }[])
     return { dayId: d.id, date: d.date, index, color: dayColor(index), pins }
   })
 }
+
+/** 작은 동선 지도(DESIGN.md 4.8)를 그리는 기준 크기. 상자 비율과 비슷하게 잡습니다 */
+export const MINI_W = 300
+export const MINI_H = 118
+// 핀(지름 26px, 항공 여행 물방울은 돌려서 약 37px)이 상자 밖으로 잘리지 않게
+const MINI_PAD = 24
+
+/**
+ * 좌표를 작은 지도 상자 안 자리(0~100%)로 바꿉니다.
+ * 위도에 따라 경도 간격을 줄여(cos) 모양이 덜 일그러지게 하고, 가운데에 맞춥니다. 한 곳뿐이면 가운데입니다.
+ */
+export function miniLayout(points: { lat: number; lng: number }[]): { x: number; y: number }[] {
+  if (points.length === 0) return []
+  const meanLat = points.reduce((s, p) => s + p.lat, 0) / points.length
+  const k = Math.cos((meanLat * Math.PI) / 180)
+  const xs = points.map((p) => p.lng * k)
+  const ys = points.map((p) => -p.lat)
+  const [minX, maxX, minY, maxY] = [
+    Math.min(...xs),
+    Math.max(...xs),
+    Math.min(...ys),
+    Math.max(...ys),
+  ]
+  const rx = maxX - minX
+  const ry = maxY - minY
+  const scale = Math.min(
+    rx > 0 ? (MINI_W - 2 * MINI_PAD) / rx : Infinity,
+    ry > 0 ? (MINI_H - 2 * MINI_PAD) / ry : Infinity,
+  )
+  const s = Number.isFinite(scale) ? scale : 0
+  return points.map((_, i) => ({
+    x: ((MINI_W / 2 + (xs[i] - (minX + maxX) / 2) * s) / MINI_W) * 100,
+    y: ((MINI_H / 2 + (ys[i] - (minY + maxY) / 2) * s) / MINI_H) * 100,
+  }))
+}

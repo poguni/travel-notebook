@@ -358,3 +358,69 @@ test('여행 지도: 위치를 꽂은 장소가 없으면 안내한다', async (
   await expect(page.getByText(/아직 적은 장소가 없어요\. 아래에서 장소를 더하고/)).toBeVisible()
   await expect(page.getByRole('region', { name: /^여행 지도/ })).toHaveCount(0)
 })
+
+for (const theme of ['paper', 'voyage', 'mallang'])
+  test(`${theme} 테마: 오늘의 동선 작은 지도에 번호 핀을 잇고, 누르면 지도 화면에서 그날을 연다`, async ({
+    page,
+  }, info) => {
+    await page.addInitScript((t) => localStorage.setItem('tn-theme', t), theme)
+    let tiles = 0
+    await page.route('https://tile.openstreetmap.org/**', (route) => {
+      tiles++
+      return route.fulfill({ contentType: 'image/png', body: TILE })
+    })
+    const { db } = await loginAsFakeUser(page)
+    const trip = seed(db)
+    seedPlaces(db, String(trip.id))
+    await page.goto(`/trips/${trip.id}/days/${DATES[1]}`)
+
+    const section = page.getByRole('region', { name: '오늘의 동선' })
+    const mini = section.getByRole('link', { name: '오늘의 동선을 지도에서 크게 보기' })
+    await expect(mini).toBeVisible()
+    // 위치가 있는 두 곳만 핀 (편의점은 번호만 세어 우메다 공중정원이 3번)
+    const pins = mini.locator('span[aria-hidden="true"]')
+    await expect(pins).toHaveText(['1', '3'])
+    await expect(pins.last()).toHaveAttribute('data-last', '')
+    // 핀 두 개는 상자 안, 서로 다른 자리 (글꼴이 다 들어온 뒤 한 번에 잽니다)
+    await page.evaluate(() => document.fonts.ready)
+    const m = await mini.evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      const pins = [...el.querySelectorAll('span[aria-hidden="true"]')].map((p) =>
+        p.getBoundingClientRect(),
+      )
+      return {
+        height: box.height,
+        inside: pins.every(
+          (p) =>
+            p.left >= box.left - 0.5 &&
+            p.right <= box.right + 0.5 &&
+            p.top >= box.top - 0.5 &&
+            p.bottom <= box.bottom + 0.5,
+        ),
+        gap: Math.hypot(pins[0].x - pins[1].x, pins[0].y - pins[1].y),
+      }
+    })
+    expect(m.height).toBeCloseTo(118, 0)
+    expect(m.inside).toBe(true)
+    expect(m.gap).toBeGreaterThan(30)
+    // 날짜별 쪽에서는 지도 타일을 불러오지 않는다
+    expect(tiles).toBe(0)
+    await section.screenshot({
+      path: `test-results/shots/m3-${info.project.name}-${theme}-mini-route.png`,
+    })
+
+    await mini.click()
+    await expect(page).toHaveURL(new RegExp(`/trips/${trip.id}/map[?]day=${DATES[1]}$`))
+    await expect(
+      page.getByRole('group', { name: '날짜 고르기' }).getByRole('button', { name: /DAY 2/ }),
+    ).toHaveAttribute('aria-pressed', 'true')
+  })
+
+test('위치를 꽂은 장소가 없으면 작은 지도를 두지 않는다', async ({ page }) => {
+  const { db } = await loginAsFakeUser(page)
+  const trip = seed(db)
+  await page.goto(`/trips/${trip.id}/days/${DATES[0]}`)
+  const section = page.getByRole('region', { name: '오늘의 동선' })
+  await expect(section.getByText('아직 적은 장소가 없어요.')).toBeVisible()
+  await expect(section.getByRole('link')).toHaveCount(0)
+})

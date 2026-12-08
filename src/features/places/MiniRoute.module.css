@@ -1,0 +1,75 @@
+/* 오늘의 동선 작은 지도 (DESIGN.md 4.8). 값은 design/theme-*.html의 .mapbox, .pin과 같습니다. */
+.box {
+  position: relative;
+  display: block;
+  height: 118px;
+  border-radius: min(var(--r), 16px);
+  background: #efe5d0;
+  overflow: hidden;
+  border: var(--border-strong);
+}
+:global([data-theme='voyage']) .box {
+  background: var(--accent-2-soft);
+}
+:global([data-theme='mallang']) .box {
+  background: #eaf8f2;
+  border-width: 2px;
+}
+.box:hover {
+  filter: brightness(0.98);
+}
+.box svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* 그림 길: 동선과 상관없는 장식 */
+.road {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 10;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.route {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.4;
+  stroke-dasharray: 5 5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #ffffff;
+}
+.pin[data-last] {
+  background: var(--accent);
+}
+/* 항공 여행: 물방울 핀 (숫자는 바로 세웁니다) */
+:global([data-theme='voyage']) .pin {
+  border-radius: 50% 50% 50% 0;
+  background: var(--accent-2);
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+:global([data-theme='voyage']) .pin span {
+  transform: rotate(45deg);
+}
+:global([data-theme='voyage']) .pin[data-last] {
+  background: var(--accent);
+}
+:global([data-theme='mallang']) .pin {
+  box-shadow: 0 0 0 2px var(--ink);
+}

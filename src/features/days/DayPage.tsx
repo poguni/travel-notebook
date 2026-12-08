@@ -269,7 +269,12 @@ function DaySpread({ trip, date, turn, onPrev, onNext }: DaySpreadProps) {
       <article className={`${styles.page} ${styles.pageR}`} aria-label="기록 쪽">
         <LinesEditor day={row} limit={trip.line_limit} />
         <TicketSection day={row} serial={n} />
-        <PlacesSection tripId={trip.id} dayId={row.id} title="오늘의 동선" />
+        <PlacesSection
+          tripId={trip.id}
+          dayId={row.id}
+          title="오늘의 동선"
+          mapHref={`/trips/${trip.id}/map?day=${date}`}
+        />
         <DecorSection
           day={row}
           decorations={decorations}

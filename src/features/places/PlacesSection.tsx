@@ -4,6 +4,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { TextField } from '../../components/TextField'
 import ui from '../../components/ui.module.css'
 import { LocationField } from './LocationField'
+import { MiniRoute } from './MiniRoute'
 import type { LatLng } from './LocationMap'
 import { addPlace, deletePlace, placeKeys, reorderPlaces, updatePlace, usePlaces } from './api'
 import {
@@ -31,10 +32,19 @@ interface PlacesSectionProps {
   level?: 2 | 3
   /** 번호 동그라미 색 (지도 화면에서 지도 핀의 날짜 색과 맞춥니다) */
   color?: string
+  /** 날짜별 쪽: 작은 동선 지도를 누르면 갈 곳 (지도 화면에서 그날만) */
+  mapHref?: string
 }
 
 /** 그날 들른 장소 (PRD F-09, DESIGN.md 4.8): 이름·방문 시각·메모·순서를 적고 고칩니다. */
-export function PlacesSection({ tripId, dayId, title, level = 2, color }: PlacesSectionProps) {
+export function PlacesSection({
+  tripId,
+  dayId,
+  title,
+  level = 2,
+  color,
+  mapHref,
+}: PlacesSectionProps) {
   const queryClient = useQueryClient()
   const all = usePlaces(tripId)
   const places = (all.data ?? []).filter((p) => p.day_id === dayId)
@@ -114,6 +124,10 @@ export function PlacesSection({ tripId, dayId, title, level = 2, color }: Places
       ) : places.length === 0 && editing !== 'new' ? (
         <p className={styles.empty}>아직 적은 장소가 없어요.</p>
       ) : null}
+
+      {mapHref && (
+        <MiniRoute places={places} href={mapHref} label={`${title}을 지도에서 크게 보기`} />
+      )}
 
       {places.length > 0 && (
         <ol className={styles.list} aria-label={`${title} 장소`}>

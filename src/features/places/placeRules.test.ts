@@ -3,6 +3,7 @@ import {
   DAY_COLORS,
   dayColor,
   dayRoutes,
+  miniLayout,
   formToPlace,
   movePlace,
   nextOrder,
@@ -127,5 +128,34 @@ describe('dayRoutes', () => {
     ])
     expect(routes[0].color).toBe(DAY_COLORS[0])
     expect(routes[1]).toMatchObject({ dayId: 'd2', index: 1, color: DAY_COLORS[1], pins: [] })
+  })
+})
+
+describe('miniLayout', () => {
+  const round = (list: { x: number; y: number }[]) =>
+    list.map((p) => [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10])
+
+  it('한 곳이면 가운데', () => {
+    expect(round(miniLayout([{ lat: 34.7, lng: 135.5 }]))).toEqual([[50, 50]])
+  })
+  it('상자 안(여백 포함)에 들어오고, 북쪽이 위·동쪽이 오른쪽', () => {
+    const out = miniLayout([
+      { lat: 34.43, lng: 135.24 },
+      { lat: 34.67, lng: 135.5 },
+      { lat: 34.69, lng: 135.53 },
+    ])
+    for (const p of out) {
+      expect(p.x).toBeGreaterThanOrEqual(0)
+      expect(p.x).toBeLessThanOrEqual(100)
+      expect(p.y).toBeGreaterThanOrEqual(0)
+      expect(p.y).toBeLessThanOrEqual(100)
+    }
+    expect(out[0].x).toBeLessThan(out[1].x)
+    expect(out[0].y).toBeGreaterThan(out[1].y)
+    // 세로가 더 긴 쪽이라 위아래 여백까지 꽉 찹니다
+    expect(Math.min(...out.map((p) => p.y))).toBeCloseTo((24 / 118) * 100, 1)
+  })
+  it('빈 목록', () => {
+    expect(miniLayout([])).toEqual([])
   })
 })
