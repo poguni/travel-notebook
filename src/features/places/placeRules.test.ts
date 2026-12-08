@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  DAY_COLORS,
+  dayColor,
+  dayRoutes,
   formToPlace,
   movePlace,
   nextOrder,
@@ -87,5 +90,42 @@ describe('movePlace', () => {
     expect(movePlace([a, b, c], 'b', 1)?.map((p) => p.id)).toEqual(['a', 'c', 'b'])
     expect(movePlace([a, b, c], 'a', -1)).toBeNull()
     expect(movePlace([a, b, c], 'c', 1)).toBeNull()
+  })
+})
+
+describe('dayColor', () => {
+  it('8가지를 돌려 씁니다', () => {
+    expect(dayColor(0)).toBe(DAY_COLORS[0])
+    expect(dayColor(8)).toBe(DAY_COLORS[0])
+    expect(dayColor(9)).toBe(DAY_COLORS[1])
+  })
+})
+
+describe('dayRoutes', () => {
+  const place = (id: string, day: string, order: number, lat: number | null) =>
+    ({
+      id,
+      day_id: day,
+      visit_order: order,
+      created_at: '2026-10-14T00:00:00Z',
+      lat,
+      lng: lat === null ? null : 135,
+    }) as Parameters<typeof dayRoutes>[0][number]
+  const days = [
+    { id: 'd1', date: '2026-10-14' },
+    { id: 'd2', date: '2026-10-15' },
+  ]
+
+  it('날짜별로 방문 순서대로 핀을 묶고, 위치 없는 장소도 번호는 셉니다', () => {
+    const routes = dayRoutes(
+      [place('b', 'd1', 1, null), place('c', 'd1', 2, 34.7), place('a', 'd1', 0, 34.6)],
+      days,
+    )
+    expect(routes[0].pins.map((p) => [p.place.id, p.n])).toEqual([
+      ['a', 1],
+      ['c', 3],
+    ])
+    expect(routes[0].color).toBe(DAY_COLORS[0])
+    expect(routes[1]).toMatchObject({ dayId: 'd2', index: 1, color: DAY_COLORS[1], pins: [] })
   })
 })

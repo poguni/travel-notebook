@@ -3,6 +3,7 @@ import 'leaflet/dist/leaflet.css'
 import { useEffect, useRef, useState } from 'react'
 import { MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet'
 import ui from '../../components/ui.module.css'
+import { TILE_ATTRIBUTION, TILE_URL } from './osm'
 import { roundCoord, wrapLng } from './placeRules'
 import styles from './LocationMap.module.css'
 
@@ -10,10 +11,6 @@ export interface LatLng {
   lat: number
   lng: number
 }
-
-export const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
-export const TILE_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자'
 
 /** 핀이 없고 근처 장소도 없을 때 처음 보여 줄 곳 (한국·일본이 함께 보이게) */
 const START: LatLng = { lat: 36, lng: 132 }

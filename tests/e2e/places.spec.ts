@@ -269,3 +269,92 @@ test('키보드로 지도를 옮겨 가운데에 핀을 꽂고, 핀을 뺄 수 �
   await expect(section.getByRole('button', { name: '난바 숙소 고치기' })).toBeFocused()
   expect([db.tables.tn_places[0].lat, db.tables.tn_places[0].lng]).toEqual([null, null])
 })
+
+function seedPlaces(db: FakeDb, tripId: string) {
+  const day = (i: number) => db.tables.tn_days[i].id
+  const rows: [string, number, number, number | null, number | null, string | null][] = [
+    ['간사이국제공항', 0, 0, 34.4347, 135.2441, '11:20:00'],
+    ['난바 숙소', 0, 1, 34.6667, 135.5011, '14:30:00'],
+    ['도톤보리', 0, 2, 34.6687, 135.5013, '19:00:00'],
+    ['오사카성', 1, 0, 34.6873, 135.5262, '10:00:00'],
+    ['편의점', 1, 1, null, null, null],
+    ['우메다 공중정원', 1, 2, 34.7053, 135.4903, '17:20:00'],
+  ]
+  for (const [name, d, order, lat, lng, time] of rows)
+    db.tables.tn_places.push({
+      id: `p-${name}`,
+      user_id: FAKE_USER.id,
+      trip_id: tripId,
+      day_id: day(d),
+      name,
+      lat,
+      lng,
+      visit_order: order,
+      visit_time: time,
+      memo: name === '오사카성' ? '천수각 꼭대기 바람' : null,
+      created_at: '2026-10-14T00:00:00Z',
+      updated_at: '2026-10-14T00:00:00Z',
+    })
+}
+
+test('여행 지도: 날짜별 색 핀과 동선을 그리고, 날짜를 골라 보고, 핀에서 그날 쪽으로 간다', async ({
+  page,
+}, info) => {
+  await fakeOsm(page)
+  const { db } = await loginAsFakeUser(page)
+  const trip = seed(db)
+  seedPlaces(db, String(trip.id))
+  await page.goto(`/trips/${trip.id}/map`)
+
+  const map = page.getByRole('region', { name: /^여행 지도/ })
+  const pins = map.locator('.leaflet-marker-icon')
+  await expect(pins).toHaveCount(5)
+  // 날짜마다 방문 순서대로 이은 선 (DAY 1, DAY 2)
+  await expect(map.locator('path.leaflet-interactive')).toHaveCount(2)
+  await expect(map.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible()
+  // 위치 없는 장소는 번호만 세고 핀은 없다 (우메다 공중정원은 3번째)
+  await expect(map.getByRole('button', { name: 'DAY 2 · 3번째 우메다 공중정원' })).toHaveText('3')
+  await expect(page.getByText('위치를 꽂지 않은 장소 1곳은 지도에 보이지 않아요.')).toBeVisible()
+  await page.screenshot({
+    path: `test-results/shots/m3-${info.project.name}-trip-map.png`,
+    fullPage: true,
+  })
+
+  // 날짜 고르기: 지도와 아래 칸이 그날만 보인다
+  const filter = page.getByRole('group', { name: '날짜 고르기' })
+  await filter.getByRole('button', { name: /DAY 2/ }).click()
+  await expect(filter.getByRole('button', { name: /DAY 2/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(page).toHaveURL(/\?day=2026-10-15$/)
+  await expect(pins).toHaveCount(2)
+  await expect(map.locator('path.leaflet-interactive')).toHaveCount(1)
+  await expect(page.getByRole('region', { name: /^DAY 1 ·/ })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: /^DAY 2 ·/ })).toBeVisible()
+
+  // 키보드: 핀에 포커스를 두고 Enter로 열면 장소 정보와 그날 쪽 링크
+  await map.getByRole('button', { name: 'DAY 2 · 1번째 오사카성' }).focus()
+  await page.keyboard.press('Enter')
+  const popup = map.locator('.leaflet-popup')
+  await expect(popup).toContainText('오사카성')
+  await expect(popup).toContainText('DAY 2 · 1번째 · 10:00')
+  await expect(popup).toContainText('천수각 꼭대기 바람')
+  await popup.getByRole('link', { name: 'DAY 2 쪽 펼치기' }).click()
+  await expect(page).toHaveURL(new RegExp(`/days/${DATES[1]}$`))
+
+  // 뒤로 오면 고른 날짜가 그대로
+  await page.goBack()
+  await expect(page).toHaveURL(/\?day=2026-10-15$/)
+  await filter.getByRole('button', { name: '모든 날' }).click()
+  await expect(pins).toHaveCount(5)
+})
+
+test('여행 지도: 위치를 꽂은 장소가 없으면 안내한다', async ({ page }) => {
+  await fakeOsm(page)
+  const { db } = await loginAsFakeUser(page)
+  const trip = seed(db)
+  await page.goto(`/trips/${trip.id}/map`)
+  await expect(page.getByText(/아직 적은 장소가 없어요\. 아래에서 장소를 더하고/)).toBeVisible()
+  await expect(page.getByRole('region', { name: /^여행 지도/ })).toHaveCount(0)
+})

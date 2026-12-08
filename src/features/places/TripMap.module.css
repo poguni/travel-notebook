@@ -1,0 +1,89 @@
+/* 여행 지도. Leaflet 층(z-index 400~1000)이 아래 탭 바·대화상자 위로 올라오지 않게 가둡니다 */
+.box {
+  position: relative;
+  isolation: isolate;
+  height: 440px;
+  border: var(--border-strong);
+  border-radius: var(--r-page);
+  overflow: hidden;
+  background: var(--paper-alt);
+}
+:global([data-theme='mallang']) .box {
+  border-width: 3px;
+  box-shadow: 0 6px 0 var(--ink);
+}
+/* 크게 둥근 모서리에 출처 표기가 잘리지 않게 안쪽으로 */
+:global([data-theme='mallang']) .box :global(.leaflet-bottom.leaflet-right) {
+  right: 18px;
+  bottom: 4px;
+}
+.map {
+  width: 100%;
+  height: 100%;
+  font: inherit;
+}
+.map:focus-visible {
+  outline: 3px solid var(--accent-2);
+  outline-offset: -3px;
+}
+
+/* 번호 핀: 날짜 색 동그라미 (항공 여행은 물방울) */
+.pin {
+  background: transparent;
+  border: 0;
+}
+.pin span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin: 2px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+:global([data-theme='voyage']) .pin span {
+  border-radius: 50% 50% 50% 0;
+}
+:global([data-theme='mallang']) .pin span {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.pin:focus-visible {
+  outline: 3px solid var(--accent-2);
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+
+.popup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--ink);
+  min-width: 150px;
+}
+.popup b {
+  font-size: 15px;
+}
+.memo {
+  color: var(--ink-2);
+  white-space: pre-line;
+}
+.popup a {
+  color: var(--accent-2);
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+}
+
+@media (max-width: 639px) {
+  .box {
+    height: 320px;
+  }
+}

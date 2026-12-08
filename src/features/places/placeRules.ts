@@ -96,3 +96,52 @@ export function movePlace<T extends { id: string }>(
   ;[next[i], next[j]] = [next[j], next[i]]
   return next
 }
+
+/**
+ * 여행 지도의 날짜별 색 (흰 숫자가 잘 보이는 진한 색). 9일째부터는 처음 색을 다시 씁니다.
+ * 색으로만 구분하지 않도록 핀에는 방문 번호를, 날짜 버튼에는 "DAY n"을 함께 씁니다.
+ */
+export const DAY_COLORS = [
+  '#c0392b',
+  '#1f5fa8',
+  '#1e7a4f',
+  '#a63d80',
+  '#8a5a00',
+  '#2b7c8c',
+  '#6a4c93',
+  '#4a4a4a',
+] as const
+
+export function dayColor(index: number): string {
+  return DAY_COLORS[index % DAY_COLORS.length]
+}
+
+export interface MapPin {
+  place: Place
+  /** 그날 방문 번호 (목록과 같음, 1부터) */
+  n: number
+  lat: number
+  lng: number
+}
+
+export interface DayRoute {
+  dayId: string
+  date: string
+  /** 여행 첫날부터 0, 1, 2… (색·DAY 번호) */
+  index: number
+  color: string
+  pins: MapPin[]
+}
+
+/** 날짜별로 핀과 방문 순서 선을 묶습니다. 위치가 없는 장소는 번호만 세고 핀은 만들지 않습니다. */
+export function dayRoutes(places: Place[], days: { id: string; date: string }[]): DayRoute[] {
+  return days.map((d, index) => {
+    const list = sortPlaces(places.filter((p) => p.day_id === d.id))
+    const pins: MapPin[] = []
+    list.forEach((place, i) => {
+      if (place.lat !== null && place.lng !== null)
+        pins.push({ place, n: i + 1, lat: place.lat, lng: place.lng })
+    })
+    return { dayId: d.id, date: d.date, index, color: dayColor(index), pins }
+  })
+}

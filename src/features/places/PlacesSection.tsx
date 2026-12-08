@@ -29,10 +29,12 @@ interface PlacesSectionProps {
   title: string
   /** 날짜별 쪽은 h2, 지도 화면의 날짜 묶음 안에서는 h3 */
   level?: 2 | 3
+  /** 번호 동그라미 색 (지도 화면에서 지도 핀의 날짜 색과 맞춥니다) */
+  color?: string
 }
 
 /** 그날 들른 장소 (PRD F-09, DESIGN.md 4.8): 이름·방문 시각·메모·순서를 적고 고칩니다. */
-export function PlacesSection({ tripId, dayId, title, level = 2 }: PlacesSectionProps) {
+export function PlacesSection({ tripId, dayId, title, level = 2, color }: PlacesSectionProps) {
   const queryClient = useQueryClient()
   const all = usePlaces(tripId)
   const places = (all.data ?? []).filter((p) => p.day_id === dayId)
@@ -159,7 +161,11 @@ export function PlacesSection({ tripId, dayId, title, level = 2 }: PlacesSection
               </li>
             ) : (
               <li key={p.id} className={styles.item}>
-                <span className={`${styles.num} num`} aria-label={`${i + 1}번째`}>
+                <span
+                  className={`${styles.num} num`}
+                  style={color ? { background: color } : undefined}
+                  aria-label={`${i + 1}번째`}
+                >
                   {i + 1}
                 </span>
                 <span className={styles.body}>
