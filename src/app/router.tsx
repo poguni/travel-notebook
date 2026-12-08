@@ -13,6 +13,7 @@ import { NewTripPage } from '../features/trips/NewTripPage'
 import { TripSettingsPage } from '../features/trips/TripSettingsPage'
 import { AppLayout } from './layouts/AppLayout'
 import { MapPage } from '../features/places/MapPage'
+import { ExpensesPage } from '../features/expenses/ExpensesPage'
 import { PendingPage } from './PendingPage'
 
 // 화면 주소 (PRD 5.2, 구현 계획 4.3)
@@ -40,7 +41,7 @@ export const routes = [
           { path: '/trips/:id', element: <CoverPage /> },
           { path: '/trips/:id/days/:date', element: <DayPage /> },
           { path: '/trips/:id/map', element: <MapPage /> },
-          { path: '/trips/:id/expenses', element: <PendingPage title="경비" milestone="M4" /> },
+          { path: '/trips/:id/expenses', element: <ExpensesPage /> },
           { path: '/trips/:id/checklist', element: <PendingPage title="준비물" milestone="M5" /> },
           { path: '/trips/:id/plans', element: <PendingPage title="일정" milestone="M5" /> },
           { path: '/trips/:id/settings', element: <TripSettingsPage /> },
