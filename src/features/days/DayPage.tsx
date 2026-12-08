@@ -6,6 +6,7 @@ import { LoadError } from '../../components/LoadError'
 import { PageHeader } from '../../components/PageHeader'
 import ui from '../../components/ui.module.css'
 import { dayNumber, shortDate } from '../../lib/dates'
+import { PlacesSection } from '../places/PlacesSection'
 import { useTrip } from '../trips/api'
 import { useRememberTrip } from '../trips/rememberTrip'
 import { TripNotFound } from '../trips/TripNotFound'
@@ -268,6 +269,7 @@ function DaySpread({ trip, date, turn, onPrev, onNext }: DaySpreadProps) {
       <article className={`${styles.page} ${styles.pageR}`} aria-label="기록 쪽">
         <LinesEditor day={row} limit={trip.line_limit} />
         <TicketSection day={row} serial={n} />
+        <PlacesSection tripId={trip.id} dayId={row.id} title="오늘의 동선" />
         <DecorSection
           day={row}
           decorations={decorations}

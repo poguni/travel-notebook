@@ -1,0 +1,30 @@
+/* 여행 지도 화면: 날짜별 장소 묶음 */
+.days {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 22px;
+  background: var(--paper);
+  color: var(--ink);
+  border: var(--border-strong);
+  border-radius: var(--r-page);
+  min-width: 0;
+}
+:global([data-theme='mallang']) .card {
+  border-width: 3px;
+  box-shadow: 0 6px 0 var(--ink);
+}
+.open {
+  align-self: flex-start;
+  color: var(--accent-2);
+  font-size: 14px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
