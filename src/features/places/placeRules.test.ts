@@ -4,32 +4,59 @@ import {
   movePlace,
   nextOrder,
   placeProblem,
+  roundCoord,
   sortPlaces,
   timeLabel,
+  wrapLng,
 } from './placeRules'
 
 describe('placeProblem', () => {
   it('이름은 꼭 적어야 합니다', () => {
-    expect(placeProblem({ name: '  ', time: '', memo: '' })).toMatch(/이름/)
-    expect(placeProblem({ name: '오사카성', time: '', memo: '' })).toBeNull()
+    expect(placeProblem({ name: '  ', time: '', memo: '', lat: null, lng: null })).toMatch(/이름/)
+    expect(placeProblem({ name: '오사카성', time: '', memo: '', lat: null, lng: null })).toBeNull()
   })
   it('이름 100자, 메모 500자까지', () => {
-    expect(placeProblem({ name: '가'.repeat(101), time: '', memo: '' })).toMatch(/100자/)
-    expect(placeProblem({ name: '성', time: '', memo: '가'.repeat(501) })).toMatch(/500자/)
+    expect(
+      placeProblem({ name: '가'.repeat(101), time: '', memo: '', lat: null, lng: null }),
+    ).toMatch(/100자/)
+    expect(
+      placeProblem({ name: '성', time: '', memo: '가'.repeat(501), lat: null, lng: null }),
+    ).toMatch(/500자/)
+  })
+  it('핀은 위도·경도가 함께 있고 범위 안이어야 합니다', () => {
+    const base = { name: '성', time: '', memo: '' }
+    expect(placeProblem({ ...base, lat: 34.6, lng: null })).toMatch(/핀/)
+    expect(placeProblem({ ...base, lat: 91, lng: 0 })).toMatch(/핀/)
+    expect(placeProblem({ ...base, lat: 34.6, lng: 135.5 })).toBeNull()
   })
   it('시각은 HH:MM', () => {
-    expect(placeProblem({ name: '성', time: '25:00', memo: '' })).toMatch(/시각/)
-    expect(placeProblem({ name: '성', time: '09:30', memo: '' })).toBeNull()
+    expect(placeProblem({ name: '성', time: '25:00', memo: '', lat: null, lng: null })).toMatch(
+      /시각/,
+    )
+    expect(placeProblem({ name: '성', time: '09:30', memo: '', lat: null, lng: null })).toBeNull()
   })
 })
 
 describe('formToPlace', () => {
   it('앞뒤 공백을 지우고 빈 칸은 null로', () => {
-    expect(formToPlace({ name: ' 구로몬 시장 ', time: '', memo: ' ' })).toEqual({
+    expect(
+      formToPlace({ name: ' 구로몬 시장 ', time: '', memo: ' ', lat: 34.6, lng: 135.5 }),
+    ).toEqual({
       name: '구로몬 시장',
       visit_time: null,
       memo: null,
+      lat: 34.6,
+      lng: 135.5,
     })
+  })
+})
+
+describe('좌표', () => {
+  it('소수 다섯째 자리로 줄이고, 경도를 -180~180으로', () => {
+    expect(roundCoord(34.6873123)).toBe(34.68731)
+    expect(wrapLng(190)).toBe(-170)
+    expect(wrapLng(-190)).toBe(170)
+    expect(wrapLng(135.5)).toBe(135.5)
   })
 })
 

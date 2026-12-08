@@ -10,14 +10,23 @@ export interface PlaceForm {
   name: string
   time: string
   memo: string
+  /** 핀 위치 (선택) */
+  lat: number | null
+  lng: number | null
 }
 
 export function emptyPlace(): PlaceForm {
-  return { name: '', time: '', memo: '' }
+  return { name: '', time: '', memo: '', lat: null, lng: null }
 }
 
 export function toForm(place: Place): PlaceForm {
-  return { name: place.name, time: timeLabel(place.visit_time), memo: place.memo ?? '' }
+  return {
+    name: place.name,
+    time: timeLabel(place.visit_time),
+    memo: place.memo ?? '',
+    lat: place.lat,
+    lng: place.lng,
+  }
 }
 
 /** 저장하면 안 되는 까닭 (없으면 null) */
@@ -27,7 +36,23 @@ export function placeProblem(v: PlaceForm): string | null {
   if (name.length > NAME_MAX) return `장소 이름은 ${NAME_MAX}자까지 쓸 수 있어요.`
   if (v.memo.trim().length > MEMO_MAX) return `메모는 ${MEMO_MAX}자까지 쓸 수 있어요.`
   if (v.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time)) return '방문 시각을 다시 골라 주세요.'
+  if ((v.lat === null) !== (v.lng === null) || (v.lat !== null && !validLatLng(v.lat, v.lng!)))
+    return '핀 위치를 다시 꽂아 주세요.'
   return null
+}
+
+export function validLatLng(lat: number, lng: number): boolean {
+  return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
+}
+
+/** 좌표를 소수 다섯째 자리(약 1m)까지 */
+export function roundCoord(n: number): number {
+  return Math.round(n * 1e5) / 1e5
+}
+
+/** 지도 경도를 -180~180으로 (지도를 옆으로 여러 바퀴 돌린 뒤 누른 자리) */
+export function wrapLng(lng: number): number {
+  return ((((lng + 180) % 360) + 360) % 360) - 180
 }
 
 /** 양식 값을 저장할 열로 */
@@ -36,6 +61,8 @@ export function formToPlace(v: PlaceForm) {
     name: v.name.trim(),
     visit_time: v.time || null,
     memo: v.memo.trim() || null,
+    lat: v.lat,
+    lng: v.lng,
   }
 }
 

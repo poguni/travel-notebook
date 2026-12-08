@@ -29,9 +29,9 @@ import styles from './DayPage.module.css'
 function typingOrDialog(target: EventTarget | null): boolean {
   if (document.querySelector('dialog[open]')) return true
   const el = target as HTMLElement | null
-  // 사진 손잡이(끌기)에서 화살표는 사진을 옮기는 데 씁니다
+  // 사진 손잡이·꾸미기에서 화살표는 그것을 옮기는 데, 지도에서는 지도를 옮기는 데 씁니다
   return !!el?.closest(
-    'input, textarea, select, [contenteditable="true"], [role="slider"], [aria-roledescription]',
+    'input, textarea, select, [contenteditable="true"], [role="slider"], [aria-roledescription], [role="application"]',
   )
 }
 

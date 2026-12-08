@@ -3,6 +3,8 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { TextField } from '../../components/TextField'
 import ui from '../../components/ui.module.css'
+import { LocationField } from './LocationField'
+import type { LatLng } from './LocationMap'
 import { addPlace, deletePlace, placeKeys, reorderPlaces, updatePlace, usePlaces } from './api'
 import {
   MEMO_MAX,
@@ -34,6 +36,8 @@ export function PlacesSection({ tripId, dayId, title, level = 2 }: PlacesSection
   const queryClient = useQueryClient()
   const all = usePlaces(tripId)
   const places = (all.data ?? []).filter((p) => p.day_id === dayId)
+  // 핀이 없는 장소의 지도는 그날(없으면 같은 여행) 마지막으로 핀을 꽂은 곳에서 시작합니다
+  const near = lastPin(places) ?? lastPin(all.data ?? [])
   // 'new'면 새 장소, 장소 id면 그 장소를 고치는 중
   const [editing, setEditing] = useState<string | null>(null)
   const [askRemove, setAskRemove] = useState<Place | null>(null)
@@ -116,6 +120,7 @@ export function PlacesSection({ tripId, dayId, title, level = 2 }: PlacesSection
               <li key={p.id} className={styles.editing}>
                 <PlaceEditor
                   initial={toForm(p)}
+                  near={near}
                   submitLabel="고친 장소 저장"
                   onSave={async (v) => {
                     await updatePlace(p.id, formToPlace(v))
@@ -183,6 +188,7 @@ export function PlacesSection({ tripId, dayId, title, level = 2 }: PlacesSection
       {editing === 'new' ? (
         <PlaceEditor
           initial={emptyPlace()}
+          near={near}
           submitLabel="장소 더하기"
           onSave={async (v) => {
             await addPlace({
@@ -228,15 +234,21 @@ export function PlacesSection({ tripId, dayId, title, level = 2 }: PlacesSection
   )
 }
 
+function lastPin(list: Place[]): LatLng | null {
+  const p = list.findLast((x) => x.lat !== null && x.lng !== null)
+  return p ? { lat: p.lat!, lng: p.lng! } : null
+}
+
 interface PlaceEditorProps {
   initial: PlaceForm
+  near: LatLng | null
   submitLabel: string
   onSave: (v: PlaceForm) => Promise<void>
   onCancel: () => void
   children?: ReactNode
 }
 
-function PlaceEditor({ initial, submitLabel, onSave, onCancel, children }: PlaceEditorProps) {
+function PlaceEditor({ initial, near, submitLabel, onSave, onCancel, children }: PlaceEditorProps) {
   const [v, setV] = useState(initial)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -293,6 +305,20 @@ function PlaceEditor({ initial, submitLabel, onSave, onCancel, children }: Place
         type="time"
         value={v.time}
         onChange={(e) => set('time', e.target.value)}
+      />
+      <LocationField
+        pin={v.lat !== null && v.lng !== null ? { lat: v.lat, lng: v.lng } : null}
+        near={near}
+        name={v.name}
+        onChange={(pin, result) =>
+          setV((prev) => ({
+            ...prev,
+            lat: pin?.lat ?? null,
+            lng: pin?.lng ?? null,
+            // 이름을 아직 안 적었으면 찾은 곳의 이름을 씁니다
+            name: prev.name.trim() || !result ? prev.name : result.name.slice(0, NAME_MAX),
+          }))
+        }
       />
       <div className={ui.field}>
         <label className={ui.label} htmlFor={memoId}>
