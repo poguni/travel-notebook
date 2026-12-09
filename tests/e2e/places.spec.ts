@@ -10,15 +10,29 @@ const TILE = Buffer.from(
   'base64',
 )
 
-/** OpenStreetMap 타일·Nominatim 검색을 가짜로 바꾸고, 검색 요청 시각을 기록합니다. */
+/**
+ * OpenStreetMap 타일·Nominatim 검색을 가짜로 바꾸고, 검색어를 기록합니다.
+ * 요청 간격은 브라우저가 보낸 시각으로 잽니다(nominatimSentAt). 가짜 서버(Node)가 받은 시각은
+ * 브라우저→Node 전달 지연이 섞여 들쭉날쭉하기 때문입니다.
+ */
 async function fakeOsm(page: Page) {
-  const searches: { q: string; at: number }[] = []
+  await page.addInitScript(() => {
+    const w = window as unknown as { __nominatimAt: number[] }
+    w.__nominatimAt = []
+    const original = window.fetch
+    window.fetch = (input, init) => {
+      if (String(input instanceof Request ? input.url : input).includes('nominatim'))
+        w.__nominatimAt.push(performance.now())
+      return original(input, init)
+    }
+  })
+  const searches: { q: string }[] = []
   await page.route('https://tile.openstreetmap.org/**', (route) =>
     route.fulfill({ contentType: 'image/png', body: TILE }),
   )
   await page.route('https://nominatim.openstreetmap.org/search**', (route, req) => {
     const q = new URL(req.url()).searchParams.get('q') ?? ''
-    searches.push({ q, at: Date.now() })
+    searches.push({ q })
     const body = q.includes('없는')
       ? []
       : [
@@ -40,6 +54,11 @@ async function fakeOsm(page: Page) {
     return route.fulfill({ json: body })
   })
   return searches
+}
+
+/** 브라우저가 Nominatim에 검색 요청을 보낸 시각들 (ms) */
+function nominatimSentAt(page: Page): Promise<number[]> {
+  return page.evaluate(() => (window as unknown as { __nominatimAt: number[] }).__nominatimAt)
 }
 
 function seed(db: FakeDb) {
@@ -208,8 +227,10 @@ test('장소 이름으로 찾아 위치를 고르고, 지도를 눌러 핀을 �
   await section.getByRole('button', { name: '찾기' }).click()
   await expect(section.getByRole('status')).toContainText('찾은 곳이 없어요')
   expect(searches.map((s) => s.q)).toEqual(['오사카성', '오사카성 공', '없는 곳'])
-  for (let i = 1; i < searches.length; i++)
-    expect(searches[i].at - searches[i - 1].at).toBeGreaterThanOrEqual(990)
+  const sentAt = await nominatimSentAt(page)
+  expect(sentAt).toHaveLength(3)
+  for (let i = 1; i < sentAt.length; i++)
+    expect(sentAt[i] - sentAt[i - 1]).toBeGreaterThanOrEqual(990)
 
   // 지도를 누르면 그 자리로 핀이 옮겨 간다
   const map = section.getByRole('application')

@@ -37,6 +37,16 @@ export const TAB_NAV: (NavItem | 'write')[] = [
   { label: '통계', icon: 'stats', to: '/stats' },
 ]
 
+/**
+ * 하단 탭 바 가운데 "+"가 할 일. 보통은 오늘의 쪽 쓰기이고,
+ * 경비 화면에서는 지출 빠르게 적기입니다 (PRD 5.3: 경비 탭 → "+" → 금액·분류).
+ */
+export function writeAction(pathname: string): { to: string; label: string; replace: boolean } {
+  const m = pathname.match(/^\/trips\/([^/]+)\/expenses\/?$/)
+  if (m) return { to: `/trips/${m[1]}/expenses?add=1`, label: '지출 빠르게 적기', replace: true }
+  return { to: currentTripPath('days'), label: '오늘의 쪽 쓰기', replace: false }
+}
+
 /** 메뉴가 지금 화면을 가리키는지 판단합니다. */
 export function isNavActive(item: NavItem, pathname: string): boolean {
   if (item.section) {

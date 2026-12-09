@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'vitest'
-import { SIDE_NAV, isNavActive } from './nav'
+import { describe, expect, it, test } from 'vitest'
+import { SIDE_NAV, isNavActive, writeAction } from './nav'
 
 const item = (label: string) => SIDE_NAV.find((i) => i.label === label)!
 
@@ -22,5 +22,21 @@ describe('isNavActive', () => {
 
   test('여행 표지 화면에서는 여행 안 메뉴가 선택되지 않는다', () => {
     expect(SIDE_NAV.some((i) => isNavActive(i, '/trips/abc'))).toBe(false)
+  })
+})
+
+describe('writeAction', () => {
+  it('경비 화면에서는 지출 빠르게 적기, 다른 곳에서는 오늘의 쪽 쓰기', () => {
+    expect(writeAction('/trips/t1/expenses')).toEqual({
+      to: '/trips/t1/expenses?add=1',
+      label: '지출 빠르게 적기',
+      replace: true,
+    })
+    expect(writeAction('/trips/t1/map')).toEqual({
+      to: '/today',
+      label: '오늘의 쪽 쓰기',
+      replace: false,
+    })
+    expect(writeAction('/')).toMatchObject({ to: '/today' })
   })
 })

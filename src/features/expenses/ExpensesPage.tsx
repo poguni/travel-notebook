@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { LoadError } from '../../components/LoadError'
 import { PageHeader } from '../../components/PageHeader'
@@ -12,9 +12,11 @@ import { TripNotFound } from '../trips/TripNotFound'
 import type { Trip } from '../trips/tripRules'
 import { addExpense, deleteExpense, expenseKeys, updateExpense, useExpenses } from './api'
 import { ExpenseEditor, SAVE_ERROR } from './ExpenseEditor'
+import { QuickExpenseSheet } from './QuickExpenseSheet'
 import { SummaryCard } from './SummaryCard'
 import {
   categoryName,
+  dayMoney,
   emptyExpense,
   formToExpense,
   formatKrw,
@@ -66,6 +68,11 @@ function ExpenseBook({ trip, dates }: { trip: Trip; dates: string[] }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const addId = useId()
+  // 하단 탭 "+"가 ?add=1로 빠른 입력 시트를 엽니다 (PRD 5.3)
+  const [params, setParams] = useSearchParams()
+  const quick = params.get('add') === '1' && !!list.data
+  // 빠른 입력으로 저장한 지출의 날짜 (그날 합계를 알려 줍니다)
+  const [savedDate, setSavedDate] = useState<string | null>(null)
   const editId = (e: Expense) => `${addId}-${e.id}`
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: expenseKeys.trip(trip.id) })
@@ -115,6 +122,21 @@ function ExpenseBook({ trip, dates }: { trip: Trip; dates: string[] }) {
 
   const groups = groupByDate(list.data ?? [])
   const summary = summarize(list.data ?? [], trip.currency_code, dates, today())
+  const saved =
+    savedDate === null
+      ? null
+      : dayMoney(
+          (list.data ?? []).filter((e) => e.date === savedDate),
+          trip.currency_code,
+        )
+  const savedDay =
+    savedDate === null
+      ? ''
+      : savedDate === today()
+        ? '오늘'
+        : dates.includes(savedDate)
+          ? `DAY ${dayNumber(trip.start_date, savedDate)}`
+          : shortDate(savedDate)
 
   return (
     <div className={styles.layout}>
@@ -156,6 +178,12 @@ function ExpenseBook({ trip, dates }: { trip: Trip; dates: string[] }) {
             {error}
           </p>
         )}
+        <p role="status" className={`${styles.saved} num`}>
+          {saved &&
+            `적었어요 · ${savedDay} 합계 ${formatMoney(saved.main.amount, saved.main.currency)}${
+              saved.main.currency === 'KRW' ? '' : ` (약 ${formatKrw(saved.krw)})`
+            }`}
+        </p>
       </div>
 
       {summary.count > 0 && (
@@ -222,6 +250,14 @@ function ExpenseBook({ trip, dates }: { trip: Trip; dates: string[] }) {
             )
           })
         )}
+
+        <QuickExpenseSheet
+          open={quick}
+          trip={trip}
+          dates={dates}
+          onClose={() => setParams({}, { replace: true })}
+          onSaved={(v) => setSavedDate(v.date)}
+        />
 
         <ConfirmDialog
           open={askRemove !== null}

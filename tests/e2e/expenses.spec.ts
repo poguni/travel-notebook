@@ -448,3 +448,146 @@ test('날짜별 쪽에서 그날 날짜로 지출을 더하면 "오늘 쓴 돈"�
   await money.getByLabel('금액', { exact: true }).press('Escape')
   await expect(money.getByRole('button', { name: '+ 지출 더하기' })).toBeFocused()
 })
+
+test.describe('스마트폰 "+" 빠른 입력 (PRD 5.3)', () => {
+  test('경비 화면에서 하단 탭 "+"로 금액과 분류만 적어 저장하면 오늘 합계가 바로 바뀐다', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name === 'desktop', '하단 탭 바는 1023px 이하에서만 보입니다')
+    await page.clock.setFixedTime(new Date('2026-10-15T12:00:00'))
+    const { db } = await loginAsFakeUser(page)
+    const trip = seed(db)
+    seedExpense(db, trip.id, {
+      date: DATES[1],
+      category: 'food',
+      title: '아침 오니기리',
+      amount: 300,
+      currency_code: 'JPY',
+      rate_to_krw: 9.2,
+    })
+    await page.goto(`/trips/${trip.id}/expenses`)
+    await expect(page.getByRole('region', { name: '합계' })).toContainText('2,760원')
+
+    // 다른 화면의 "+"는 오늘의 쪽 쓰기
+    const tabs = page.getByRole('navigation', { name: '하단 메뉴' })
+    const fab = tabs.getByRole('link', { name: '지출 빠르게 적기' })
+    await expect(fab).toBeVisible()
+
+    await fab.click()
+    const sheet = page.getByRole('dialog', { name: '지출 적기' })
+    await expect(sheet).toBeVisible()
+    await expect(page).toHaveURL(/[?]add=1$/)
+    await expect(sheet.getByLabel('금액', { exact: true })).toBeFocused()
+    await expect(sheet.getByLabel('통화')).toHaveValue('JPY')
+    // 내용·날짜·결제는 접혀 있고, 기본값(오늘 · 카드)을 알려 준다
+    await expect(sheet.getByText('내용·날짜·결제 더 적기 10.15 (목) · 카드')).toBeVisible()
+    await expect(sheet.getByLabel('내용 (선택)')).toBeHidden()
+    // 시트는 화면 아래에 붙어 있다
+    const box = (await sheet.boundingBox())!
+    expect(box.y + box.height).toBeGreaterThan(page.viewportSize()!.height - 2)
+
+    await sheet.getByLabel('금액', { exact: true }).fill('1500')
+    await expect(sheet.getByText('약 13,800원 · 1엔 = 9.2원')).toBeVisible()
+    await sheet.getByText('교통', { exact: true }).click()
+    await page.screenshot({ path: `test-results/shots/m4-${info.project.name}-quick-sheet.png` })
+    await sheet.getByRole('button', { name: '저장' }).click()
+
+    await expect(sheet).toBeHidden()
+    await expect(page).not.toHaveURL(/add=1/)
+    await expect(page.getByRole('status')).toHaveText('적었어요 · 오늘 합계 ¥1,800 (약 16,560원)')
+    await expect(page.getByRole('region', { name: '합계' })).toContainText('16,560원')
+    await expect(
+      page.getByRole('region', { name: 'DAY 2 · 10.15 (목)' }).getByRole('listitem'),
+    ).toHaveCount(2)
+    expect(db.tables.tn_expenses[1]).toMatchObject({
+      date: DATES[1],
+      category: 'transport',
+      amount: 1500,
+      currency_code: 'JPY',
+      rate_to_krw: 9.2,
+      payment: 'card',
+    })
+    // 닫으면 포커스는 "+"로 돌아온다
+    await expect(fab).toBeFocused()
+    await page.screenshot({ path: `test-results/shots/m4-${info.project.name}-quick-saved.png` })
+  })
+
+  test('접힌 칸을 펴서 내용·날짜·결제도 고를 수 있고, Esc로 닫으면 아무것도 저장하지 않는다', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name === 'desktop', '하단 탭 바는 1023px 이하에서만 보입니다')
+    await page.clock.setFixedTime(new Date('2026-10-15T12:00:00'))
+    const { db } = await loginAsFakeUser(page)
+    const trip = seed(db)
+    await page.goto(`/trips/${trip.id}/expenses`)
+    const fab = page.getByRole('link', { name: '지출 빠르게 적기' })
+
+    await fab.click()
+    const sheet = page.getByRole('dialog', { name: '지출 적기' })
+    await sheet.getByLabel('금액', { exact: true }).fill('999')
+    await page.keyboard.press('Escape')
+    await expect(sheet).toBeHidden()
+    await expect(fab).toBeFocused()
+    expect(db.tables.tn_expenses).toHaveLength(0)
+
+    // 다시 열면 빈 양식
+    await fab.click()
+    await expect(sheet.getByLabel('금액', { exact: true })).toHaveValue('')
+    await sheet.getByLabel('금액', { exact: true }).fill('2400')
+    await sheet.getByText('내용·날짜·결제 더 적기').click()
+    await sheet.getByLabel('내용 (선택)').fill('유니버설 기념품')
+    await sheet.getByLabel('날짜', { exact: true }).selectOption(DATES[0])
+    await sheet.getByText('현금', { exact: true }).click()
+    await sheet.getByText('쇼핑', { exact: true }).click()
+    await sheet.getByRole('button', { name: '저장' }).click()
+    await expect(page.getByRole('status')).toHaveText('적었어요 · DAY 1 합계 ¥2,400 (약 22,080원)')
+    expect(db.tables.tn_expenses[0]).toMatchObject({
+      date: DATES[0],
+      title: '유니버설 기념품',
+      payment: 'cash',
+      category: 'shopping',
+    })
+  })
+
+  test('저장하지 못하면 시트를 닫지 않고 알려 준다', async ({ page }, info) => {
+    test.skip(info.project.name === 'desktop', '하단 탭 바는 1023px 이하에서만 보입니다')
+    const { db } = await loginAsFakeUser(page)
+    const trip = seed(db)
+    await page.goto(`/trips/${trip.id}/expenses`)
+    db.failWrites = true
+    await page.getByRole('link', { name: '지출 빠르게 적기' }).click()
+    const sheet = page.getByRole('dialog', { name: '지출 적기' })
+    await sheet.getByLabel('금액', { exact: true }).fill('500')
+    await sheet.getByRole('button', { name: '저장' }).click()
+    await expect(sheet.getByRole('alert')).toContainText('지출을 저장하지 못했어요')
+    await expect(sheet).toBeVisible()
+    await expect(sheet.getByLabel('금액', { exact: true })).toHaveValue('500')
+  })
+
+  test('경비 화면 밖의 "+"는 그대로 오늘의 쪽 쓰기', async ({ page }, info) => {
+    test.skip(info.project.name === 'desktop', '하단 탭 바는 1023px 이하에서만 보입니다')
+    const { db } = await loginAsFakeUser(page)
+    const trip = seed(db)
+    await page.goto(`/trips/${trip.id}/map`)
+    await expect(page.getByRole('link', { name: '오늘의 쪽 쓰기' })).toHaveAttribute(
+      'href',
+      '/today',
+    )
+    await expect(page.getByRole('link', { name: '지출 빠르게 적기' })).toHaveCount(0)
+  })
+})
+
+test('주소에 ?add=1을 붙여 열면 데스크탑에서도 빠른 입력 시트가 가운데 열린다', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'desktop', '데스크탑만')
+  const { db } = await loginAsFakeUser(page)
+  const trip = seed(db)
+  await page.goto(`/trips/${trip.id}/expenses?add=1`)
+  const sheet = page.getByRole('dialog', { name: '지출 적기' })
+  await expect(sheet).toBeVisible()
+  await sheet.getByLabel('금액', { exact: true }).fill('700')
+  await sheet.getByRole('button', { name: '저장' }).click()
+  await expect(sheet).toBeHidden()
+  expect(db.tables.tn_expenses).toHaveLength(1)
+})

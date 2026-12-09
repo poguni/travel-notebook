@@ -1,0 +1,48 @@
+/* 빠른 입력 시트: 스마트폰·태블릿은 화면 아래에서 올라오고, 데스크탑은 가운데 */
+.sheet {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 560px;
+  max-height: 92dvh;
+  margin: auto auto 0;
+  padding: 20px 16px calc(16px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  border: var(--border-strong);
+  border-bottom: 0;
+  border-radius: var(--r-page) var(--r-page) 0 0;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.2);
+}
+:global([data-theme='paper']) .sheet {
+  border-radius: 10px 10px 0 0;
+}
+:global([data-theme='mallang']) .sheet {
+  border-width: 3px;
+}
+.sheet::backdrop {
+  background: rgba(20, 20, 20, 0.45);
+}
+.sheet[open] {
+  animation: rise 0.25s ease-out;
+}
+@keyframes rise {
+  from {
+    transform: translateY(40px);
+    opacity: 0.4;
+  }
+}
+.title {
+  margin: 0 0 12px;
+  font-family: var(--font-head);
+  font-size: 20px;
+}
+
+@media (min-width: 1024px) {
+  .sheet {
+    margin: auto;
+    border-bottom: var(--border-strong);
+    border-radius: var(--r-page);
+    padding-bottom: 20px;
+  }
+}

@@ -1,20 +1,22 @@
 import { Link, useLocation } from 'react-router'
 import { Icon } from '../../components/icons/Icon'
-import { TAB_NAV, currentTripPath, isNavActive } from '../nav'
+import { TAB_NAV, isNavActive, writeAction } from '../nav'
 import styles from './TabBar.module.css'
 
 /** 스마트폰·태블릿(1023px 이하) 하단 탭 바 (DESIGN.md 4.11) */
 export function TabBar() {
   const { pathname } = useLocation()
+  const write = writeAction(pathname)
   return (
     <nav className={styles.tabbar} aria-label="하단 메뉴">
       {TAB_NAV.map((item) =>
         item === 'write' ? (
           <Link
             key="write"
-            to={currentTripPath('days')}
+            to={write.to}
+            replace={write.replace}
             className={styles.fab}
-            aria-label="오늘의 쪽 쓰기"
+            aria-label={write.label}
           >
             <Icon name="plus" size={26} />
           </Link>

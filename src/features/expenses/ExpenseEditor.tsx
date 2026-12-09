@@ -10,6 +10,7 @@ import {
   expenseProblem,
   formatKrw,
   parseAmount,
+  paymentName,
   rateLabel,
   type ExpenseForm,
 } from './expenseRules'
@@ -29,6 +30,8 @@ interface ExpenseEditorProps {
   submitLabel: string
   onSave: (v: ExpenseForm) => Promise<void>
   onCancel: () => void
+  /** 빠른 입력: 금액·분류만 펼쳐 두고 내용·날짜·결제는 접어 둡니다 (PRD 5.3) */
+  quick?: boolean
   children?: ReactNode
 }
 
@@ -42,6 +45,7 @@ export function ExpenseEditor({
   submitLabel,
   onSave,
   onCancel,
+  quick = false,
   children,
 }: ExpenseEditorProps) {
   const [v, setV] = useState(initial)
@@ -64,6 +68,57 @@ export function ExpenseEditor({
   const dateOptions = dates.includes(v.date) ? dates : [...dates, v.date].sort()
   const rate = rateOf(v.currency)
   const amount = parseAmount(v.amount)
+
+  // 내용·날짜·결제: 빠른 입력에서는 접어 둡니다 (기본값: 오늘, 카드)
+  const more = (
+    <>
+      <TextField
+        label="내용 (선택)"
+        placeholder="예: 이치란 라멘"
+        maxLength={TITLE_MAX}
+        value={v.title}
+        onChange={(e) => set('title', e.target.value)}
+      />
+
+      <div className={styles.row}>
+        <div className={ui.field}>
+          <label className={ui.label} htmlFor={dateId}>
+            날짜
+          </label>
+          <select
+            id={dateId}
+            className={`${ui.input} num`}
+            value={v.date}
+            onChange={(e) => set('date', e.target.value)}
+          >
+            {dateOptions.map((d) => (
+              <option key={d} value={d}>
+                {dates.includes(d) ? `DAY ${dayNumber(startDate, d)} · ` : ''}
+                {shortDate(d)} ({weekday(d)})
+              </option>
+            ))}
+          </select>
+        </div>
+        <fieldset className={styles.choices}>
+          <legend className={ui.label}>결제</legend>
+          <div className={styles.chips}>
+            {PAYMENTS.map(([code, name]) => (
+              <label key={code} className={styles.chip}>
+                <input
+                  type="radio"
+                  name={`${amountId}-payment`}
+                  className="sr-only"
+                  checked={v.payment === code}
+                  onChange={() => set('payment', code)}
+                />
+                {name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+    </>
+  )
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -155,51 +210,19 @@ export function ExpenseEditor({
         </div>
       </fieldset>
 
-      <TextField
-        label="내용 (선택)"
-        placeholder="예: 이치란 라멘"
-        maxLength={TITLE_MAX}
-        value={v.title}
-        onChange={(e) => set('title', e.target.value)}
-      />
-
-      <div className={styles.row}>
-        <div className={ui.field}>
-          <label className={ui.label} htmlFor={dateId}>
-            날짜
-          </label>
-          <select
-            id={dateId}
-            className={`${ui.input} num`}
-            value={v.date}
-            onChange={(e) => set('date', e.target.value)}
-          >
-            {dateOptions.map((d) => (
-              <option key={d} value={d}>
-                {dates.includes(d) ? `DAY ${dayNumber(startDate, d)} · ` : ''}
-                {shortDate(d)} ({weekday(d)})
-              </option>
-            ))}
-          </select>
-        </div>
-        <fieldset className={styles.choices}>
-          <legend className={ui.label}>결제</legend>
-          <div className={styles.chips}>
-            {PAYMENTS.map(([code, name]) => (
-              <label key={code} className={styles.chip}>
-                <input
-                  type="radio"
-                  name={`${amountId}-payment`}
-                  className="sr-only"
-                  checked={v.payment === code}
-                  onChange={() => set('payment', code)}
-                />
-                {name}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      </div>
+      {quick ? (
+        <details className={styles.more}>
+          <summary className="num">
+            내용·날짜·결제 더 적기{' '}
+            <span>
+              {shortDate(v.date)} ({weekday(v.date)}) · {paymentName(v.payment)}
+            </span>
+          </summary>
+          <div className={styles.moreBody}>{more}</div>
+        </details>
+      ) : (
+        more
+      )}
 
       {children}
       {error && (
