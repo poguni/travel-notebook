@@ -3,6 +3,7 @@ import type { Trip } from '../trips/tripRules'
 import {
   averageDays,
   budgetUsage,
+  dayMoney,
   defaultDate,
   emptyExpense,
   expenseProblem,
@@ -231,5 +232,52 @@ describe('percent / budgetUsage', () => {
     expect(budgetUsage(512000, 500000)).toEqual({ percent: 102, left: -12000, over: true })
     expect(budgetUsage(0, 0)).toEqual({ percent: 0, left: 0, over: false })
     expect(budgetUsage(100, 0)).toEqual({ percent: 100, left: -100, over: true })
+  })
+})
+
+describe('dayMoney', () => {
+  const food = expense({ id: 'a', category: 'food', amount: 1200, rate_to_krw: 9.2 })
+  const sight = expense({ id: 'b', category: 'sight', amount: 8020, rate_to_krw: 9.2 })
+
+  it('모두 현지 통화면 현지 통화 합계를 크게, 분류별도 현지 통화로', () => {
+    const m = dayMoney([food, sight], 'JPY')
+    expect(m.main).toEqual({ amount: 9220, currency: 'JPY' })
+    expect(m.krw).toBe(84824)
+    expect(m.rate).toBe(9.2)
+    expect(m.paidKrw).toBe(0)
+    expect(m.partsCurrency).toBe('JPY')
+    expect(m.parts.filter((p) => p.value > 0)).toEqual([
+      { code: 'food', name: '식비', value: 1200 },
+      { code: 'sight', name: '관광·입장료', value: 8020 },
+    ])
+  })
+
+  it('원화로 낸 돈이 섞이면 분류별은 원화 환산으로, 환율이 섞이면 환율을 보이지 않습니다', () => {
+    const won = expense({
+      id: 'c',
+      category: 'lodging',
+      amount: 85000,
+      currency_code: 'KRW',
+      rate_to_krw: 1,
+    })
+    const later = expense({ id: 'd', category: 'food', amount: 100, rate_to_krw: 10 })
+    const m = dayMoney([food, won, later], 'JPY')
+    expect(m.main).toEqual({ amount: 1300, currency: 'JPY' })
+    expect(m.krw).toBe(11040 + 85000 + 1000)
+    expect(m.paidKrw).toBe(85000)
+    expect(m.rate).toBeNull()
+    expect(m.partsCurrency).toBe('KRW')
+    expect(m.parts.find((p) => p.code === 'food')?.value).toBe(12040)
+  })
+
+  it('원화로만 냈으면 원화 합계를 크게', () => {
+    const won = expense({ category: 'food', amount: 9000, currency_code: 'KRW', rate_to_krw: 1 })
+    expect(dayMoney([won], 'JPY').main).toEqual({ amount: 9000, currency: 'KRW' })
+    expect(dayMoney([won], 'KRW')).toMatchObject({
+      main: { amount: 9000, currency: 'KRW' },
+      paidKrw: 0,
+      rate: null,
+      partsCurrency: 'KRW',
+    })
   })
 })

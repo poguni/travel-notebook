@@ -143,6 +143,22 @@
   box-shadow: 0 8px 0 var(--ink);
 }
 
+/* 동선·경비 2열 (시안 .duo). 장소·지출 양식을 펴면 좁지 않게 한 줄씩 씁니다. */
+.duo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+.duo:has(form) {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 639px) {
+  .duo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .dayHead {
   display: flex;
   justify-content: space-between;

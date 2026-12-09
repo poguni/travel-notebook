@@ -1,0 +1,60 @@
+/* 날짜별 쪽 "오늘 쓴 돈". 값은 design/theme-*.html의 .col, .sec, .money, .money-sub와 같습니다. */
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.sec {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 17px;
+  font-weight: 700;
+}
+:global([data-theme='voyage']) .sec {
+  font-family: var(--font-code);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--ink-2);
+}
+:global([data-theme='mallang']) .sec {
+  font-size: 22px;
+}
+.empty {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.total {
+  margin: 0;
+}
+.money {
+  display: block;
+  font-family: var(--font-head);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+:global([data-theme='voyage']) .money {
+  font-family: var(--font-code);
+}
+:global([data-theme='mallang']) .money {
+  font-size: 38px;
+}
+.sub {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.more {
+  color: var(--accent-2);
+  font-size: 14px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}

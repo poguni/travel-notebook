@@ -262,3 +262,47 @@ export function budgetUsage(spent: number, budget: number): BudgetUsage {
     over: spent > budget,
   }
 }
+
+export interface DayMoney {
+  /** 크게 보여 줄 금액과 통화: 현지 통화로 낸 돈이 있으면 현지 통화 합계, 없으면 원화 합계 */
+  main: { amount: number; currency: string }
+  /** 원화 환산 합계 */
+  krw: number
+  /** 원화로 낸 금액 (현지 통화 여행에서 따로 알려 줍니다) */
+  paidKrw: number
+  /** 그날 현지 통화 지출의 환율이 모두 같으면 그 환율, 섞였거나 없으면 null */
+  rate: number | null
+  count: number
+  /** 분류별 금액: 그날 모두 현지 통화로 냈으면 현지 통화로, 아니면 원화 환산으로 */
+  parts: { code: Category; name: string; value: number }[]
+  partsCurrency: string
+}
+
+/** 날짜별 쪽 "오늘 쓴 돈" (DESIGN.md 4.9): ¥9,220 · 약 84,824원 · 1엔 = 9.2원 */
+export function dayMoney(list: Expense[], localCurrency: string): DayMoney {
+  const s = summarize(list, localCurrency, [], '')
+  const localRows = list.filter((e) => e.currency_code === localCurrency && localCurrency !== 'KRW')
+  const rates = new Set(localRows.map((e) => e.rate_to_krw))
+  const allLocal = localRows.length > 0 && localRows.length === list.length
+  const parts = allLocal
+    ? CATEGORIES.map(([code, name]) => ({
+        code,
+        name,
+        value: round2(
+          localRows.filter((e) => e.category === code).reduce((n, e) => n + e.amount, 0),
+        ),
+      }))
+    : s.byCategory.map((c) => ({ code: c.code, name: c.name, value: c.krw }))
+  return {
+    main:
+      s.local > 0
+        ? { amount: s.local, currency: localCurrency }
+        : { amount: s.krw, currency: 'KRW' },
+    krw: s.krw,
+    paidKrw: localCurrency === 'KRW' ? 0 : s.paidKrw,
+    rate: rates.size === 1 ? [...rates][0] : null,
+    count: list.length,
+    parts,
+    partsCurrency: allLocal ? localCurrency : 'KRW',
+  }
+}

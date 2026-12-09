@@ -6,6 +6,7 @@ import { LoadError } from '../../components/LoadError'
 import { PageHeader } from '../../components/PageHeader'
 import ui from '../../components/ui.module.css'
 import { dayNumber, shortDate } from '../../lib/dates'
+import { DayExpenses } from '../expenses/DayExpenses'
 import { PlacesSection } from '../places/PlacesSection'
 import { useTrip } from '../trips/api'
 import { useRememberTrip } from '../trips/rememberTrip'
@@ -151,6 +152,7 @@ export function DayPage() {
       <DaySpread
         key={date}
         trip={trip}
+        dates={days.map((d) => d.date)}
         date={date}
         turn={turn.date === date ? turn.dir : null}
         onPrev={prev ? () => go(prev) : null}
@@ -164,6 +166,8 @@ type Turn = 'prev' | 'next'
 
 interface DaySpreadProps {
   trip: Trip
+  /** 여행 날짜 모두 */
+  dates: string[]
   date: string
   /** 쪽 넘김 효과 방향 (DESIGN.md 8장, 0.3초, 움직임 줄이기면 tokens.css가 끔) */
   turn: Turn | null
@@ -171,7 +175,7 @@ interface DaySpreadProps {
   onNext: (() => void) | null
 }
 
-function DaySpread({ trip, date, turn, onPrev, onNext }: DaySpreadProps) {
+function DaySpread({ trip, dates, date, turn, onPrev, onNext }: DaySpreadProps) {
   const day = useDay(trip.id, date)
   const touch = useRef<{ x: number; y: number } | null>(null)
   // 꾸미기: 한 훅으로 저장 순서를 지키고, 자리 옮기기 중인지·고른 요소를 두 쪽이 함께 씁니다
@@ -269,12 +273,16 @@ function DaySpread({ trip, date, turn, onPrev, onNext }: DaySpreadProps) {
       <article className={`${styles.page} ${styles.pageR}`} aria-label="기록 쪽">
         <LinesEditor day={row} limit={trip.line_limit} />
         <TicketSection day={row} serial={n} />
-        <PlacesSection
-          tripId={trip.id}
-          dayId={row.id}
-          title="오늘의 동선"
-          mapHref={`/trips/${trip.id}/map?day=${date}`}
-        />
+        {/* 동선·경비 2열 (스마트폰은 세로, DESIGN.md 3.3) */}
+        <div className={styles.duo}>
+          <PlacesSection
+            tripId={trip.id}
+            dayId={row.id}
+            title="오늘의 동선"
+            mapHref={`/trips/${trip.id}/map?day=${date}`}
+          />
+          <DayExpenses trip={trip} dates={dates} date={date} />
+        </div>
         <DecorSection
           day={row}
           decorations={decorations}

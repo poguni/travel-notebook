@@ -342,3 +342,109 @@ for (const theme of ['voyage', 'mallang'])
       fullPage: true,
     })
   })
+
+for (const theme of ['paper', 'voyage', 'mallang'])
+  test(`${theme} 테마: 날짜별 쪽 "오늘 쓴 돈"에 그날 합계와 분류별 비율을 보여 준다`, async ({
+    page,
+  }, info) => {
+    await page.addInitScript((t) => localStorage.setItem('tn-theme', t), theme)
+    const { db } = await loginAsFakeUser(page)
+    const trip = seed(db)
+    for (const [category, title, amount] of [
+      ['food', '타코야키', 1200],
+      ['transport', '지하철', 1000],
+      ['sight', '오사카성', 7020],
+    ] as const)
+      seedExpense(db, trip.id, {
+        date: DATES[1],
+        category,
+        title,
+        amount,
+        currency_code: 'JPY',
+        rate_to_krw: 9.2,
+      })
+    // 다른 날 지출은 더하지 않는다
+    seedExpense(db, trip.id, {
+      date: DATES[0],
+      category: 'food',
+      amount: 5000,
+      currency_code: 'JPY',
+      rate_to_krw: 9.2,
+    })
+    await page.goto(`/trips/${trip.id}/days/${DATES[1]}`)
+
+    const money = page.getByRole('region', { name: '오늘 쓴 돈' })
+    await expect(money).toContainText('¥9,220')
+    await expect(money).toContainText('약 84,824원 · 1엔 = 9.2원')
+    await expect(
+      money.getByRole('list', { name: '오늘 분류별 금액' }).getByRole('listitem'),
+    ).toHaveText([/식비\s*¥1,200 · 13%/, /교통\s*¥1,000 · 11%/, /관광·입장료\s*¥7,020 · 76%/])
+    await expect(money.locator('.num').first()).toHaveCSS('font-variant-numeric', 'tabular-nums')
+
+    // 동선과 경비는 스마트폰에서 세로, 그보다 넓으면 나란히
+    const places = page.getByRole('region', { name: '오늘의 동선' })
+    const a = (await places.boundingBox())!
+    const b = (await money.boundingBox())!
+    if (info.project.name === 'mobile') expect(b.y).toBeGreaterThan(a.y + a.height - 1)
+    else expect(b.x).toBeGreaterThan(a.x + a.width - 1)
+
+    await money.scrollIntoViewIfNeeded()
+    await money.screenshot({
+      path: `test-results/shots/m4-${info.project.name}-${theme}-day-money.png`,
+    })
+    await page.screenshot({
+      path: `test-results/shots/m4-${info.project.name}-${theme}-day-page.png`,
+    })
+
+    await money.getByRole('link', { name: '경비 화면에서 보기' }).click()
+    await expect(page).toHaveURL(new RegExp(`/trips/${trip.id}/expenses$`))
+  })
+
+test('날짜별 쪽에서 그날 날짜로 지출을 더하면 "오늘 쓴 돈"이 바로 바뀐다', async ({ page }) => {
+  const { db } = await loginAsFakeUser(page)
+  const trip = seed(db)
+  await page.goto(`/trips/${trip.id}/days/${DATES[2]}`)
+  const money = page.getByRole('region', { name: '오늘 쓴 돈' })
+  await expect(money.getByText('아직 적은 지출이 없어요.')).toBeVisible()
+  await expect(money.getByRole('link', { name: '경비 화면에서 보기' })).toHaveCount(0)
+
+  await money.getByRole('button', { name: '+ 지출 더하기' }).click()
+  await expect(money.getByLabel('금액', { exact: true })).toBeFocused()
+  // 날짜는 이 쪽의 날짜
+  await expect(money.getByLabel('날짜', { exact: true })).toHaveValue(DATES[2])
+  // 양식을 펴면 동선 칸과 나란히 두지 않고 넓게 쓴다
+  const places = page.getByRole('region', { name: '오늘의 동선' })
+  const a = (await places.boundingBox())!
+  const b = (await money.boundingBox())!
+  expect(b.y).toBeGreaterThan(a.y + a.height - 1)
+
+  await money.getByLabel('금액', { exact: true }).fill('3000')
+  await money.getByText('쇼핑', { exact: true }).click()
+  await money.getByRole('button', { name: '지출 더하기', exact: true }).click()
+  await expect(money.getByRole('button', { name: '+ 지출 더하기' })).toBeFocused()
+  await expect(money).toContainText('¥3,000')
+  await expect(money).toContainText('약 27,600원 · 1엔 = 9.2원')
+  expect(db.tables.tn_expenses[0]).toMatchObject({
+    date: DATES[2],
+    category: 'shopping',
+    amount: 3000,
+    rate_to_krw: 9.2,
+  })
+
+  // 원화로 낸 돈이 섞이면 원화 환산으로 나누고, 원화 금액을 따로 알려 준다
+  await money.getByRole('button', { name: '+ 지출 더하기' }).click()
+  await money.getByLabel('금액', { exact: true }).fill('10000')
+  await money.getByLabel('통화').selectOption('KRW')
+  await money.getByRole('button', { name: '지출 더하기', exact: true }).click()
+  await expect(money).toContainText('¥3,000')
+  await expect(money).toContainText('약 37,600원 (원화 10,000원 포함) · 1엔 = 9.2원')
+  await expect(money.getByRole('listitem')).toHaveText([
+    /식비\s*10,000원 · 27%/,
+    /쇼핑\s*27,600원 · 73%/,
+  ])
+
+  // Esc로 양식을 닫는다
+  await money.getByRole('button', { name: '+ 지출 더하기' }).click()
+  await money.getByLabel('금액', { exact: true }).press('Escape')
+  await expect(money.getByRole('button', { name: '+ 지출 더하기' })).toBeFocused()
+})
