@@ -265,6 +265,16 @@ export function TripForm({ initial, submitLabel, busyLabel, onSubmit }: TripForm
               </div>
             )}
           </div>
+          <div className={styles.row}>
+            <TextField
+              label="예산 (원)"
+              hint="적으면 경비 화면에서 얼마나 썼는지 보여 줘요"
+              placeholder="예: 500000"
+              inputMode="numeric"
+              value={v.budget}
+              onChange={(e) => set('budget', e.target.value)}
+            />
+          </div>
         </fieldset>
 
         {error && (

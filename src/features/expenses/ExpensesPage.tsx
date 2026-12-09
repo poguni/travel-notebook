@@ -12,6 +12,7 @@ import { TripNotFound } from '../trips/TripNotFound'
 import type { Trip } from '../trips/tripRules'
 import { addExpense, deleteExpense, expenseKeys, updateExpense, useExpenses } from './api'
 import { ExpenseEditor, SAVE_ERROR } from './ExpenseEditor'
+import { SummaryCard } from './SummaryCard'
 import {
   categoryName,
   emptyExpense,
@@ -22,6 +23,7 @@ import {
   paymentName,
   rateFor,
   rateLabel,
+  summarize,
   toForm,
   toKrw,
   type Expense,
@@ -112,115 +114,129 @@ function ExpenseBook({ trip, dates }: { trip: Trip; dates: string[] }) {
   })
 
   const groups = groupByDate(list.data ?? [])
+  const summary = summarize(list.data ?? [], trip.currency_code, dates, today())
 
   return (
-    <div className={styles.book}>
-      {trip.currency_code !== 'KRW' && (
-        <p className={`${ui.hint} num`}>
-          지금 환율 {rateLabel(trip.currency_code, trip.exchange_rate)} · 새로 적는 지출에 써요.
-          이미 적은 지출은 그때 환율 그대로예요.{' '}
-          <Link to={`/trips/${trip.id}/settings`}>여행 설정에서 바꾸기</Link>
-        </p>
+    <div className={styles.layout}>
+      <div className={styles.top}>
+        {trip.currency_code !== 'KRW' && (
+          <p className={`${ui.hint} num`}>
+            지금 환율 {rateLabel(trip.currency_code, trip.exchange_rate)} · 새로 적는 지출에 써요.
+            이미 적은 지출은 그때 환율 그대로예요.{' '}
+            <Link to={`/trips/${trip.id}/settings`}>여행 설정에서 바꾸기</Link>
+          </p>
+        )}
+
+        {editing === 'new' ? (
+          <ExpenseEditor
+            {...editorProps()}
+            initial={emptyExpense(trip, dates, today())}
+            submitLabel="지출 더하기"
+            onSave={async (v) => {
+              await addExpense({ trip_id: trip.id, ...formToExpense(v, rateFor(v.currency, trip)) })
+              await refresh()
+              close(addId)
+            }}
+            onCancel={() => close(addId)}
+          />
+        ) : (
+          <button
+            id={addId}
+            type="button"
+            className={`${ui.btnPrimary} ${styles.add}`}
+            disabled={editing !== null || !list.data}
+            onClick={() => setEditing('new')}
+          >
+            + 지출 더하기
+          </button>
+        )}
+
+        {error && (
+          <p className={ui.alert} role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+
+      {summary.count > 0 && (
+        <div className={styles.side}>
+          <SummaryCard trip={trip} dates={dates} summary={summary} />
+        </div>
       )}
 
-      {editing === 'new' ? (
-        <ExpenseEditor
-          {...editorProps()}
-          initial={emptyExpense(trip, dates, today())}
-          submitLabel="지출 더하기"
-          onSave={async (v) => {
-            await addExpense({ trip_id: trip.id, ...formToExpense(v, rateFor(v.currency, trip)) })
-            await refresh()
-            close(addId)
-          }}
-          onCancel={() => close(addId)}
-        />
-      ) : (
-        <button
-          id={addId}
-          type="button"
-          className={`${ui.btnPrimary} ${styles.add}`}
-          disabled={editing !== null || !list.data}
-          onClick={() => setEditing('new')}
+      <div className={styles.book}>
+        {list.isPending ? (
+          <p role="status">지출을 불러오는 중…</p>
+        ) : list.isError ? (
+          <LoadError message="지출을 불러오지 못했어요." onRetry={() => list.refetch()} />
+        ) : groups.length === 0 ? (
+          <p className={styles.empty}>아직 적은 지출이 없어요.</p>
+        ) : (
+          groups.map((g) => {
+            const title = `${dates.includes(g.date) ? `DAY ${dayNumber(trip.start_date, g.date)} · ` : ''}${shortDate(g.date)} (${weekday(g.date)})`
+            return (
+              <section key={g.date} className={styles.day} aria-label={title}>
+                <h2 className={`${styles.dayTitle} num`}>{title}</h2>
+                <ul className={styles.list}>
+                  {g.items.map((e) =>
+                    editing === e.id ? (
+                      <li key={e.id}>
+                        <ExpenseEditor
+                          {...editorProps(e)}
+                          initial={toForm(e)}
+                          submitLabel="고친 지출 저장"
+                          onSave={async (v) => {
+                            await updateExpense(
+                              e.id,
+                              formToExpense(v, rateFor(v.currency, trip, e)),
+                            )
+                            await refresh()
+                            close(editId(e))
+                          }}
+                          onCancel={() => close(editId(e))}
+                        >
+                          <div>
+                            <button
+                              type="button"
+                              className={ui.btnGhost}
+                              disabled={busy}
+                              onClick={() => setAskRemove(e)}
+                            >
+                              지우기
+                            </button>
+                          </div>
+                        </ExpenseEditor>
+                      </li>
+                    ) : (
+                      <ExpenseRow
+                        key={e.id}
+                        expense={e}
+                        buttonId={editId(e)}
+                        disabled={editing !== null}
+                        onEdit={() => setEditing(e.id)}
+                      />
+                    ),
+                  )}
+                </ul>
+              </section>
+            )
+          })
+        )}
+
+        <ConfirmDialog
+          open={askRemove !== null}
+          title="지출을 지울까요?"
+          confirmLabel="지우기"
+          busy={busy}
+          onConfirm={remove}
+          onCancel={() => setAskRemove(null)}
         >
-          + 지출 더하기
-        </button>
-      )}
-
-      {error && (
-        <p className={ui.alert} role="alert">
-          {error}
-        </p>
-      )}
-
-      {list.isPending ? (
-        <p role="status">지출을 불러오는 중…</p>
-      ) : list.isError ? (
-        <LoadError message="지출을 불러오지 못했어요." onRetry={() => list.refetch()} />
-      ) : groups.length === 0 ? (
-        <p className={styles.empty}>아직 적은 지출이 없어요.</p>
-      ) : (
-        groups.map((g) => {
-          const title = `${dates.includes(g.date) ? `DAY ${dayNumber(trip.start_date, g.date)} · ` : ''}${shortDate(g.date)} (${weekday(g.date)})`
-          return (
-            <section key={g.date} className={styles.day} aria-label={title}>
-              <h2 className={`${styles.dayTitle} num`}>{title}</h2>
-              <ul className={styles.list}>
-                {g.items.map((e) =>
-                  editing === e.id ? (
-                    <li key={e.id}>
-                      <ExpenseEditor
-                        {...editorProps(e)}
-                        initial={toForm(e)}
-                        submitLabel="고친 지출 저장"
-                        onSave={async (v) => {
-                          await updateExpense(e.id, formToExpense(v, rateFor(v.currency, trip, e)))
-                          await refresh()
-                          close(editId(e))
-                        }}
-                        onCancel={() => close(editId(e))}
-                      >
-                        <div>
-                          <button
-                            type="button"
-                            className={ui.btnGhost}
-                            disabled={busy}
-                            onClick={() => setAskRemove(e)}
-                          >
-                            지우기
-                          </button>
-                        </div>
-                      </ExpenseEditor>
-                    </li>
-                  ) : (
-                    <ExpenseRow
-                      key={e.id}
-                      expense={e}
-                      buttonId={editId(e)}
-                      disabled={editing !== null}
-                      onEdit={() => setEditing(e.id)}
-                    />
-                  ),
-                )}
-              </ul>
-            </section>
-          )
-        })
-      )}
-
-      <ConfirmDialog
-        open={askRemove !== null}
-        title="지출을 지울까요?"
-        confirmLabel="지우기"
-        busy={busy}
-        onConfirm={remove}
-        onCancel={() => setAskRemove(null)}
-      >
-        <p>
-          {askRemove &&
-            `${askRemove.title ?? categoryName(askRemove.category)} ${formatMoney(askRemove.amount, askRemove.currency_code)} 지출이 지워져요.`}
-        </p>
-      </ConfirmDialog>
+          <p>
+            {askRemove &&
+              `${askRemove.title ?? categoryName(askRemove.category)} ${formatMoney(askRemove.amount, askRemove.currency_code)} 지출이 지워져요.`}
+          </p>
+        </ConfirmDialog>
+      </div>
     </div>
   )
 }

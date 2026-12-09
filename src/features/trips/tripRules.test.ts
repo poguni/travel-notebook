@@ -80,6 +80,14 @@ describe('DB에 넣을 모양', () => {
     })
     expect(formToTrip({ ...ok, currencyCode: 'JPY', exchangeRate: '9.2' }).exchange_rate).toBe(9.2)
   })
+
+  it('예산은 쉼표를 빼고 원 단위 숫자로, 비우면 null', () => {
+    expect(formToTrip({ ...ok, budget: '500,000' }).budget_krw).toBe(500000)
+    expect(formToTrip({ ...ok, budget: ' ' }).budget_krw).toBeNull()
+    expect(tripFormProblem({ ...ok, budget: '50만원' })).toContain('예산')
+    expect(tripFormProblem({ ...ok, budget: '12.5' })).toContain('예산')
+    expect(tripFormProblem({ ...ok, budget: '0' })).toBeNull()
+  })
 })
 
 describe('기간을 바꿀 때 쪽 추가·삭제', () => {

@@ -1,0 +1,133 @@
+/* 경비 합계 카드 */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 22px;
+  background: var(--paper);
+  color: var(--ink);
+  border: var(--border-strong);
+  border-radius: var(--r-page);
+  min-width: 0;
+}
+:global([data-theme='mallang']) .card {
+  border-width: 3px;
+  box-shadow: 0 6px 0 var(--ink);
+}
+.card p {
+  margin: 0;
+}
+.sec {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 17px;
+  font-weight: 700;
+}
+:global([data-theme='voyage']) .sec {
+  font-family: var(--font-code);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--ink-2);
+}
+:global([data-theme='mallang']) .sec {
+  font-size: 22px;
+}
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.label {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+/* 시안의 .money (DESIGN.md 2.3 하루 경비 금액) */
+.money {
+  font-family: var(--font-head);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+:global([data-theme='voyage']) .money {
+  font-family: var(--font-code);
+}
+:global([data-theme='mallang']) .money {
+  font-size: 38px;
+}
+.sub {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.sub strong {
+  color: var(--ink);
+}
+.sub .over {
+  color: var(--accent);
+}
+
+/* 예산 사용률 막대. 넘으면 강조색 + "넘었어요" 글자로도 알립니다 */
+.meter {
+  height: 14px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--line);
+}
+:global([data-theme='paper']) .meter {
+  border-radius: 2px;
+}
+:global([data-theme='mallang']) .meter {
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+}
+.meter span {
+  display: block;
+  height: 100%;
+  background: var(--accent-2);
+  transition: width 0.3s;
+}
+.meter[data-over] span {
+  background: var(--accent);
+}
+
+/* 날짜별 합계: 날짜 · 막대 · 금액 */
+.days {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.days li {
+  display: grid;
+  grid-template-columns: 9.5em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.day {
+  white-space: nowrap;
+}
+.day b {
+  font-weight: 700;
+}
+.dayBar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--paper-alt);
+  overflow: hidden;
+}
+.dayBar span {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+.dayKrw {
+  text-align: right;
+  white-space: nowrap;
+}

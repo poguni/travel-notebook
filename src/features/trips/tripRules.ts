@@ -43,6 +43,8 @@ export interface TripFormValues {
   tags: string
   currencyCode: string
   exchangeRate: string
+  /** 예산(원). 비워 두면 예산 없음 */
+  budget: string
   photoLimit: number
   lineLimit: number
   /** 표지 스탬프 이름표, 없으면 빈 글자 */
@@ -61,6 +63,7 @@ export function emptyTripForm(start: string): TripFormValues {
     tags: '',
     currencyCode: 'KRW',
     exchangeRate: '1',
+    budget: '',
     photoLimit: 3,
     lineLimit: 3,
     coverStamp: '',
@@ -79,6 +82,7 @@ export function tripToForm(trip: Trip): TripFormValues {
     tags: trip.tags.map((t) => `#${t}`).join(' '),
     currencyCode: trip.currency_code,
     exchangeRate: String(trip.exchange_rate),
+    budget: trip.budget_krw === null ? '' : String(trip.budget_krw),
     photoLimit: trip.photo_limit,
     lineLimit: trip.line_limit,
     coverStamp: findStamp(trip.cover_stamp) ? (trip.cover_stamp ?? '') : '',
@@ -92,6 +96,13 @@ export function parseTags(text: string): string[] {
     .map((t) => t.replace(/^#+/, '').trim())
     .filter(Boolean)
   return [...new Set(tags)]
+}
+
+/** "500,000" → 500000. 비었거나 원 단위 숫자가 아니면 null */
+export function parseBudget(text: string): number | null {
+  const clean = text.replace(/[,\s]/g, '')
+  if (!/^\d{1,12}$/.test(clean)) return null
+  return Number(clean)
 }
 
 const inRange = (n: number, max: number) => Number.isInteger(n) && n >= 1 && n <= max
@@ -113,6 +124,8 @@ export function tripFormProblem(v: TripFormValues): string | null {
   if (tags.some((t) => t.length > 20)) return '태그 하나는 20자까지 쓸 수 있어요.'
   const rate = Number(v.exchangeRate)
   if (v.currencyCode !== 'KRW' && !(rate > 0)) return '환율은 0보다 큰 숫자로 적어 주세요.'
+  if (v.budget.trim() && parseBudget(v.budget) === null)
+    return '예산은 원 단위 숫자로 적어 주세요. (예: 500000)'
   if (!inRange(v.photoLimit, PHOTO_LIMIT_MAX))
     return `하루 사진은 1~${PHOTO_LIMIT_MAX}장으로 정해 주세요.`
   if (!inRange(v.lineLimit, LINE_LIMIT_MAX))
@@ -135,6 +148,7 @@ export function formToTrip(v: TripFormValues): TablesInsert<'tn_trips'> {
     tags: parseTags(v.tags),
     currency_code: v.currencyCode,
     exchange_rate: v.currencyCode === 'KRW' ? 1 : Number(v.exchangeRate),
+    budget_krw: parseBudget(v.budget),
     photo_limit: v.photoLimit,
     line_limit: v.lineLimit,
     cover_stamp: v.coverStamp || null,

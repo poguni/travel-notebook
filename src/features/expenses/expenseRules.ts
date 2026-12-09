@@ -172,3 +172,93 @@ export function groupByDate(list: Expense[]): { date: string; items: Expense[] }
   }
   return groups
 }
+
+const round2 = (n: number) => Math.round(n * 100) / 100
+
+export interface CategoryTotal {
+  code: Category
+  name: string
+  krw: number
+}
+
+export interface ExpenseSummary {
+  /** 총 지출 (원화 환산, 지출마다 저장한 환율로) */
+  krw: number
+  /** 현지 통화로 낸 금액 합계 (현지 통화가 원화인 여행은 0) */
+  local: number
+  /** 원화로 낸 금액 합계 */
+  paidKrw: number
+  count: number
+  /** 6개 분류 모두, 정해진 순서대로 (0원 포함) */
+  byCategory: CategoryTotal[]
+  /** 여행 날짜 모두(0원 포함)와 여행 기간 밖에 적힌 날짜, 날짜순 */
+  byDate: { date: string; krw: number }[]
+  /** 하루 평균 (원) */
+  average: number
+  /** 하루 평균을 낸 날 수 */
+  averageDays: number
+}
+
+/**
+ * 하루 평균을 낼 날 수: 여행 중이면 첫날부터 오늘까지, 여행 전·후면 여행 전체 일수.
+ * 여행 중에 아직 오지 않은 날까지 나누면 평균이 실제보다 작아 보이기 때문입니다.
+ */
+export function averageDays(dates: string[], today: string): number {
+  const i = dates.indexOf(today)
+  return Math.max(1, i >= 0 ? i + 1 : dates.length)
+}
+
+export function summarize(
+  list: Expense[],
+  localCurrency: string,
+  dates: string[],
+  today: string,
+): ExpenseSummary {
+  const byCategory: CategoryTotal[] = CATEGORIES.map(([code, name]) => ({ code, name, krw: 0 }))
+  const byDate = new Map(dates.map((d) => [d, 0]))
+  let local = 0
+  let paidKrw = 0
+  for (const e of list) {
+    const krw = toKrw(e)
+    const cat = byCategory.find((c) => c.code === e.category) ?? byCategory[byCategory.length - 1]
+    cat.krw += krw
+    byDate.set(e.date, (byDate.get(e.date) ?? 0) + krw)
+    if (e.currency_code === 'KRW') paidKrw += e.amount
+    else if (e.currency_code === localCurrency) local += e.amount
+  }
+  const krw = byCategory.reduce((n, c) => n + c.krw, 0)
+  const days = averageDays(dates, today)
+  return {
+    krw,
+    local: round2(local),
+    paidKrw: round2(paidKrw),
+    count: list.length,
+    byCategory,
+    byDate: [...byDate]
+      .map(([date, krw]) => ({ date, krw }))
+      .sort((a, b) => a.date.localeCompare(b.date)),
+    average: Math.round(krw / days),
+    averageDays: days,
+  }
+}
+
+/** 전체에서 차지하는 비율 (%, 반올림). 전체가 0이면 0 */
+export function percent(part: number, total: number): number {
+  return total > 0 ? Math.round((part / total) * 100) : 0
+}
+
+export interface BudgetUsage {
+  /** 쓴 비율 (%). 100을 넘을 수 있습니다 */
+  percent: number
+  /** 남은 금액. 넘었으면 음수 */
+  left: number
+  over: boolean
+}
+
+export function budgetUsage(spent: number, budget: number): BudgetUsage {
+  return {
+    percent: budget > 0 ? Math.round((spent / budget) * 100) : spent > 0 ? 100 : 0,
+    left: budget - spent,
+    over: spent > budget,
+  }
+}

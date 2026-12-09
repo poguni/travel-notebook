@@ -48,7 +48,7 @@ test('지출을 적으면 날짜·통화 기본값은 오늘·현지 통화이�
 
   await page.getByRole('button', { name: '+ 지출 더하기' }).click()
   await expect(page.getByLabel('금액')).toBeFocused()
-  await expect(page.getByLabel('날짜')).toHaveValue('2026-10-15')
+  await expect(page.getByLabel('날짜', { exact: true })).toHaveValue('2026-10-15')
   await expect(page.getByLabel('통화')).toHaveValue('JPY')
   await expect(page.getByRole('radio', { name: '식비' })).toBeChecked()
   await expect(page.getByRole('radio', { name: '카드' })).toBeChecked()
@@ -96,7 +96,7 @@ test('지출을 적으면 날짜·통화 기본값은 오늘·현지 통화이�
   await page.getByLabel('금액').fill('15000')
   await page.getByLabel('통화').selectOption('KRW')
   await expect(page.getByText(/1엔 = 9.2원$/)).toHaveCount(0)
-  await page.getByLabel('날짜').selectOption('2026-10-14')
+  await page.getByLabel('날짜', { exact: true }).selectOption('2026-10-14')
   await page.getByRole('button', { name: '지출 더하기', exact: true }).click()
   const first = page.getByRole('region', { name: 'DAY 1 · 10.14 (수)' })
   await expect(first.getByRole('listitem')).toContainText('식비')
@@ -105,7 +105,7 @@ test('지출을 적으면 날짜·통화 기본값은 오늘·현지 통화이�
   await expect(first.getByRole('listitem')).not.toContainText('약')
   expect(db.tables.tn_expenses[1]).toMatchObject({ currency_code: 'KRW', rate_to_krw: 1 })
   // 날짜순으로 보여 준다
-  await expect(page.getByRole('region')).toHaveText([/^DAY 1/, /^DAY 2/])
+  await expect(page.getByRole('region', { name: /^DAY/ })).toHaveText([/^DAY 1/, /^DAY 2/])
 
   await page.screenshot({
     path: `test-results/shots/m4-${info.project.name}-expenses.png`,
@@ -209,8 +209,136 @@ test('원화로 하는 여행은 통화를 고르지 않고 환산 금액도 보
   await expect(page.getByLabel('통화')).toHaveCount(0)
   await page.getByLabel('금액 (원)').fill('32000')
   await page.getByRole('button', { name: '지출 더하기', exact: true }).click()
-  const row = page.getByRole('listitem')
+  const row = page.getByRole('region', { name: /^DAY/ }).getByRole('listitem')
   await expect(row).toContainText('32,000원')
   await expect(row).not.toContainText('약')
   expect(db.tables.tn_expenses[0]).toMatchObject({ currency_code: 'KRW', rate_to_krw: 1 })
+  // 원화 여행의 합계는 원화만
+  const card = page.getByRole('region', { name: '합계' })
+  await expect(card).toContainText('총 지출32,000원지출 1건')
+  await expect(card).not.toContainText('원화 환산')
 })
+
+/** 합계 화면 확인용 지출: 원화 환산 합계 11,040 + 10,000 + 85,000 + 3,680 = 109,720원 */
+function seedSummary(db: FakeDb, tripId: unknown) {
+  const rows: [string, string, string, number, string, number][] = [
+    [DATES[0], 'food', '이치란 라멘', 1200, 'JPY', 9.2],
+    [DATES[1], 'transport', '난카이 특급', 1000, 'JPY', 10],
+    [DATES[1], 'lodging', '난바 숙소', 85000, 'KRW', 1],
+    [DATES[1], 'sight', '오사카성 입장권', 400, 'JPY', 9.2],
+  ]
+  for (const [date, category, title, amount, currency_code, rate_to_krw] of rows)
+    seedExpense(db, tripId, { date, category, title, amount, currency_code, rate_to_krw })
+}
+
+test('합계: 원화 환산 총액, 현지 통화 합계, 분류별 비율, 날짜별 합계와 하루 평균, 예산 사용률', async ({
+  page,
+}, info) => {
+  await page.clock.setFixedTime(new Date('2026-10-15T20:00:00'))
+  const { db } = await loginAsFakeUser(page)
+  const trip = seed(db, { budget_krw: 500000 })
+  seedSummary(db, trip.id)
+  await page.goto(`/trips/${trip.id}/expenses`)
+
+  const card = page.getByRole('region', { name: '합계' })
+  await expect(card).toContainText('총 지출 (원화 환산)')
+  await expect(card).toContainText('109,720원')
+  await expect(card).toContainText('¥2,600 + 원화 85,000원 · 지출 4건')
+  await expect(card).toContainText('500,000원 중 22% 썼어요 · 390,280원 남았어요')
+
+  // 0원인 분류(쇼핑·기타)는 범례에서 뺀다
+  const legend = card.getByRole('list', { name: '분류별 합계' }).getByRole('listitem')
+  await expect(legend).toHaveText([
+    /식비\s*11,040원 · 10%/,
+    /교통\s*10,000원 · 9%/,
+    /숙박\s*85,000원 · 77%/,
+    /관광·입장료\s*3,680원 · 3%/,
+  ])
+
+  // 날짜별 합계는 지출이 없는 날도 0원으로, 하루 평균은 오늘(DAY 2)까지 2일 기준
+  const days = card.getByRole('list', { name: '날짜별 합계' }).getByRole('listitem')
+  await expect(days).toHaveText([
+    /DAY 1 10\.14 \(수\)\s*11,040원/,
+    /DAY 2 10\.15 \(목\)\s*98,680원/,
+    /DAY 3 10\.16 \(금\)\s*0원/,
+  ])
+  await expect(card).toContainText('하루 평균 54,860원 (2일 기준)')
+  await expect(card.locator('.num').first()).toHaveCSS('font-variant-numeric', 'tabular-nums')
+
+  // 지출을 더하면 합계가 바로 바뀐다
+  await page.getByRole('button', { name: '+ 지출 더하기' }).click()
+  await page.getByLabel('금액').fill('500')
+  await page.getByText('쇼핑', { exact: true }).click()
+  await page.getByRole('button', { name: '지출 더하기', exact: true }).click()
+  await expect(card).toContainText('114,320원')
+  await expect(legend.filter({ hasText: '쇼핑' })).toContainText('4,600원')
+
+  if (info.project.name === 'desktop') {
+    // 데스크탑은 합계가 목록 오른쪽에 있다
+    const cardBox = (await card.boundingBox())!
+    const listBox = (await page.getByRole('region', { name: /^DAY 1/ }).boundingBox())!
+    expect(cardBox.x).toBeGreaterThan(listBox.x + listBox.width)
+  }
+  await page.screenshot({
+    path: `test-results/shots/m4-${info.project.name}-summary.png`,
+    fullPage: true,
+  })
+})
+
+test('예산을 넘으면 넘은 금액을 알려 주고, 예산이 없으면 사용률을 보이지 않는다', async ({
+  page,
+}) => {
+  const { db } = await loginAsFakeUser(page)
+  const trip = seed(db, { budget_krw: 100000 })
+  seedSummary(db, trip.id)
+  await page.goto(`/trips/${trip.id}/expenses`)
+  const card = page.getByRole('region', { name: '합계' })
+  await expect(card).toContainText('100,000원 중 110% 썼어요 · 9,720원 넘었어요')
+
+  db.tables.tn_trips[0].budget_krw = null
+  await page.reload()
+  await expect(card).toContainText('109,720원')
+  await expect(card.getByRole('heading', { name: '예산' })).toHaveCount(0)
+})
+
+test('지출이 없으면 합계를 보이지 않는다', async ({ page }) => {
+  const { db } = await loginAsFakeUser(page)
+  const trip = seed(db)
+  await page.goto(`/trips/${trip.id}/expenses`)
+  await expect(page.getByText('아직 적은 지출이 없어요.')).toBeVisible()
+  await expect(page.getByRole('region', { name: '합계' })).toHaveCount(0)
+})
+
+test('여행 설정에서 예산을 적으면 경비 화면에 사용률이 보인다', async ({ page }) => {
+  const { db } = await loginAsFakeUser(page)
+  const trip = seed(db)
+  seedSummary(db, trip.id)
+  await page.goto(`/trips/${trip.id}/settings`)
+  await page.getByLabel('예산 (원)').fill('50만')
+  await page.getByRole('button', { name: '저장하기' }).click()
+  await expect(page.getByRole('alert')).toContainText('예산은 원 단위 숫자로')
+  await page.getByLabel('예산 (원)').fill('500,000')
+  await page.getByRole('button', { name: '저장하기' }).click()
+  await expect(page).toHaveURL(new RegExp(`/trips/${trip.id}$`))
+  expect(db.tables.tn_trips[0].budget_krw).toBe(500000)
+
+  await page.goto(`/trips/${trip.id}/expenses`)
+  await expect(page.getByRole('region', { name: '합계' })).toContainText('500,000원 중 22% 썼어요')
+  await page.goto(`/trips/${trip.id}/settings`)
+  await expect(page.getByLabel('예산 (원)')).toHaveValue('500000')
+})
+
+for (const theme of ['voyage', 'mallang'])
+  test(`${theme} 테마: 경비 합계와 목록`, async ({ page }, info) => {
+    await page.addInitScript((t) => localStorage.setItem('tn-theme', t), theme)
+    await page.clock.setFixedTime(new Date('2026-10-15T20:00:00'))
+    const { db } = await loginAsFakeUser(page)
+    const trip = seed(db, { budget_krw: 500000 })
+    seedSummary(db, trip.id)
+    await page.goto(`/trips/${trip.id}/expenses`)
+    await expect(page.getByRole('region', { name: '합계' })).toContainText('109,720원')
+    await page.screenshot({
+      path: `test-results/shots/m4-${info.project.name}-${theme}-summary.png`,
+      fullPage: true,
+    })
+  })

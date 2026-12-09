@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Trip } from '../trips/tripRules'
 import {
+  averageDays,
+  budgetUsage,
   defaultDate,
   emptyExpense,
   expenseProblem,
@@ -9,9 +11,11 @@ import {
   formatMoney,
   groupByDate,
   parseAmount,
+  percent,
   rateFor,
   rateLabel,
   toForm,
+  summarize,
   toKrw,
   type Expense,
   type ExpenseForm,
@@ -151,5 +155,81 @@ describe('groupByDate', () => {
       ['2026-10-15', ['a', 'c']],
       ['2026-10-16', ['b']],
     ])
+  })
+})
+
+describe('summarize', () => {
+  const list = [
+    expense({ id: 'a', date: '2026-10-14', category: 'food', amount: 1200, rate_to_krw: 9.2 }),
+    // 환율을 바꾼 뒤 적은 지출: 각자 저장한 환율로 더합니다
+    expense({ id: 'b', date: '2026-10-15', category: 'food', amount: 1000, rate_to_krw: 10 }),
+    expense({
+      id: 'c',
+      date: '2026-10-15',
+      category: 'lodging',
+      amount: 85000,
+      currency_code: 'KRW',
+      rate_to_krw: 1,
+    }),
+    expense({ id: 'd', date: '2026-10-20', category: 'shopping', amount: 0.5, rate_to_krw: 9.2 }),
+  ]
+
+  it('원화 환산 합계, 현지 통화 합계, 원화로 낸 금액을 따로 냅니다', () => {
+    const s = summarize(list, 'JPY', DATES, '2026-12-01')
+    expect(s.krw).toBe(11040 + 10000 + 85000 + 5)
+    expect(s.local).toBe(2200.5)
+    expect(s.paidKrw).toBe(85000)
+    expect(s.count).toBe(4)
+  })
+
+  it('분류별 합계는 6개 분류 모두를 정해진 순서로', () => {
+    const s = summarize(list, 'JPY', DATES, '2026-12-01')
+    expect(s.byCategory.map((c) => [c.code, c.krw])).toEqual([
+      ['food', 21040],
+      ['transport', 0],
+      ['lodging', 85000],
+      ['sight', 0],
+      ['shopping', 5],
+      ['etc', 0],
+    ])
+    expect(s.byCategory.reduce((n, c) => n + c.krw, 0)).toBe(s.krw)
+  })
+
+  it('날짜별 합계는 지출이 없는 여행 날짜(0원)와 기간 밖 날짜도 날짜순으로', () => {
+    const s = summarize(list, 'JPY', DATES, '2026-12-01')
+    expect(s.byDate).toEqual([
+      { date: '2026-10-14', krw: 11040 },
+      { date: '2026-10-15', krw: 95000 },
+      { date: '2026-10-16', krw: 0 },
+      { date: '2026-10-20', krw: 5 },
+    ])
+  })
+
+  it('하루 평균: 여행 중이면 오늘까지, 아니면 여행 전체 일수로 나눕니다', () => {
+    expect(averageDays(DATES, '2026-10-15')).toBe(2)
+    expect(averageDays(DATES, '2026-12-01')).toBe(3)
+    expect(averageDays(DATES, '2026-09-01')).toBe(3)
+    expect(averageDays([], '2026-09-01')).toBe(1)
+    const s = summarize(list, 'JPY', DATES, '2026-10-15')
+    expect(s.averageDays).toBe(2)
+    expect(s.average).toBe(Math.round(s.krw / 2))
+  })
+
+  it('지출이 없으면 모두 0', () => {
+    const s = summarize([], 'JPY', DATES, '2026-10-15')
+    expect([s.krw, s.local, s.paidKrw, s.count, s.average]).toEqual([0, 0, 0, 0, 0])
+  })
+})
+
+describe('percent / budgetUsage', () => {
+  it('비율은 반올림, 전체가 0이면 0', () => {
+    expect(percent(1, 3)).toBe(33)
+    expect(percent(5, 0)).toBe(0)
+  })
+  it('예산 사용률과 남은 금액, 넘었는지', () => {
+    expect(budgetUsage(84824, 500000)).toEqual({ percent: 17, left: 415176, over: false })
+    expect(budgetUsage(512000, 500000)).toEqual({ percent: 102, left: -12000, over: true })
+    expect(budgetUsage(0, 0)).toEqual({ percent: 0, left: 0, over: false })
+    expect(budgetUsage(100, 0)).toEqual({ percent: 100, left: -100, over: true })
   })
 })
