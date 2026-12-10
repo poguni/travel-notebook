@@ -87,3 +87,15 @@
     height: 320px;
   }
 }
+
+/* 핀에 연결한 일정 */
+.plans {
+  margin: 2px 0 0;
+  padding: 6px 0 0;
+  list-style: none;
+  border-top: 1px dashed var(--line);
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}

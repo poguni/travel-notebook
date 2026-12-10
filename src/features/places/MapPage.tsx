@@ -7,6 +7,8 @@ import { dayNumber, shortDate, weekday } from '../../lib/dates'
 import { useTrip } from '../trips/api'
 import { useRememberTrip } from '../trips/rememberTrip'
 import { TripNotFound } from '../trips/TripNotFound'
+import { usePlans } from '../plans/api'
+import { plansByPlace } from '../plans/planRules'
 import { usePlaces } from './api'
 import { dayRoutes } from './placeRules'
 import { PlacesSection } from './PlacesSection'
@@ -22,6 +24,7 @@ export function MapPage() {
   const { id = '' } = useParams()
   const detail = useTrip(id)
   const places = usePlaces(id)
+  const plans = usePlans(id)
   const [params, setParams] = useSearchParams()
   useRememberTrip(detail.data?.trip.id)
 
@@ -93,7 +96,12 @@ export function MapPage() {
       ) : (
         <>
           <Suspense fallback={<p role="status">지도를 불러오는 중…</p>}>
-            <TripMap routes={shown} base={base} fitKey={picked ?? 'all'} />
+            <TripMap
+              routes={shown}
+              base={base}
+              fitKey={picked ?? 'all'}
+              plans={plansByPlace(plans.data ?? [])}
+            />
           </Suspense>
           {noPin > 0 && (
             <p className={ui.hint}>위치를 꽂지 않은 장소 {noPin}곳은 지도에 보이지 않아요.</p>

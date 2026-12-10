@@ -15,6 +15,7 @@ import { AppLayout } from './layouts/AppLayout'
 import { MapPage } from '../features/places/MapPage'
 import { ExpensesPage } from '../features/expenses/ExpensesPage'
 import { ChecklistPage } from '../features/checklist/ChecklistPage'
+import { PlansPage } from '../features/plans/PlansPage'
 import { PendingPage } from './PendingPage'
 
 // 화면 주소 (PRD 5.2, 구현 계획 4.3)
@@ -44,7 +45,7 @@ export const routes = [
           { path: '/trips/:id/map', element: <MapPage /> },
           { path: '/trips/:id/expenses', element: <ExpensesPage /> },
           { path: '/trips/:id/checklist', element: <ChecklistPage /> },
-          { path: '/trips/:id/plans', element: <PendingPage title="일정" milestone="M5" /> },
+          { path: '/trips/:id/plans', element: <PlansPage /> },
           { path: '/trips/:id/settings', element: <TripSettingsPage /> },
           // 현재 여행 바로 가기: 현재 여행 규칙(lib/currentTrip.ts)으로 해당 화면으로 보냅니다
           { path: '/today', element: <CurrentTripRedirect section="days" /> },

@@ -3,6 +3,7 @@ import 'leaflet/dist/leaflet.css'
 import { useEffect } from 'react'
 import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from 'react-leaflet'
 import { Link } from 'react-router'
+import type { Plan } from '../plans/planRules'
 import { TILE_ATTRIBUTION, TILE_URL } from './osm'
 import { timeLabel, type DayRoute } from './placeRules'
 import styles from './TripMap.module.css'
@@ -13,6 +14,8 @@ interface TripMapProps {
   base: string
   /** 보이는 핀이 바뀌면(날짜 고르기) 다시 맞춥니다 */
   fitKey: string
+  /** 장소마다 연결한 일정 (핀 설명에 함께 보여 줍니다) */
+  plans?: Map<string, Plan[]>
 }
 
 function pinIcon(n: number, color: string) {
@@ -42,7 +45,7 @@ function FitPins({ routes, fitKey }: { routes: DayRoute[]; fitKey: string }) {
  * 여행 지도 (PRD F-09): 모든 핀을 날짜별 색으로 꽂고, 날짜마다 방문 순서대로 점선을 잇습니다.
  * 핀을 누르면(키보드는 Tab·Enter) 장소 정보와 그날 쪽으로 가는 링크를 보여 줍니다.
  */
-export default function TripMap({ routes, base, fitKey }: TripMapProps) {
+export default function TripMap({ routes, base, fitKey, plans }: TripMapProps) {
   return (
     <div className={styles.box}>
       <MapContainer
@@ -69,7 +72,10 @@ export default function TripMap({ routes, base, fitKey }: TripMapProps) {
         )}
         {routes.flatMap((r) =>
           r.pins.map((p) => {
-            const label = `DAY ${r.index + 1} · ${p.n}번째 ${p.place.name}`
+            const linked = plans?.get(p.place.id) ?? []
+            const label = `DAY ${r.index + 1} · ${p.n}번째 ${p.place.name}${
+              linked.length > 0 ? ` · 일정 ${linked.length}개` : ''
+            }`
             return (
               <Marker
                 key={p.place.id}
@@ -90,6 +96,17 @@ export default function TripMap({ routes, base, fitKey }: TripMapProps) {
                       {p.place.visit_time ? ` · ${timeLabel(p.place.visit_time)}` : ''}
                     </span>
                     {p.place.memo && <span className={styles.memo}>{p.place.memo}</span>}
+                    {linked.length > 0 && (
+                      <ul className={styles.plans} aria-label="연결한 일정">
+                        {linked.map((plan) => (
+                          <li key={plan.id} className="num">
+                            {plan.done ? '✓ ' : ''}
+                            {plan.time ? `${timeLabel(plan.time)} ` : ''}
+                            {plan.title}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     <Link to={`${base}/days/${r.date}`}>DAY {r.index + 1} 쪽 펼치기</Link>
                   </div>
                 </Popup>

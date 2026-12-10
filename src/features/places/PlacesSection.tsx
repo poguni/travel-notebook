@@ -6,6 +6,7 @@ import ui from '../../components/ui.module.css'
 import { LocationField } from './LocationField'
 import { MiniRoute } from './MiniRoute'
 import type { LatLng } from './LocationMap'
+import { planKeys } from '../plans/api'
 import { addPlace, deletePlace, placeKeys, reorderPlaces, updatePlace, usePlaces } from './api'
 import {
   MEMO_MAX,
@@ -98,6 +99,8 @@ export function PlacesSection({
     const target = askRemove
     if (!target) return
     await run(() => deletePlace(target.id))
+    // 이 장소에 연결한 일정은 남고 연결만 풀립니다 (DB on delete set null)
+    await queryClient.invalidateQueries({ queryKey: planKeys.trip(tripId) })
     setAskRemove(null)
     close(addId)
   }
