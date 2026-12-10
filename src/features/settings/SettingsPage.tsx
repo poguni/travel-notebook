@@ -5,9 +5,10 @@ import ui from '../../components/ui.module.css'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import { authErrorMessage } from '../auth/authErrors'
+import { collectExport, downloadJson, exportFileName, exportSummary } from './exportData'
 import styles from './SettingsPage.module.css'
 
-/** 설정 (/settings). 표시 이름·내보내기·데이터 삭제는 M6에서 더합니다. */
+/** 설정 (/settings). 표시 이름·데이터 삭제는 6-4에서 더합니다. */
 export function SettingsPage() {
   const { user } = useAuth()
   const [error, setError] = useState<string | null>(null)
@@ -37,6 +38,7 @@ export function SettingsPage() {
         </p>
         <ThemePicker variant="inline" />
       </section>
+      <ExportSection userId={user?.id} />
       <section className={styles.card} aria-labelledby="account-heading">
         <h2 id="account-heading" className={styles.sec}>
           계정
@@ -56,5 +58,53 @@ export function SettingsPage() {
         </div>
       </section>
     </>
+  )
+}
+
+/** 데이터 내보내기 (PRD F-14): 이 계정의 여행 수첩 데이터를 JSON 파일 하나로 */
+function ExportSection({ userId }: { userId: string | undefined }) {
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState('')
+  const [error, setError] = useState<string | null>(null)
+
+  async function run() {
+    if (!userId) return
+    setBusy(true)
+    setError(null)
+    setDone('')
+    try {
+      const file = await collectExport(userId)
+      downloadJson(file, exportFileName())
+      setDone(`내려받았어요: ${exportSummary(file)}`)
+    } catch {
+      setError('데이터를 모으지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className={styles.card} aria-labelledby="export-heading">
+      <h2 id="export-heading" className={styles.sec}>
+        데이터 내보내기
+      </h2>
+      <p className={styles.help}>
+        모든 여행의 기록·장소·경비·준비물·일정을 JSON 파일 하나로 내려받아요. 사진 파일은 들어가지
+        않고 저장 위치(경로)만 들어가요.
+      </p>
+      {error && (
+        <p className={ui.alert} role="alert">
+          {error}
+        </p>
+      )}
+      <div>
+        <button className={ui.btnGhost} type="button" onClick={run} disabled={busy || !userId}>
+          {busy ? '모으는 중…' : 'JSON 파일로 내려받기'}
+        </button>
+      </div>
+      <p className={`${styles.help} num`} role="status">
+        {done}
+      </p>
+    </section>
   )
 }
