@@ -439,7 +439,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      tn_search: {
+        Args: { q: string }
+        Returns: {
+          date: string
+          kind: string
+          snippet: string
+          trip_id: string
+          trip_title: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

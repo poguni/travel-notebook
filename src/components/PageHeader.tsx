@@ -16,7 +16,7 @@ interface PageHeaderProps {
 
 /**
  * 화면 상단: 경로, 제목, 오른쪽 동작.
- * 스마트폰·태블릿에서는 제목 아래에 테마 버튼, 오른쪽 위에 설정 버튼을 둡니다 (DESIGN.md 3.2).
+ * 스마트폰·태블릿에서는 제목 아래에 테마 버튼, 오른쪽 위에 검색·설정 버튼을 둡니다 (DESIGN.md 3.2).
  */
 export function PageHeader({ crumb, title, actions, themePicker = true }: PageHeaderProps) {
   return (
@@ -26,9 +26,14 @@ export function PageHeader({ crumb, title, actions, themePicker = true }: PageHe
           <p className={styles.crumb}>{crumb}</p>
           <h1 className={styles.title}>{title}</h1>
         </div>
-        <Link to="/settings" className={styles.settings} aria-label="설정">
-          <Icon name="settings" size={22} />
-        </Link>
+        <div className={styles.tools}>
+          <Link to="/search" className={styles.settings} aria-label="검색">
+            <Icon name="search" size={22} />
+          </Link>
+          <Link to="/settings" className={styles.settings} aria-label="설정">
+            <Icon name="settings" size={22} />
+          </Link>
+        </div>
       </div>
       {themePicker && <ThemePicker variant="inline" className={styles.mobileTheme} />}
       {actions && <div className={styles.actions}>{actions}</div>}

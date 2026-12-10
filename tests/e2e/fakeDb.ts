@@ -249,5 +249,42 @@ export async function installFakeDb(page: Page, userId: string): Promise<FakeDb>
     if (!file) return route.fulfill({ status: 404, body: '' })
     return route.fulfill({ status: 200, contentType: file.contentType, body: file.body })
   })
+  // 검색 함수 tn_search 흉내 (실제 SQL은 마이그레이션 20261210120000_tn_search, 6-1에서 서버로 확인)
+  await page.route('**/rest/v1/rpc/tn_search', async (route, req) => {
+    const q = String((req.postDataJSON() as { q: string }).q)
+      .trim()
+      .toLowerCase()
+    const has = (s: unknown) => q !== '' && typeof s === 'string' && s.toLowerCase().includes(q)
+    const t = db.tables
+    const trips = [...t.tn_trips].sort((a, b) =>
+      String(b.start_date).localeCompare(String(a.start_date)),
+    )
+    const hits: Row[] = []
+    const add = (kind: string, trip: Row, date: unknown, snippet: unknown) =>
+      hits.push({ kind, trip_id: trip.id, trip_title: trip.title, date, snippet })
+    for (const trip of trips)
+      if (has(trip.title) || has(trip.destination))
+        add('trip', trip, null, [trip.title, trip.destination].filter(Boolean).join(' · '))
+    for (const trip of trips)
+      for (const day of sortRows(
+        t.tn_days.filter((d) => d.trip_id === trip.id),
+        'date',
+      ))
+        for (const line of day.lines as string[]) if (has(line)) add('line', trip, day.date, line)
+    for (const trip of trips)
+      for (const day of sortRows(
+        t.tn_days.filter((d) => d.trip_id === trip.id),
+        'date',
+      ))
+        for (const p of t.tn_places.filter((p) => p.day_id === day.id))
+          if (has(p.name)) add('place', trip, day.date, p.name)
+    for (const trip of trips)
+      for (const p of sortRows(
+        t.tn_plans.filter((p) => p.trip_id === trip.id),
+        'date',
+      ))
+        if (has(p.title)) add('plan', trip, p.date, p.title)
+    return json(route, 200, hits)
+  })
   return db
 }

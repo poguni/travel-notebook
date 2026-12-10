@@ -26,13 +26,18 @@
   line-height: 1.1;
   font-weight: 700;
 }
+.tools {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
 .actions {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-/* 데스크탑에서는 설정·테마가 사이드바에 있으므로 숨깁니다 */
+/* 데스크탑에서는 검색·설정·테마가 사이드바에 있으므로 숨깁니다 (.settings는 검색 버튼에도 씁니다) */
 .settings,
 .mobileTheme {
   display: none !important;

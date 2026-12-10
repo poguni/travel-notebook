@@ -16,6 +16,7 @@ import { MapPage } from '../features/places/MapPage'
 import { ExpensesPage } from '../features/expenses/ExpensesPage'
 import { ChecklistPage } from '../features/checklist/ChecklistPage'
 import { PlansPage } from '../features/plans/PlansPage'
+import { SearchPage } from '../features/search/SearchPage'
 import { PendingPage } from './PendingPage'
 
 // 화면 주소 (PRD 5.2, 구현 계획 4.3)
@@ -50,7 +51,7 @@ export const routes = [
           // 현재 여행 바로 가기: 현재 여행 규칙(lib/currentTrip.ts)으로 해당 화면으로 보냅니다
           { path: '/today', element: <CurrentTripRedirect section="days" /> },
           { path: '/current/:section', element: <CurrentTripRedirect /> },
-          { path: '/search', element: <PendingPage title="검색" milestone="M6" /> },
+          { path: '/search', element: <SearchPage /> },
           { path: '/stats', element: <PendingPage title="통계" milestone="M6" /> },
           { path: '/settings', element: <SettingsPage /> },
           { path: '*', element: <PendingPage title="찾을 수 없는 쪽" milestone="M7" /> },
