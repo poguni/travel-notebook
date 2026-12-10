@@ -25,6 +25,7 @@ const DEFAULTS: Record<string, Row> = {
   tn_photos: { position: 0, caption: null, width: null, height: null, taken_at: null },
   tn_places: { lat: null, lng: null, visit_order: 0, visit_time: null, memo: null },
   tn_expenses: { title: null, payment: 'card' },
+  tn_checklist_items: { category: 'etc', checked: false, position: 0 },
 }
 
 export interface FakeDb {
@@ -101,7 +102,14 @@ export function seedTrip(db: FakeDb, userId: string, trip: Row, dates: string[])
 
 export async function installFakeDb(page: Page, userId: string): Promise<FakeDb> {
   const db: FakeDb = {
-    tables: { tn_trips: [], tn_days: [], tn_photos: [], tn_places: [], tn_expenses: [] },
+    tables: {
+      tn_trips: [],
+      tn_days: [],
+      tn_photos: [],
+      tn_places: [],
+      tn_expenses: [],
+      tn_checklist_items: [],
+    },
     removedFiles: [],
     files: new Map(),
     failWrites: false,
@@ -170,7 +178,13 @@ export async function installFakeDb(page: Page, userId: string): Promise<FakeDb>
         // 여행을 지우면 연결된 행도 지워집니다 (DB의 on delete cascade)
         if (table === 'tn_trips') {
           const ids = hit.map((r) => r.id)
-          for (const t of ['tn_days', 'tn_photos', 'tn_places', 'tn_expenses'])
+          for (const t of [
+            'tn_days',
+            'tn_photos',
+            'tn_places',
+            'tn_expenses',
+            'tn_checklist_items',
+          ])
             db.tables[t] = db.tables[t].filter((r) => !ids.includes(r.trip_id))
         }
         if (table === 'tn_days') {
