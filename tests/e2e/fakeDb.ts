@@ -286,5 +286,71 @@ export async function installFakeDb(page: Page, userId: string): Promise<FakeDb>
         if (has(p.title)) add('plan', trip, p.date, p.title)
     return json(route, 200, hits)
   })
+  // 통계 함수 tn_stats 흉내 (실제 SQL은 마이그레이션 20261210130000_tn_stats, 6-2에서 서버로 확인)
+  await page.route('**/rest/v1/rpc/tn_stats', async (route) => {
+    const t = db.tables
+    const len = (r: Row) =>
+      (Date.parse(String(r.end_date)) - Date.parse(String(r.start_date))) / 86_400_000 + 1
+    const trips = [...t.tn_trips].sort((a, b) =>
+      String(b.start_date).localeCompare(String(a.start_date)),
+    )
+    const count = <K extends string | number>(keys: K[]) => {
+      const m = new Map<K, number>()
+      for (const k of keys) m.set(k, (m.get(k) ?? 0) + 1)
+      return m
+    }
+    const sum = (keys: [string, number][]) => {
+      const m = new Map<string, number>()
+      for (const [k, v] of keys) m.set(k, (m.get(k) ?? 0) + v)
+      return m
+    }
+    const krw = (e: Row) => Math.round(Number(e.amount) * Number(e.rate_to_krw))
+    const longest = [...trips].sort((a, b) => len(b) - len(a))[0]
+    const years = [...count(trips.map((r) => String(r.start_date).slice(0, 4)))].map(
+      ([year, n]) => ({
+        year: Number(year),
+        trips: n,
+        days: trips
+          .filter((r) => String(r.start_date).startsWith(year))
+          .reduce((s, r) => s + len(r), 0),
+      }),
+    )
+    const byTrip = sum(t.tn_expenses.map((e) => [String(e.trip_id), krw(e)]))
+    const byCat = sum(t.tn_expenses.map((e) => [String(e.category), krw(e)]))
+    const weather = count(t.tn_days.flatMap((d) => (d.weather ? [String(d.weather)] : [])))
+    const mood = count(t.tn_days.flatMap((d) => (d.mood ? [Number(d.mood)] : [])))
+    const dests = trips.flatMap((r) => {
+      const d = String(r.destination ?? '')
+        .trim()
+        .toLowerCase()
+      return d ? [d] : []
+    })
+    return json(route, 200, {
+      trips: trips.length,
+      days: trips.reduce((s, r) => s + len(r), 0),
+      longest: longest ? { id: longest.id, title: longest.title, days: len(longest) } : null,
+      by_year: years.sort((a, b) => b.year - a.year),
+      destinations: new Set(dests).size,
+      places: t.tn_places.length,
+      spent_krw: t.tn_expenses.reduce((s, e) => s + krw(e), 0),
+      by_trip: trips
+        .filter((r) => (byTrip.get(String(r.id)) ?? 0) > 0)
+        .map((r) => ({ id: r.id, title: r.title, krw: byTrip.get(String(r.id)) }))
+        .sort((a, b) => Number(b.krw) - Number(a.krw)),
+      by_category: [...byCat]
+        .map(([category, v]) => ({ category, krw: v }))
+        .sort((a, b) => b.krw - a.krw),
+      pages: t.tn_days.filter(
+        (d) =>
+          (d.lines as string[]).some((l) => l.trim() !== '') ||
+          t.tn_photos.some((p) => p.day_id === d.id),
+      ).length,
+      photos: t.tn_photos.length,
+      weather: [...weather]
+        .map(([w, n]) => ({ weather: w, days: n }))
+        .sort((a, b) => b.days - a.days || a.weather.localeCompare(b.weather)),
+      mood: [...mood].map(([m, n]) => ({ mood: m, days: n })).sort((a, b) => a.mood - b.mood),
+    })
+  })
   return db
 }

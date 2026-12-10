@@ -17,6 +17,7 @@ import { ExpensesPage } from '../features/expenses/ExpensesPage'
 import { ChecklistPage } from '../features/checklist/ChecklistPage'
 import { PlansPage } from '../features/plans/PlansPage'
 import { SearchPage } from '../features/search/SearchPage'
+import { StatsPage } from '../features/stats/StatsPage'
 import { PendingPage } from './PendingPage'
 
 // 화면 주소 (PRD 5.2, 구현 계획 4.3)
@@ -52,7 +53,7 @@ export const routes = [
           { path: '/today', element: <CurrentTripRedirect section="days" /> },
           { path: '/current/:section', element: <CurrentTripRedirect /> },
           { path: '/search', element: <SearchPage /> },
-          { path: '/stats', element: <PendingPage title="통계" milestone="M6" /> },
+          { path: '/stats', element: <StatsPage /> },
           { path: '/settings', element: <SettingsPage /> },
           { path: '*', element: <PendingPage title="찾을 수 없는 쪽" milestone="M7" /> },
         ],

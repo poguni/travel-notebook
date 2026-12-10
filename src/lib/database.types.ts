@@ -449,6 +449,7 @@ export type Database = {
           trip_title: string
         }[]
       }
+      tn_stats: { Args: never; Returns: Json }
     }
     Enums: {
       [_ in never]: never

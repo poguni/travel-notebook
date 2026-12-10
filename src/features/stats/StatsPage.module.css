@@ -1,0 +1,178 @@
+/* 통계 화면: 요약 수치 타일, 연도별·경비·날씨와 기분 카드 */
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* 책장의 요약 수치와 같은 모양. 6개가 고르게 놓이도록 6열 → 3열(태블릿) → 2열(스마트폰) */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+}
+@media (max-width: 1023px) {
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 639px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.tile {
+  background: var(--paper);
+  border: var(--border-strong);
+  border-radius: var(--r);
+  padding: 14px 16px;
+}
+:global([data-theme='mallang']) .tile {
+  box-shadow: 0 4px 0 var(--ink);
+}
+:global([data-theme='voyage']) .tile {
+  background: var(--side);
+  color: var(--side-ink);
+  border: 0;
+}
+.tile dt {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+:global([data-theme='voyage']) .tile dt {
+  color: var(--side-ink-2);
+}
+.tile dd {
+  margin: 2px 0 0;
+  font-family: var(--font-head);
+  font-size: 28px;
+  font-weight: 700;
+}
+:global([data-theme='voyage']) .tile dd {
+  font-family: var(--font-code);
+}
+
+.note {
+  margin: 0;
+}
+.inline {
+  color: var(--accent-2);
+  font-weight: 700;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 22px;
+  background: var(--paper);
+  color: var(--ink);
+  border: var(--border-strong);
+  border-radius: var(--r-page);
+  min-width: 0;
+}
+:global([data-theme='mallang']) .card {
+  border-width: 3px;
+  box-shadow: 0 6px 0 var(--ink);
+}
+.card p {
+  margin: 0;
+}
+.sec {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 17px;
+  font-weight: 700;
+}
+:global([data-theme='voyage']) .sec {
+  font-family: var(--font-code);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--ink-2);
+}
+:global([data-theme='mallang']) .sec {
+  font-size: 22px;
+}
+.h3 {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.label {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.money {
+  font-family: var(--font-head);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+:global([data-theme='voyage']) .money {
+  font-family: var(--font-code);
+}
+:global([data-theme='mallang']) .money {
+  font-size: 38px;
+}
+.sub {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.emptyTitle {
+  font-family: var(--font-head);
+  font-size: 20px;
+  font-weight: 700;
+}
+.more {
+  align-self: flex-start;
+  color: var(--accent-2);
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* 이름 · 막대 · 값 (경비 화면의 날짜별 합계와 같은 모양) */
+.bars {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 9em) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.barName {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--paper-alt);
+  overflow: hidden;
+}
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+.barValue {
+  text-align: right;
+  white-space: nowrap;
+}
