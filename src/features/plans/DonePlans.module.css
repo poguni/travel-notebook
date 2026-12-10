@@ -1,0 +1,63 @@
+/* 날짜별 쪽 "끝낸 일정" (참고용, 읽기만) */
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sec {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 17px;
+  font-weight: 700;
+}
+:global([data-theme='voyage']) .sec {
+  font-family: var(--font-code);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--ink-2);
+}
+:global([data-theme='mallang']) .sec {
+  font-size: 22px;
+}
+.more {
+  color: var(--accent-2);
+  font-size: 13px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.list li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.mark {
+  color: var(--accent-2);
+  font-weight: 700;
+}
+.time {
+  font-weight: 700;
+}
+:global([data-theme='voyage']) .time {
+  font-family: var(--font-code);
+}
+.title {
+  overflow-wrap: anywhere;
+}

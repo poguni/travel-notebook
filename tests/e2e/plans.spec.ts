@@ -251,3 +251,52 @@ for (const theme of ['voyage', 'mallang'])
       fullPage: true,
     })
   })
+
+for (const theme of ['paper', 'voyage', 'mallang'])
+  test(`${theme} 테마: 날짜별 쪽에 그날 끝낸 일정만 참고용으로 보여 준다`, async ({
+    page,
+  }, info) => {
+    await page.addInitScript((t) => localStorage.setItem('tn-theme', t), theme)
+    const { db } = await loginAsFakeUser(page)
+    const trip = seed(db)
+    seedPlan(db, trip.id, { date: DATES[1], time: '18:00:00', title: '도톤보리 저녁', done: true })
+    seedPlan(db, trip.id, { date: DATES[1], title: '기념품 사기', done: true })
+    seedPlan(db, trip.id, { date: DATES[1], time: '10:00:00', title: '천수각', done: true })
+    seedPlan(db, trip.id, { date: DATES[1], time: '13:00:00', title: '아직 안 간 곳' })
+    seedPlan(db, trip.id, { date: DATES[0], time: '15:00:00', title: '체크인', done: true })
+    await page.goto(`/trips/${trip.id}/days/${DATES[1]}`)
+
+    const done = page.getByRole('region', { name: '끝낸 일정' })
+    // 끝낸 것만, 시간순(시간 없는 일정은 맨 뒤). 여기서는 고칠 수 없다
+    await expect(done.getByRole('listitem')).toHaveText([
+      /10:00\s*천수각/,
+      /18:00\s*도톤보리 저녁/,
+      /기념품 사기/,
+    ])
+    await expect(done.getByRole('checkbox')).toHaveCount(0)
+    await expect(done.getByRole('button')).toHaveCount(0)
+    await done.scrollIntoViewIfNeeded()
+    await done.screenshot({
+      path: `test-results/shots/m5-${info.project.name}-${theme}-done-plans.png`,
+    })
+
+    await done.getByRole('link', { name: '일정에서 보기' }).click()
+    await expect(page).toHaveURL(new RegExp(`/trips/${trip.id}/plans$`))
+  })
+
+test('끝낸 일정이 없으면 칸을 두지 않고, 일정 화면에서 체크하면 날짜별 쪽에 나타난다', async ({
+  page,
+}) => {
+  const { db } = await loginAsFakeUser(page)
+  const trip = seed(db)
+  seedPlan(db, trip.id, { date: DATES[2], time: '09:00:00', title: '공항 가는 길' })
+  await page.goto(`/trips/${trip.id}/days/${DATES[2]}`)
+  await expect(page.getByRole('region', { name: '오늘의 동선' })).toBeVisible()
+  await expect(page.getByRole('region', { name: '끝낸 일정' })).toHaveCount(0)
+
+  await page.goto(`/trips/${trip.id}/plans`)
+  await page.getByRole('checkbox', { name: '09:00공항 가는 길' }).check()
+  await expect.poll(() => db.tables.tn_plans[0].done).toBe(true)
+  await page.goto(`/trips/${trip.id}/days/${DATES[2]}`)
+  await expect(page.getByRole('region', { name: '끝낸 일정' })).toContainText('09:00공항 가는 길')
+})

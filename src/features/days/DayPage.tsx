@@ -8,6 +8,7 @@ import ui from '../../components/ui.module.css'
 import { dayNumber, shortDate } from '../../lib/dates'
 import { DayExpenses } from '../expenses/DayExpenses'
 import { PlacesSection } from '../places/PlacesSection'
+import { DonePlans } from '../plans/DonePlans'
 import { useTrip } from '../trips/api'
 import { useRememberTrip } from '../trips/rememberTrip'
 import { TripNotFound } from '../trips/TripNotFound'
@@ -283,6 +284,7 @@ function DaySpread({ trip, dates, date, turn, onPrev, onNext }: DaySpreadProps) 
           />
           <DayExpenses trip={trip} dates={dates} date={date} />
         </div>
+        <DonePlans tripId={trip.id} date={date} />
         <DecorSection
           day={row}
           decorations={decorations}
