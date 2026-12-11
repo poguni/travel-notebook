@@ -5,10 +5,12 @@ import ui from '../../components/ui.module.css'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import { authErrorMessage } from '../auth/authErrors'
+import { DeleteAllSection } from './DeleteAllSection'
+import { DisplayNameSection } from './DisplayNameSection'
 import { collectExport, downloadJson, exportFileName, exportSummary } from './exportData'
 import styles from './SettingsPage.module.css'
 
-/** 설정 (/settings). 표시 이름·데이터 삭제는 6-4에서 더합니다. */
+/** 설정 (/settings): 테마, 표시 이름, 데이터 내보내기, 계정(로그아웃), 데이터 모두 삭제 */
 export function SettingsPage() {
   const { user } = useAuth()
   const [error, setError] = useState<string | null>(null)
@@ -38,6 +40,7 @@ export function SettingsPage() {
         </p>
         <ThemePicker variant="inline" />
       </section>
+      <DisplayNameSection userId={user?.id} />
       <ExportSection userId={user?.id} />
       <section className={styles.card} aria-labelledby="account-heading">
         <h2 id="account-heading" className={styles.sec}>
@@ -57,6 +60,7 @@ export function SettingsPage() {
           </button>
         </div>
       </section>
+      <DeleteAllSection userId={user?.id} />
     </>
   )
 }

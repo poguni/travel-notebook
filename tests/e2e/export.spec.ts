@@ -103,5 +103,7 @@ test('데이터를 모으지 못하면 알리고, 다시 누르면 내려받는�
   const [download] = await Promise.all([page.waitForEvent('download'), button.click()])
   expect(download.suggestedFilename()).toMatch(/\.json$/)
   await expect(page.getByRole('alert')).toHaveCount(0)
-  await expect(page.getByRole('status')).toContainText('여행 1개, 쪽 1개')
+  await expect(
+    page.getByRole('region', { name: '데이터 내보내기' }).getByRole('status'),
+  ).toContainText('여행 1개, 쪽 1개')
 })

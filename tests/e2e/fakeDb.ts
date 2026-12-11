@@ -210,11 +210,21 @@ export async function installFakeDb(page: Page, userId: string): Promise<FakeDb>
 
   // Storage: 폴더 목록, 올리기, 지우기, 임시 주소 받기, 임시 주소로 파일 받기
   await page.route('**/storage/v1/object/list/tn-photos', async (route, req) => {
+    // 실제 Storage처럼 바로 아래 한 단계만: 파일은 id가 있고, 폴더는 id가 null
     const { prefix } = req.postDataJSON() as { prefix: string }
-    const names = [...db.files.keys()]
-      .filter((p) => p.startsWith(`${prefix}/`))
-      .map((p) => ({ name: p.slice(prefix.length + 1) }))
-    return json(route, 200, names)
+    const entries = new Map<string, string | null>()
+    for (const p of db.files.keys()) {
+      if (!p.startsWith(`${prefix}/`)) continue
+      const rest = p.slice(prefix.length + 1)
+      const slash = rest.indexOf('/')
+      if (slash === -1) entries.set(rest, rest)
+      else entries.set(rest.slice(0, slash), null)
+    }
+    return json(
+      route,
+      200,
+      [...entries].map(([name, id]) => ({ name, id })),
+    )
   })
   await page.route('**/storage/v1/object/tn-photos', async (route, req) => {
     if (req.method() !== 'DELETE') return route.fallback()

@@ -32,3 +32,22 @@
   font-size: 14px;
   color: var(--ink-2);
 }
+
+/* 이름 칸, 확인 문구 칸 */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.row {
+  display: flex;
+  gap: 8px;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+/* 되돌릴 수 없는 일을 하는 칸: 강조색 테두리 (색만으로 구분하지 않도록 제목에도 "삭제"를 씀) */
+.dangerCard {
+  border-color: var(--accent);
+}

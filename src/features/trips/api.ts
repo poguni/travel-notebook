@@ -3,7 +3,7 @@ import { datesInRange } from '../../lib/dates'
 import { supabase } from '../../lib/supabase'
 import { dayChanges, formToTrip, type Trip, type TripFormValues } from './tripRules'
 
-const BUCKET = 'tn-photos'
+export const BUCKET = 'tn-photos'
 
 /** 책장에 꽂을 여행 한 권 */
 export interface ShelfTrip extends Trip {
@@ -217,17 +217,26 @@ export async function updateTrip(trip: Trip, values: TripFormValues): Promise<Tr
   return saved
 }
 
-/** 여행을 지웁니다. 사진 파일(tn-photos/{user_id}/{trip_id}/)을 먼저 지우고, 행은 연결된 기록과 함께 지워집니다. */
-export async function deleteTrip(userId: string, tripId: string): Promise<void> {
-  const folder = `${userId}/${tripId}`
-  // 한 번에 1000개씩 지웁니다. 지워지지 않는 파일이 있어도 끝없이 돌지 않도록 횟수를 둡니다.
+/**
+ * Storage 폴더 바로 아래 파일을 모두 지웁니다(하위 폴더는 그대로). 지울 파일이 남아 있는 동안
+ * 1000개씩 지우고, 지워지지 않는 파일이 있어도 끝없이 돌지 않도록 횟수를 둡니다.
+ */
+export async function removeFolderFiles(folder: string): Promise<void> {
   for (let round = 0; ; round++) {
-    const { data: files, error } = await supabase.storage.from(BUCKET).list(folder, { limit: 1000 })
+    const { data: entries, error } = await supabase.storage
+      .from(BUCKET)
+      .list(folder, { limit: 1000 })
     if (error) throw error
-    if (files.length === 0) break
+    const files = entries.filter((f) => f.id !== null)
+    if (files.length === 0) return
     if (round >= 20) throw new Error('사진 파일을 모두 지우지 못했어요.')
     await removeFiles(files.map((f) => `${folder}/${f.name}`))
   }
+}
+
+/** 여행을 지웁니다. 사진 파일(tn-photos/{user_id}/{trip_id}/)을 먼저 지우고, 행은 연결된 기록과 함께 지워집니다. */
+export async function deleteTrip(userId: string, tripId: string): Promise<void> {
+  await removeFolderFiles(`${userId}/${tripId}`)
   const { error } = await supabase.from('tn_trips').delete().eq('id', tripId)
   if (error) throw error
 }

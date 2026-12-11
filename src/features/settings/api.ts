@@ -1,4 +1,6 @@
+import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
+import { BUCKET, removeFolderFiles } from '../trips/api'
 import { isTheme, type Theme } from '../../theme/themes'
 
 /**
@@ -38,4 +40,62 @@ export async function saveLastTripId(userId: string, tripId: string): Promise<vo
     .update({ last_trip_id: tripId })
     .eq('user_id', userId)
   if (error) throw error
+}
+
+export const DISPLAY_NAME_MAX = 40
+
+export const profileKeys = { name: ['settings', 'displayName'] as const }
+
+/** 표시 이름 (설정 행이 아직 없거나 비었으면 null) */
+export function useDisplayName() {
+  return useQuery({
+    queryKey: profileKeys.name,
+    queryFn: async (): Promise<string | null> => {
+      const { data, error } = await supabase
+        .from('tn_settings')
+        .select('display_name')
+        .maybeSingle()
+      if (error) throw error
+      return data?.display_name ?? null
+    },
+  })
+}
+
+/** 앞뒤 공백을 빼고, 비면 null (이름 없이 "내 책장"으로 보임) */
+export function normalizeDisplayName(text: string): string | null {
+  const name = text.trim().slice(0, DISPLAY_NAME_MAX)
+  return name === '' ? null : name
+}
+
+export async function saveDisplayName(userId: string, name: string | null): Promise<void> {
+  const { error } = await supabase
+    .from('tn_settings')
+    .update({ display_name: name })
+    .eq('user_id', userId)
+  if (error) throw error
+}
+
+/**
+ * "여행 수첩 데이터 모두 삭제" (PRD F-01, 구현 계획 결정 2): 로그인 계정과 다른 앱의 데이터는 두고
+ * 이 앱의 사진 파일(tn-photos/{user_id}/)과 tn_ 행만 지웁니다. 파일을 먼저 지우고 행을 지웁니다.
+ * 설정 행은 남기되(테마는 유지) 표시 이름과 마지막 여행을 비웁니다.
+ */
+export async function deleteAllData(userId: string): Promise<void> {
+  const { data: entries, error } = await supabase.storage.from(BUCKET).list(userId, { limit: 1000 })
+  if (error) throw error
+  // 여행마다 폴더가 있고({user_id}/{trip_id}/), 혹시 바로 아래에 놓인 파일도 지웁니다
+  for (const e of entries) if (e.id === null) await removeFolderFiles(`${userId}/${e.name}`)
+  await removeFolderFiles(userId)
+
+  const trips = await supabase.from('tn_trips').delete().eq('user_id', userId)
+  if (trips.error) throw trips.error
+  const settings = await supabase
+    .from('tn_settings')
+    .update({ display_name: null, last_trip_id: null })
+    .eq('user_id', userId)
+  if (settings.error) throw settings.error
+
+  // 이 기기에 남은 임시 기록(지운 쪽의 쓰다 만 글, 마지막으로 본 날)도 지웁니다
+  for (const key of Object.keys(localStorage))
+    if (key.startsWith('tn-draft:') || key.startsWith('tn-last-day:')) localStorage.removeItem(key)
 }

@@ -6,6 +6,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { LoadError } from '../../components/LoadError'
 import { periodLabel, today } from '../../lib/dates'
 import { useSignedUrls } from '../days/api'
+import { useDisplayName } from '../settings/api'
 import { useShelf } from '../trips/api'
 import {
   SORT_LABELS,
@@ -22,6 +23,9 @@ import styles from './BookshelfPage.module.css'
 /** 책장 (/) — 요약 수치, 필터·정렬, 여행 표지 목록 (PRD F-02, DESIGN.md 4.10) */
 export function BookshelfPage() {
   const shelf = useShelf()
+  // 표시 이름이 있으면 "○○의 책장" (설정에서 정함)
+  const name = useDisplayName().data
+  const title = name ? `${name}의 책장` : '내 책장'
   const [filter, setFilter] = useState<ShelfFilter>({ kind: 'all' })
   const [sort, setSort] = useState<ShelfSort>('recent')
   const coverPaths = useMemo(
@@ -33,7 +37,7 @@ export function BookshelfPage() {
   if (shelf.isPending) {
     return (
       <>
-        <PageHeader crumb="여행 수첩" title="내 책장" />
+        <PageHeader crumb="여행 수첩" title={title} />
         <p role="status">책장을 불러오는 중…</p>
       </>
     )
@@ -41,7 +45,7 @@ export function BookshelfPage() {
   if (shelf.isError) {
     return (
       <>
-        <PageHeader crumb="여행 수첩" title="내 책장" />
+        <PageHeader crumb="여행 수첩" title={title} />
         <LoadError message="책장을 불러오지 못했어요." onRetry={() => shelf.refetch()} />
       </>
     )
@@ -51,7 +55,7 @@ export function BookshelfPage() {
   if (trips.length === 0) {
     return (
       <>
-        <PageHeader crumb="여행 수첩" title="내 책장" />
+        <PageHeader crumb="여행 수첩" title={title} />
         <section className={styles.empty}>
           <p className={styles.emptyTitle}>아직 책장이 비어 있어요</p>
           <p>여행 제목과 기간만 정하면 날짜별 쪽이 준비됩니다.</p>
@@ -77,7 +81,7 @@ export function BookshelfPage() {
 
   return (
     <>
-      <PageHeader crumb="여행 수첩" title="내 책장" />
+      <PageHeader crumb="여행 수첩" title={title} />
       <dl className={styles.stats}>
         {stats.map(([label, value, unit]) => (
           <div key={label} className={styles.stat}>

@@ -8,6 +8,8 @@ interface ConfirmDialogProps {
   children: ReactNode
   confirmLabel: string
   busy?: boolean
+  /** 조건이 맞을 때까지 확인 버튼을 막습니다 (예: 확인 문구를 적어야 할 때) */
+  confirmDisabled?: boolean
   onConfirm: () => void
   onCancel: () => void
 }
@@ -22,6 +24,7 @@ export function ConfirmDialog({
   children,
   confirmLabel,
   busy = false,
+  confirmDisabled = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -53,7 +56,12 @@ export function ConfirmDialog({
         <button type="button" className={ui.btnGhost} onClick={onCancel} disabled={busy} autoFocus>
           취소
         </button>
-        <button type="button" className={styles.danger} onClick={onConfirm} disabled={busy}>
+        <button
+          type="button"
+          className={styles.danger}
+          onClick={onConfirm}
+          disabled={busy || confirmDisabled}
+        >
           {busy ? '처리하는 중…' : confirmLabel}
         </button>
       </div>
