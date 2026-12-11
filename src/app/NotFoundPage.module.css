@@ -1,4 +1,9 @@
 .card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  max-width: 640px;
   background: var(--paper);
   border: var(--border-strong);
   border-radius: var(--r-page);

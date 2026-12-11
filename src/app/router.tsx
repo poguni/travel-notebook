@@ -18,7 +18,7 @@ import { ChecklistPage } from '../features/checklist/ChecklistPage'
 import { PlansPage } from '../features/plans/PlansPage'
 import { SearchPage } from '../features/search/SearchPage'
 import { StatsPage } from '../features/stats/StatsPage'
-import { PendingPage } from './PendingPage'
+import { NotFoundPage } from './NotFoundPage'
 
 // 화면 주소 (PRD 5.2, 구현 계획 4.3)
 export const routes = [
@@ -55,7 +55,7 @@ export const routes = [
           { path: '/search', element: <SearchPage /> },
           { path: '/stats', element: <StatsPage /> },
           { path: '/settings', element: <SettingsPage /> },
-          { path: '*', element: <PendingPage title="찾을 수 없는 쪽" milestone="M7" /> },
+          { path: '*', element: <NotFoundPage /> },
         ],
       },
     ],
