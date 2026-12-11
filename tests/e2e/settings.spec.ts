@@ -184,3 +184,28 @@ for (const theme of ['paper', 'voyage', 'mallang'])
       fullPage: true,
     })
   })
+
+test('사진 화질을 고르면 바로 저장되고, 저장에 실패하면 되돌린다', async ({ page }) => {
+  const server = await loginAsFakeUser(page, 'paper')
+  await page.goto('/settings')
+  const standard = page.getByRole('radio', { name: /기본/ })
+  const high = page.getByRole('radio', { name: /^선명하게/ })
+  await expect(standard).toBeChecked()
+  await expect(page.getByText('긴 변 2048px · 장당 약 600KB · 1GB에 약 1,600장')).toBeVisible()
+
+  await high.check()
+  await expect(
+    page.getByText('사진 화질을 바꿨어요: 선명하게. 새로 올리는 사진부터 적용돼요.'),
+  ).toBeVisible()
+  expect(server.settings).toMatchObject({ photo_quality: 'high' })
+  await page.reload()
+  await expect(high).toBeChecked()
+
+  await page.route('**/rest/v1/tn_settings**', (route, req) =>
+    req.method() === 'PATCH' ? route.fulfill({ status: 500, body: '{}' }) : route.fallback(),
+  )
+  await standard.check()
+  await expect(page.getByRole('alert')).toContainText('화질을 저장하지 못했어요.')
+  await expect(high).toBeChecked()
+  expect(server.settings).toMatchObject({ photo_quality: 'high' })
+})

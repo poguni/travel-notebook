@@ -51,3 +51,48 @@
 .dangerCard {
   border-color: var(--accent);
 }
+
+/* 사진 화질 고르기: 한 줄에 하나씩, 줄 전체가 누르는 영역 */
+.choices {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: var(--border-strong);
+  border-radius: var(--r);
+  background: var(--paper-alt);
+  cursor: pointer;
+}
+/* 고른 줄: 옅은 보조 강조색 배경 + 테두리 (라디오 표시로도 구분) */
+.choice:has(input:checked) {
+  background: var(--accent-2-soft);
+  border-color: var(--accent-2);
+}
+.choice input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--accent-2);
+}
+.choice span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.choice small {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.choices:disabled .choice {
+  cursor: wait;
+}

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { Json, Tables } from '../../lib/database.types'
-import { preparePhoto } from '../../lib/photo'
+import { preparePhoto, type PhotoQuality } from '../../lib/photo'
 import { supabase } from '../../lib/supabase'
 
 export const BUCKET = 'tn-photos'
@@ -82,8 +82,13 @@ interface UploadedFiles {
 }
 
 /** 사진을 줄여 두 파일로 올립니다. 하나라도 실패하면 올린 것을 지우고 오류를 던집니다. */
-async function uploadFiles(userId: string, tripId: string, file: File): Promise<UploadedFiles> {
-  const p = await preparePhoto(file)
+async function uploadFiles(
+  userId: string,
+  tripId: string,
+  file: File,
+  quality: PhotoQuality,
+): Promise<UploadedFiles> {
+  const p = await preparePhoto(file, quality)
   const base = `${userId}/${tripId}/${crypto.randomUUID()}`
   const storagePath = `${base}.${p.ext}`
   const thumbPath = `${base}_thumb.${p.ext}`
@@ -114,8 +119,9 @@ export async function uploadPhoto(
   dayId: string,
   file: File,
   position: number,
+  quality: PhotoQuality,
 ): Promise<void> {
-  const files = await uploadFiles(userId, tripId, file)
+  const files = await uploadFiles(userId, tripId, file, quality)
   const { error } = await supabase
     .from('tn_photos')
     .insert({ trip_id: tripId, day_id: dayId, position, ...files })
@@ -139,8 +145,9 @@ export async function replacePhoto(
   photo: Photo,
   file: File,
   coverPath: string | null,
+  quality: PhotoQuality,
 ): Promise<void> {
-  const files = await uploadFiles(userId, photo.trip_id, file)
+  const files = await uploadFiles(userId, photo.trip_id, file, quality)
   const { error } = await supabase.from('tn_photos').update(files).eq('id', photo.id)
   if (error) {
     await supabase.storage.from(BUCKET).remove([files.storage_path, files.thumb_path])

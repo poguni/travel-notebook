@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { DEFAULT_PHOTO_QUALITY, isPhotoQuality, type PhotoQuality } from '../../lib/photo'
 import { supabase } from '../../lib/supabase'
 import { BUCKET, removeFolderFiles } from '../trips/api'
 import { isTheme, type Theme } from '../../theme/themes'
@@ -44,7 +45,10 @@ export async function saveLastTripId(userId: string, tripId: string): Promise<vo
 
 export const DISPLAY_NAME_MAX = 40
 
-export const profileKeys = { name: ['settings', 'displayName'] as const }
+export const profileKeys = {
+  name: ['settings', 'displayName'] as const,
+  photoQuality: ['settings', 'photoQuality'] as const,
+}
 
 /** 표시 이름 (설정 행이 아직 없거나 비었으면 null) */
 export function useDisplayName() {
@@ -75,10 +79,33 @@ export async function saveDisplayName(userId: string, name: string | null): Prom
   if (error) throw error
 }
 
+/** 사진 화질 (설정 행이 없거나 모르는 값이면 기본) */
+export function usePhotoQuality() {
+  return useQuery({
+    queryKey: profileKeys.photoQuality,
+    queryFn: async (): Promise<PhotoQuality> => {
+      const { data, error } = await supabase
+        .from('tn_settings')
+        .select('photo_quality')
+        .maybeSingle()
+      if (error) throw error
+      return isPhotoQuality(data?.photo_quality) ? data.photo_quality : DEFAULT_PHOTO_QUALITY
+    },
+  })
+}
+
+export async function savePhotoQuality(userId: string, quality: PhotoQuality): Promise<void> {
+  const { error } = await supabase
+    .from('tn_settings')
+    .update({ photo_quality: quality })
+    .eq('user_id', userId)
+  if (error) throw error
+}
+
 /**
  * "여행 수첩 데이터 모두 삭제" (PRD F-01, 구현 계획 결정 2): 로그인 계정과 다른 앱의 데이터는 두고
  * 이 앱의 사진 파일(tn-photos/{user_id}/)과 tn_ 행만 지웁니다. 파일을 먼저 지우고 행을 지웁니다.
- * 설정 행은 남기되(테마는 유지) 표시 이름과 마지막 여행을 비웁니다.
+ * 설정 행은 남기되(테마·사진 화질은 유지) 표시 이름과 마지막 여행을 비웁니다.
  */
 export async function deleteAllData(userId: string): Promise<void> {
   const { data: entries, error } = await supabase.storage.from(BUCKET).list(userId, { limit: 1000 })

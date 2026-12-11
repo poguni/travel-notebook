@@ -862,3 +862,25 @@ for (const theme of ['paper', 'voyage', 'mallang']) {
     })
   })
 }
+
+test('설정에서 고른 사진 화질로 줄여 올린다 (가장 선명하게: 긴 변 2560px)', async ({ page }) => {
+  const server = await loginAsFakeUser(page)
+  const trip = seedOsaka(server.db)
+  await page.goto('/settings')
+  await page.getByRole('radio', { name: /가장 선명하게/ }).check()
+  await expect(
+    page.getByText('사진 화질을 바꿨어요: 가장 선명하게.', { exact: false }),
+  ).toBeVisible()
+  expect(server.settings).toMatchObject({ photo_quality: 'best' })
+
+  await page.goto(`/trips/${trip.id}/days/${DATES[0]}`)
+  const big = await makeJpeg(page, 3000, 2000, '#2e6a86')
+  await page
+    .locator('input[type="file"][multiple]')
+    .setInputFiles([{ name: 'castle.jpg', mimeType: 'image/jpeg', buffer: big }])
+  await expect(page.getByText('사진 1/3')).toBeVisible()
+  expect(server.db.tables.tn_photos[0]).toMatchObject({ width: 2560, height: 1707 })
+  // 썸네일은 화질과 상관없이 400px
+  const firstImg = page.getByRole('img', { name: '1번째 사진' })
+  await expect.poll(() => firstImg.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(400)
+})
