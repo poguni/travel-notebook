@@ -57,8 +57,10 @@
   margin: 0;
 }
 .inline {
-  color: var(--accent-2);
+  /* 배경색이 짙은 테마에서도 4.5:1이 되도록 본문 색 + 밑줄로 링크를 알립니다 */
+  color: var(--ink);
   font-weight: 700;
+  text-decoration: underline;
 }
 
 .grid {

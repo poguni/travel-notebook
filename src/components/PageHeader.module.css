@@ -87,9 +87,9 @@
   color: inherit;
   text-decoration: none;
   display: inline-block;
-  /* 글자는 작아도 누르는 영역은 넉넉하게 */
-  padding: 12px 2px;
-  margin: -12px 0;
+  /* 글자는 작아도 누르는 영역은 44 × 44px. 안쪽 여백만큼 바깥 여백을 음수로 줄여 줄 간격은 그대로 */
+  padding: 13px 10px;
+  margin: -13px -10px;
 }
 .crumb a:hover {
   color: var(--accent);

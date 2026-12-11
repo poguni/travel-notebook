@@ -109,9 +109,12 @@ test('책장을 연도·태그로 거르고 제목순으로 정렬한다', async
   // 마지막 칸은 "새 여행 수첩"
   await expect(books).toHaveText([/./, /./, /./, '새 여행 수첩'])
   const names = async () =>
-    (await books.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).map(
-      (l) => l?.split(',')[0] ?? '',
-    )
+    // 책 이름은 화면 낭독기용 글자(.sr-only)에 있습니다
+    (
+      await books.evaluateAll((els) =>
+        els.map((e) => e.querySelector('.sr-only')?.textContent ?? null),
+      )
+    ).map((l) => l?.split(',')[0] ?? '')
   expect(await names()).toEqual(['제주 2박 3일', '파리 6박 8일', '강릉 1박 2일', ''])
   await expect(page.getByText('기록한 쪽').locator('..')).toContainText('1쪽')
 

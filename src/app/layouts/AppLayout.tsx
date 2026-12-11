@@ -8,8 +8,20 @@ import styles from './AppLayout.module.css'
 export function AppLayout() {
   return (
     <div className={styles.app}>
+      {/* 키보드 사용자가 사이드바 메뉴를 건너뛰고 바로 본문으로 (Tab을 처음 누르면 보임) */}
+      <a
+        href="#main"
+        className={styles.skip}
+        onClick={(e) => {
+          // 주소에 #main을 남기지 않고 본문으로 포커스만 옮깁니다
+          e.preventDefault()
+          document.getElementById('main')?.focus()
+        }}
+      >
+        본문으로 건너뛰기
+      </a>
       <Sidebar />
-      <main className={styles.main}>
+      <main id="main" tabIndex={-1} className={styles.main}>
         <BackgroundDecor className={styles.deco} />
         <div className={styles.view}>
           <Outlet />

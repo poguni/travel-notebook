@@ -334,7 +334,9 @@ test('여행 지도: 날짜별 색 핀과 동선을 그리고, 날짜를 골라 
   await expect(map.locator('path.leaflet-interactive')).toHaveCount(2)
   await expect(map.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible()
   // 위치 없는 장소는 번호만 세고 핀은 없다 (우메다 공중정원은 3번째)
-  await expect(map.getByRole('button', { name: 'DAY 2 · 3번째 우메다 공중정원' })).toHaveText('3')
+  await expect(
+    map.getByRole('button', { name: 'DAY 2 · 3번째 우메다 공중정원' }).locator('[aria-hidden]'),
+  ).toHaveText('3')
   await expect(page.getByText('위치를 꽂지 않은 장소 1곳은 지도에 보이지 않아요.')).toBeVisible()
   await page.screenshot({
     path: `test-results/shots/m3-${info.project.name}-trip-map.png`,

@@ -206,13 +206,16 @@ function PlanBook({ trip, days }: { trip: Trip; days: DaySummary[] }) {
                       </li>
                     ) : (
                       <li key={plan.id} className={styles.item} data-done={plan.done || undefined}>
-                        <input
-                          id={`${editId(plan)}-done`}
-                          type="checkbox"
-                          className={styles.box}
-                          checked={plan.done}
-                          onChange={() => toggle(plan)}
-                        />
+                        {/* 체크 상자는 20px이지만 감싸는 label 덕분에 누르는 영역은 44px */}
+                        <label className={styles.boxArea}>
+                          <input
+                            id={`${editId(plan)}-done`}
+                            type="checkbox"
+                            className={styles.box}
+                            checked={plan.done}
+                            onChange={() => toggle(plan)}
+                          />
+                        </label>
                         <div className={styles.body}>
                           <label htmlFor={`${editId(plan)}-done`} className={styles.title}>
                             {plan.time && (

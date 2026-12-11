@@ -65,12 +65,21 @@
 .item:last-child {
   border-bottom: 0;
 }
-/* 체크 상자 자체는 20px이지만 누르는 영역은 44px */
+/* 체크 상자 자체는 20px이지만 감싸는 label(.boxArea)이 44 × 44px */
+.boxArea {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
 .box {
   width: 20px;
   height: 20px;
-  margin: 12px;
-  margin-left: 2px;
+  margin: 0;
   flex-shrink: 0;
   accent-color: var(--accent-2);
   cursor: pointer;
@@ -107,7 +116,9 @@
   align-self: flex-start;
   font-size: 13px;
   color: var(--accent-2);
-  min-height: 28px;
+  /* 누르는 영역 44px, 위아래 여백을 음수로 줄여 줄 간격은 그대로 */
+  min-height: 44px;
+  margin: -8px 0;
   display: inline-flex;
   align-items: center;
   gap: 4px;

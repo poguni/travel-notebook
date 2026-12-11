@@ -18,10 +18,22 @@ interface TripMapProps {
   plans?: Map<string, Plan[]>
 }
 
-function pinIcon(n: number, color: string) {
+/** 장소 이름처럼 사용자가 적은 글을 HTML에 넣을 때 태그로 읽히지 않게 바꿉니다 */
+function escapeHtml(text: string): string {
+  return text.replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
+  )
+}
+
+/**
+ * 번호 핀. 숫자는 그림으로 두고 화면 낭독기는 label을 읽습니다.
+ * (aria-label로 이름을 붙이면 보이는 숫자가 이름에 없어 "보이는 글자와 이름 일치" 규칙에 어긋납니다)
+ */
+function pinIcon(n: number, color: string, label: string) {
   return L.divIcon({
     className: styles.pin,
-    html: `<span style="background:${color}" aria-hidden="true">${n}</span>`,
+    html: `<span style="background:${color}" aria-hidden="true">${n}</span><span class="sr-only">${escapeHtml(label)}</span>`,
     iconSize: [30, 30],
     iconAnchor: [15, 15],
     popupAnchor: [0, -14],
@@ -80,13 +92,8 @@ export default function TripMap({ routes, base, fitKey, plans }: TripMapProps) {
               <Marker
                 key={p.place.id}
                 position={[p.lat, p.lng]}
-                icon={pinIcon(p.n, r.color)}
+                icon={pinIcon(p.n, r.color, label)}
                 title={label}
-                // 핀 안의 숫자 대신 날짜·순서·이름으로 읽히게 합니다
-                eventHandlers={{
-                  add: (e) =>
-                    (e.target as L.Marker).getElement()?.setAttribute('aria-label', label),
-                }}
               >
                 <Popup>
                   <div className={styles.popup}>

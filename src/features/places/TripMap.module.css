@@ -32,7 +32,7 @@
   background: transparent;
   border: 0;
 }
-.pin span {
+.pin span[aria-hidden] {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -47,10 +47,10 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-:global([data-theme='voyage']) .pin span {
+:global([data-theme='voyage']) .pin span[aria-hidden] {
   border-radius: 50% 50% 50% 0;
 }
-:global([data-theme='mallang']) .pin span {
+:global([data-theme='mallang']) .pin span[aria-hidden] {
   box-shadow: 0 0 0 2px var(--ink);
 }
 .pin:focus-visible {

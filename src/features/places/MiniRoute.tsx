@@ -23,7 +23,9 @@ export function MiniRoute({ places, href, label }: MiniRouteProps) {
   const route = spots.map((s, i) => `${i ? 'L' : 'M'}${s.x} ${s.y}`).join(' ')
 
   return (
-    <Link to={href} className={styles.box} aria-label={label}>
+    <Link to={href} className={styles.box}>
+      {/* 핀 숫자는 그림으로 두고 이 문장으로 읽습니다 (aria-label이면 보이는 숫자와 이름이 어긋남) */}
+      <span className="sr-only">{label}</span>
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         <path className={styles.road} d="M0 78 Q25 62 50 74 T100 66" />
         {pins.length > 1 && <path className={styles.route} d={route} />}

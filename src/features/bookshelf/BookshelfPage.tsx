@@ -125,11 +125,7 @@ export function BookshelfPage() {
           const period = periodLabel(t.start_date, t.end_date)
           return (
             <li key={t.id}>
-              <Link
-                to={`/trips/${t.id}`}
-                className={styles.book}
-                aria-label={`${t.title}, ${period}, ${t.dayCount}쪽 중 ${t.recordedDays}쪽 기록, 사진 ${t.photoCount}장`}
-              >
+              <Link to={`/trips/${t.id}`} className={styles.book}>
                 <BookCover
                   title={t.title}
                   period={period}
@@ -141,6 +137,10 @@ export function BookshelfPage() {
                   coverStamp={t.cover_stamp}
                   index={i}
                 />
+                {/* 표지 글자(그림)는 숨기고 이 문장으로 읽습니다. aria-label을 쓰면 보이는 글자와 이름이 어긋납니다 */}
+                <span className="sr-only">
+                  {`${t.title}, ${period}, ${t.dayCount}쪽 중 ${t.recordedDays}쪽 기록, 사진 ${t.photoCount}장`}
+                </span>
                 <span className={styles.meta} aria-hidden="true">
                   {t.recordedDays}/{t.dayCount}쪽 · 사진 {t.photoCount}장
                 </span>
