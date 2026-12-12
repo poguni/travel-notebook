@@ -23,7 +23,7 @@
   background: var(--paper-alt);
   color: var(--ink);
   border: var(--border-strong);
-  font-weight: 500;
+  font-weight: 400;
 }
 .btnPrimary:disabled,
 .btnGhost:disabled {

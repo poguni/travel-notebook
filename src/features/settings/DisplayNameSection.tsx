@@ -18,17 +18,27 @@ export function DisplayNameSection({ userId }: { userId: string | undefined }) {
       <h2 id="name-heading" className={styles.sec}>
         표시 이름
       </h2>
-      {name.isPending ? (
-        <p className={styles.help}>불러오는 중…</p>
-      ) : (
-        // 데이터를 모두 지우면 다시 불러오는 동안 이 칸이 사라졌다가 새 값으로 채워집니다
-        <NameForm userId={userId} initial={name.data ?? ''} />
-      )}
+      {/* 불러오는 동안에도 같은 모양의 칸을 잠가 두어 아래 구역이 밀리지 않게 합니다.
+          다 불러오면(데이터를 모두 지운 뒤 다시 불러올 때도) 한 번 새로 그려 새 값으로 채웁니다 */}
+      <NameForm
+        key={name.isPending ? 'loading' : 'ready'}
+        userId={userId}
+        initial={name.data ?? ''}
+        loading={name.isPending}
+      />
     </section>
   )
 }
 
-function NameForm({ userId, initial }: { userId: string | undefined; initial: string }) {
+function NameForm({
+  userId,
+  initial,
+  loading,
+}: {
+  userId: string | undefined
+  initial: string
+  loading: boolean
+}) {
   const queryClient = useQueryClient()
   const [text, setText] = useState(initial)
   const [busy, setBusy] = useState(false)
@@ -69,9 +79,10 @@ function NameForm({ userId, initial }: { userId: string | undefined; initial: st
           maxLength={DISPLAY_NAME_MAX}
           autoComplete="nickname"
           aria-describedby={hintId}
+          disabled={loading}
           onChange={(e) => setText(e.target.value)}
         />
-        <button type="submit" className={ui.btnGhost} disabled={busy || !userId}>
+        <button type="submit" className={ui.btnGhost} disabled={busy || loading || !userId}>
           {busy ? '저장하는 중…' : '저장'}
         </button>
       </div>

@@ -86,7 +86,9 @@ export function MapPage() {
       {places.isError ? (
         <LoadError message="장소를 불러오지 못했어요." onRetry={() => places.refetch()} />
       ) : places.isPending ? (
-        <p role="status">장소를 불러오는 중…</p>
+        <p role="status" className={styles.mapSlot}>
+          장소를 불러오는 중…
+        </p>
       ) : pinCount === 0 ? (
         <p className={ui.notice}>
           {placeCount === 0
@@ -95,7 +97,13 @@ export function MapPage() {
         </p>
       ) : (
         <>
-          <Suspense fallback={<p role="status">지도를 불러오는 중…</p>}>
+          <Suspense
+            fallback={
+              <p role="status" className={styles.mapSlot}>
+                지도를 불러오는 중…
+              </p>
+            }
+          >
             <TripMap
               routes={shown}
               base={base}

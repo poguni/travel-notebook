@@ -2,8 +2,8 @@ import type { Theme } from './themes'
 
 // 현재 테마의 글꼴만, 쓰는 굵기만 불러옵니다 (PRD 11장, DESIGN.md 2.2)
 const FONT_FAMILIES: Record<Theme, string[]> = {
-  paper: ['Gowun+Batang:wght@400;700', 'Nanum+Pen+Script', 'Noto+Sans+KR:wght@400;500;700'],
-  voyage: ['IBM+Plex+Sans+KR:wght@400;500;700', 'Space+Mono:wght@400;700'],
+  paper: ['Gowun+Batang:wght@400;700', 'Nanum+Pen+Script', 'Noto+Sans+KR:wght@400;700'],
+  voyage: ['IBM+Plex+Sans+KR:wght@400;700', 'Space+Mono:wght@400;700'],
   mallang: ['Gaegu:wght@400;700', 'Gowun+Dodum'],
 }
 

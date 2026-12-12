@@ -57,7 +57,7 @@
   text-decoration: none;
   color: var(--side-ink);
   font-size: var(--menu-size);
-  font-weight: 500;
+  font-weight: 400;
 }
 :global([data-theme='mallang']) .navBtn {
   border-radius: 999px;

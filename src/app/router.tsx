@@ -5,22 +5,11 @@ import { ResetPasswordPage } from '../features/auth/ResetPasswordPage'
 import { SignupPage } from '../features/auth/SignupPage'
 import { UpdatePasswordPage } from '../features/auth/UpdatePasswordPage'
 import { BookshelfPage } from '../features/bookshelf/BookshelfPage'
-import { DayPage } from '../features/days/DayPage'
-import { SettingsPage } from '../features/settings/SettingsPage'
-import { CoverPage } from '../features/trips/CoverPage'
 import { CurrentTripRedirect } from '../features/trips/CurrentTripRedirect'
-import { NewTripPage } from '../features/trips/NewTripPage'
-import { TripSettingsPage } from '../features/trips/TripSettingsPage'
 import { AppLayout } from './layouts/AppLayout'
-import { MapPage } from '../features/places/MapPage'
-import { ExpensesPage } from '../features/expenses/ExpensesPage'
-import { ChecklistPage } from '../features/checklist/ChecklistPage'
-import { PlansPage } from '../features/plans/PlansPage'
-import { SearchPage } from '../features/search/SearchPage'
-import { StatsPage } from '../features/stats/StatsPage'
-import { NotFoundPage } from './NotFoundPage'
 
 // 화면 주소 (PRD 5.2, 구현 계획 4.3)
+// 로그인·책장처럼 처음 보는 화면만 바로 싣고, 나머지 화면은 들어갈 때 불러옵니다 (구현 계획 7-3)
 export const routes = [
   // 로그인 전 화면: 로그인되면 원래 가려던 화면으로 이동
   {
@@ -36,26 +25,82 @@ export const routes = [
   // 로그인한 사용자만
   {
     element: <RequireAuth />,
+    // 지연 불러오는 화면 주소로 바로 들어오면 그 화면 파일을 받는 짧은 동안 아무것도 그리지 않습니다
+    HydrateFallback: () => null,
     children: [
       {
         element: <AppLayout />,
         children: [
           { path: '/', element: <BookshelfPage /> },
-          { path: '/trips/new', element: <NewTripPage /> },
-          { path: '/trips/:id', element: <CoverPage /> },
-          { path: '/trips/:id/days/:date', element: <DayPage /> },
-          { path: '/trips/:id/map', element: <MapPage /> },
-          { path: '/trips/:id/expenses', element: <ExpensesPage /> },
-          { path: '/trips/:id/checklist', element: <ChecklistPage /> },
-          { path: '/trips/:id/plans', element: <PlansPage /> },
-          { path: '/trips/:id/settings', element: <TripSettingsPage /> },
+          {
+            path: '/trips/new',
+            lazy: () =>
+              import('../features/trips/NewTripPage').then((m) => ({ Component: m.NewTripPage })),
+          },
+          {
+            path: '/trips/:id',
+            lazy: () =>
+              import('../features/trips/CoverPage').then((m) => ({ Component: m.CoverPage })),
+          },
+          {
+            path: '/trips/:id/days/:date',
+            lazy: () => import('../features/days/DayPage').then((m) => ({ Component: m.DayPage })),
+          },
+          {
+            path: '/trips/:id/map',
+            lazy: () =>
+              import('../features/places/MapPage').then((m) => ({ Component: m.MapPage })),
+          },
+          {
+            path: '/trips/:id/expenses',
+            lazy: () =>
+              import('../features/expenses/ExpensesPage').then((m) => ({
+                Component: m.ExpensesPage,
+              })),
+          },
+          {
+            path: '/trips/:id/checklist',
+            lazy: () =>
+              import('../features/checklist/ChecklistPage').then((m) => ({
+                Component: m.ChecklistPage,
+              })),
+          },
+          {
+            path: '/trips/:id/plans',
+            lazy: () =>
+              import('../features/plans/PlansPage').then((m) => ({ Component: m.PlansPage })),
+          },
+          {
+            path: '/trips/:id/settings',
+            lazy: () =>
+              import('../features/trips/TripSettingsPage').then((m) => ({
+                Component: m.TripSettingsPage,
+              })),
+          },
           // 현재 여행 바로 가기: 현재 여행 규칙(lib/currentTrip.ts)으로 해당 화면으로 보냅니다
           { path: '/today', element: <CurrentTripRedirect section="days" /> },
           { path: '/current/:section', element: <CurrentTripRedirect /> },
-          { path: '/search', element: <SearchPage /> },
-          { path: '/stats', element: <StatsPage /> },
-          { path: '/settings', element: <SettingsPage /> },
-          { path: '*', element: <NotFoundPage /> },
+          {
+            path: '/search',
+            lazy: () =>
+              import('../features/search/SearchPage').then((m) => ({ Component: m.SearchPage })),
+          },
+          {
+            path: '/stats',
+            lazy: () =>
+              import('../features/stats/StatsPage').then((m) => ({ Component: m.StatsPage })),
+          },
+          {
+            path: '/settings',
+            lazy: () =>
+              import('../features/settings/SettingsPage').then((m) => ({
+                Component: m.SettingsPage,
+              })),
+          },
+          {
+            path: '*',
+            lazy: () => import('./NotFoundPage').then((m) => ({ Component: m.NotFoundPage })),
+          },
         ],
       },
     ],

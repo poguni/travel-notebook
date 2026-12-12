@@ -1,3 +1,17 @@
+/* 지도를 불러오는 동안 지도 자리(TripMap .box와 같은 높이)를 미리 잡아 아래 묶음이 밀려 내려가지 않게 합니다 */
+.mapSlot {
+  display: grid;
+  place-items: center;
+  height: 440px;
+  margin: 0;
+  color: var(--ink-2);
+}
+@media (max-width: 639px) {
+  .mapSlot {
+    height: 320px;
+  }
+}
+
 /* 여행 지도 화면: 날짜별 장소 묶음 */
 .days {
   display: grid;
@@ -49,7 +63,7 @@
   background: var(--paper);
   color: var(--ink);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
 .chip span {

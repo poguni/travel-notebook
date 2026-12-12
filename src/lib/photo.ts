@@ -1,8 +1,6 @@
 // 사진 올리기 전 처리 (구현 계획 4.6)
 // 캔버스에 다시 그려 크기를 줄이면 위치 정보를 포함한 EXIF가 모두 사라집니다. 촬영 시각만 따로 읽어 둡니다.
 
-import exifr from 'exifr'
-
 export const THUMB_SIZE = 400
 const THUMB_BYTES = 300 * 1024
 
@@ -44,6 +42,8 @@ export function fitSize(width: number, height: number, max: number) {
 
 async function readTakenAt(file: File): Promise<string | null> {
   try {
+    // EXIF 읽기 도구는 사진을 올릴 때만 불러옵니다 (책장 화면 첫 불러오기를 가볍게)
+    const { default: exifr } = await import('exifr')
     const exif = await exifr.parse(file, { pick: ['DateTimeOriginal'] })
     const date = exif?.DateTimeOriginal
     return date instanceof Date && !isNaN(date.getTime()) ? date.toISOString() : null

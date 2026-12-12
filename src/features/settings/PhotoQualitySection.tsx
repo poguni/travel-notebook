@@ -51,32 +51,29 @@ export function PhotoQualitySection({ userId }: { userId: string | undefined }) 
         올리기 전에 사진을 줄여 저장 공간을 아껴요. 무료 저장 공간(1GB)은 같은 계정을 쓰는 다른 여행
         앱과 함께 써요. 이미 올린 사진은 바뀌지 않아요.
       </p>
-      {quality.isPending ? (
-        <p className={styles.help}>불러오는 중…</p>
-      ) : (
-        <fieldset className={styles.choices} disabled={busy || !userId}>
-          <legend className="sr-only">사진 화질</legend>
-          {CHOICES.map(([code, q]) => (
-            <label key={code} className={styles.choice}>
-              <input
-                type="radio"
-                name="photo-quality"
-                value={code}
-                checked={quality.data === code}
-                onChange={() => void pick(code)}
-              />
-              <span>
-                <b>{q.label}</b>
-                <small className="num">
-                  긴 변 {q.maxSize}px · 장당 약{' '}
-                  {q.targetBytes >= 1024 * 1024 ? '1MB' : `${q.targetBytes / 1024}KB`} · 1GB에{' '}
-                  {q.perGb}
-                </small>
-              </span>
-            </label>
-          ))}
-        </fieldset>
-      )}
+      {/* 불러오는 동안에도 같은 모양으로 잠가 두어 아래 구역이 밀리지 않게 합니다 */}
+      <fieldset className={styles.choices} disabled={busy || quality.isPending || !userId}>
+        <legend className="sr-only">사진 화질</legend>
+        {CHOICES.map(([code, q]) => (
+          <label key={code} className={styles.choice}>
+            <input
+              type="radio"
+              name="photo-quality"
+              value={code}
+              checked={quality.data === code}
+              onChange={() => void pick(code)}
+            />
+            <span>
+              <b>{q.label}</b>
+              <small className="num">
+                긴 변 {q.maxSize}px · 장당 약{' '}
+                {q.targetBytes >= 1024 * 1024 ? '1MB' : `${q.targetBytes / 1024}KB`} · 1GB에{' '}
+                {q.perGb}
+              </small>
+            </span>
+          </label>
+        ))}
+      </fieldset>
       {error && (
         <p className={ui.alert} role="alert">
           {error}
