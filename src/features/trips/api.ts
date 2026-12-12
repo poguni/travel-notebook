@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { datesInRange } from '../../lib/dates'
 import { supabase } from '../../lib/supabase'
 import { dayChanges, formToTrip, type Trip, type TripFormValues } from './tripRules'
@@ -97,8 +97,12 @@ export function useShelf() {
   return useQuery({ queryKey: tripKeys.shelf, queryFn: fetchShelf })
 }
 
+/** 여행 한 권 (화면에 들어가기 전에 미리 받을 때도 같은 키를 씁니다: app/prefetch.ts) */
+export const tripQuery = (id: string) =>
+  queryOptions({ queryKey: tripKeys.detail(id), queryFn: () => fetchTrip(id) })
+
 export function useTrip(id: string) {
-  return useQuery({ queryKey: tripKeys.detail(id), queryFn: () => fetchTrip(id) })
+  return useQuery(tripQuery(id))
 }
 
 /** 날짜별 쪽을 만듭니다. 이미 있는 날짜는 그대로 둡니다. */

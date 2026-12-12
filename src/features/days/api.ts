@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import type { Json, Tables } from '../../lib/database.types'
 import { preparePhoto, type PhotoQuality } from '../../lib/photo'
 import { supabase } from '../../lib/supabase'
@@ -36,8 +36,12 @@ async function fetchDay(tripId: string, date: string): Promise<DayDetail | null>
   return { day, photos }
 }
 
+/** 하루 쪽 (화면에 들어가기 전에 미리 받을 때도 같은 키를 씁니다: app/prefetch.ts) */
+export const dayQuery = (tripId: string, date: string) =>
+  queryOptions({ queryKey: dayKeys.detail(tripId, date), queryFn: () => fetchDay(tripId, date) })
+
 export function useDay(tripId: string, date: string) {
-  return useQuery({ queryKey: dayKeys.detail(tripId, date), queryFn: () => fetchDay(tripId, date) })
+  return useQuery(dayQuery(tripId, date))
 }
 
 /**

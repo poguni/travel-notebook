@@ -7,6 +7,7 @@ import { UpdatePasswordPage } from '../features/auth/UpdatePasswordPage'
 import { BookshelfPage } from '../features/bookshelf/BookshelfPage'
 import { CurrentTripRedirect } from '../features/trips/CurrentTripRedirect'
 import { AppLayout } from './layouts/AppLayout'
+import { prefetchDay, prefetchTrip } from './prefetch'
 
 // 화면 주소 (PRD 5.2, 구현 계획 4.3)
 // 로그인·책장처럼 처음 보는 화면만 바로 싣고, 나머지 화면은 들어갈 때 불러옵니다 (구현 계획 7-3)
@@ -39,20 +40,24 @@ export const routes = [
           },
           {
             path: '/trips/:id',
+            loader: prefetchTrip,
             lazy: () =>
               import('../features/trips/CoverPage').then((m) => ({ Component: m.CoverPage })),
           },
           {
             path: '/trips/:id/days/:date',
+            loader: prefetchDay,
             lazy: () => import('../features/days/DayPage').then((m) => ({ Component: m.DayPage })),
           },
           {
             path: '/trips/:id/map',
+            loader: prefetchTrip,
             lazy: () =>
               import('../features/places/MapPage').then((m) => ({ Component: m.MapPage })),
           },
           {
             path: '/trips/:id/expenses',
+            loader: prefetchTrip,
             lazy: () =>
               import('../features/expenses/ExpensesPage').then((m) => ({
                 Component: m.ExpensesPage,
@@ -60,6 +65,7 @@ export const routes = [
           },
           {
             path: '/trips/:id/checklist',
+            loader: prefetchTrip,
             lazy: () =>
               import('../features/checklist/ChecklistPage').then((m) => ({
                 Component: m.ChecklistPage,
@@ -67,11 +73,13 @@ export const routes = [
           },
           {
             path: '/trips/:id/plans',
+            loader: prefetchTrip,
             lazy: () =>
               import('../features/plans/PlansPage').then((m) => ({ Component: m.PlansPage })),
           },
           {
             path: '/trips/:id/settings',
+            loader: prefetchTrip,
             lazy: () =>
               import('../features/trips/TripSettingsPage').then((m) => ({
                 Component: m.TripSettingsPage,
