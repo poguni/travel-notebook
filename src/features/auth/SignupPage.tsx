@@ -46,7 +46,7 @@ export function SignupPage() {
     } else {
       setResult({
         kind: 'notice',
-        text: `${email.trim()}로 가입 확인 메일을 보냈어요. 메일의 링크를 누르면 수첩이 열립니다.`,
+        text: `${email.trim()}로 가입 확인 메일을 보냈습니다. 메일의 링크를 누르면 수첩이 열립니다.`,
       })
     }
   }

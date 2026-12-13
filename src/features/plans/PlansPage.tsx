@@ -371,7 +371,7 @@ function PlanEditor({
       />
       <div className={styles.row}>
         <TextField
-          label="시간"
+          label="시각"
           hint="선택"
           type="time"
           value={v.time}

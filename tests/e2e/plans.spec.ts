@@ -83,7 +83,7 @@ test('날짜별로 일정을 적고, 시간순으로 보고, 완료 체크하고
     if (!(await day2.getByLabel('일정 제목').isVisible()))
       await day2.getByRole('button', { name: 'DAY 2에 일정 더하기' }).click()
     await day2.getByLabel('일정 제목').fill(title)
-    if (time) await day2.getByLabel('시간').fill(time)
+    if (time) await day2.getByLabel('시각').fill(time)
     await day2.getByRole('button', { name: '일정 더하기', exact: true }).click()
     await expect(day2.getByRole('button', { name: 'DAY 2에 일정 더하기' })).toBeFocused()
   }
@@ -140,7 +140,7 @@ test('일정에 장소를 연결하면 목록과 지도에 함께 보인다', as
   const day2 = dayCard(page, 2)
   await day2.getByRole('button', { name: 'DAY 2에 일정 더하기' }).click()
   await day2.getByLabel('일정 제목').fill('천수각 전망대')
-  await day2.getByLabel('시간').fill('10:30')
+  await day2.getByLabel('시각').fill('10:30')
   // 장소는 날짜별로 묶여 있다
   const select = day2.getByLabel('장소 연결 (선택)')
   await expect(select.locator('optgroup')).toHaveCount(2)

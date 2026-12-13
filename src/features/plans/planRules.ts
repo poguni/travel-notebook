@@ -33,7 +33,7 @@ export function planProblem(v: PlanForm): string | null {
   const title = v.title.trim()
   if (!title) return '일정 제목을 적어 주세요.'
   if (title.length > TITLE_MAX) return `일정 제목은 ${TITLE_MAX}자까지 적을 수 있어요.`
-  if (v.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time)) return '시간을 다시 골라 주세요.'
+  if (v.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time)) return '시각을 다시 골라 주세요.'
   if (v.memo.trim().length > MEMO_MAX) return `메모는 ${MEMO_MAX}자까지 적을 수 있어요.`
   return null
 }

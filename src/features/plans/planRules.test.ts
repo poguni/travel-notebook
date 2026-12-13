@@ -49,7 +49,7 @@ describe('planProblem', () => {
   it('제목·시간·메모를 검사합니다', () => {
     expect(planProblem(form({ title: ' ' }))).toContain('제목을 적어')
     expect(planProblem(form({ title: 'ㄱ'.repeat(101) }))).toContain('100자')
-    expect(planProblem(form({ time: '25:00' }))).toContain('시간')
+    expect(planProblem(form({ time: '25:00' }))).toContain('시각')
     expect(planProblem(form({ memo: 'ㄱ'.repeat(501) }))).toContain('500자')
     expect(planProblem(form({ time: '09:30' }))).toBeNull()
   })
