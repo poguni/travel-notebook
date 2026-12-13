@@ -1,7 +1,7 @@
 import { MOODS, WEATHERS } from '../days/dayRules'
 import { CATEGORIES } from '../expenses/expenseRules'
 
-/** DB 함수 tn_stats가 돌려주는 수치 (마이그레이션 20261210130000_tn_stats) */
+/** DB 함수 tn_stats가 돌려주는 수치 (마이그레이션 20261210121135_tn_stats) */
 export interface Stats {
   trips: number
   /** 모든 여행 기간을 더한 날 수 */

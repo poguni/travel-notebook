@@ -259,7 +259,7 @@ export async function installFakeDb(page: Page, userId: string): Promise<FakeDb>
     if (!file) return route.fulfill({ status: 404, body: '' })
     return route.fulfill({ status: 200, contentType: file.contentType, body: file.body })
   })
-  // 검색 함수 tn_search 흉내 (실제 SQL은 마이그레이션 20261210120000_tn_search, 6-1에서 서버로 확인)
+  // 검색 함수 tn_search 흉내 (실제 SQL은 마이그레이션 20261210115909_tn_search, 6-1에서 서버로 확인)
   await page.route('**/rest/v1/rpc/tn_search', async (route, req) => {
     const q = String((req.postDataJSON() as { q: string }).q)
       .trim()
@@ -296,7 +296,7 @@ export async function installFakeDb(page: Page, userId: string): Promise<FakeDb>
         if (has(p.title)) add('plan', trip, p.date, p.title)
     return json(route, 200, hits)
   })
-  // 통계 함수 tn_stats 흉내 (실제 SQL은 마이그레이션 20261210130000_tn_stats, 6-2에서 서버로 확인)
+  // 통계 함수 tn_stats 흉내 (실제 SQL은 마이그레이션 20261210121135_tn_stats, 6-2에서 서버로 확인)
   await page.route('**/rest/v1/rpc/tn_stats', async (route) => {
     const t = db.tables
     const len = (r: Row) =>
