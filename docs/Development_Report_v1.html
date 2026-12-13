@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>여행 수첩 개발 보고서 (v1)</title>
+<style>
+  /* 말랑(cute) 테마 — Reading Diary 앱의 디자인 토큰에서 가져옴. 모든 개발 보고서가 같은 모양을 쓴다. */
+  :root {
+    --sidebar-w: 268px;
+    --bg: #FFF3EA; --surface: #FFFFFF; --surface-2: #FFF0F3;
+    --ink: #45303C; --ink-2: #86606F; --line: #F6D9E1;
+    --primary: #CF3D67; --primary-text: #C0365E; --focus: #C0365E;
+    --radius: 24px; --radius-sm: 16px;
+    --shadow: 0 4px 0 #F6DCCF;
+    --side-active-bg: #FFE3EA; --side-active-ink: #B8325A;
+    --brand-bg: #FFD3DE; --brand-ink: #B8325A;
+    --quote-bg: #E6F8F0; --quote-line: #BFEBD8; --quote-ink: #23453A;
+    --timer-bg: #FFE7A6; --timer-line: #F5D27A;
+    --font-display: "Gowun Dodum", "Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    --font-ui: "Pretendard Variable", "Pretendard", -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; font-family: var(--font-ui); font-size: 15px; line-height: 1.7; color: var(--ink);
+    background-color: var(--bg);
+    background-image: radial-gradient(#F6D8C8 1.3px, transparent 1.6px); background-size: 22px 22px;
+    word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .layout { display: flex; min-height: 100vh; }
+
+  /* 왼쪽 패널: 둥근 흰 카드 + 알약 모양 메뉴 */
+  nav.sidebar {
+    position: sticky; top: 16px; align-self: flex-start; width: var(--sidebar-w); flex-shrink: 0;
+    height: calc(100vh - 32px); overflow-y: auto; margin: 16px 0 16px 16px; padding: 22px 14px;
+    background: var(--surface); border: 2px solid #F8DCE4; border-radius: 28px; box-shadow: 0 5px 0 #F6DCCF;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 4px; }
+  .brand-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--brand-bg); color: var(--brand-ink); flex: none; }
+  .brand-mark svg { width: 22px; height: 22px; }
+  nav.sidebar h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 18px; line-height: 1.25; }
+  nav.sidebar h1 small { display: block; font-family: var(--font-ui); font-size: 11.5px; font-weight: 700; color: var(--ink-2); }
+  nav.sidebar .meta { margin: 10px 8px 14px; padding: 6px 12px; border-radius: 999px; background: var(--timer-bg); font-size: 12px; font-weight: 700; color: #6A4A12; display: inline-block; transform: rotate(-1.5deg); }
+  nav.sidebar .links { display: flex; flex-direction: column; gap: 2px; }
+  nav.sidebar a {
+    display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 7px 12px; border-radius: 999px;
+    font-size: 13.5px; font-weight: 600; color: var(--ink); text-decoration: none;
+  }
+  nav.sidebar a .num { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--surface-2); color: var(--ink-2); font-size: 11.5px; font-weight: 800; flex: none; }
+  nav.sidebar a:hover { background: var(--surface-2); }
+  nav.sidebar a.active { background: var(--side-active-bg); color: var(--side-active-ink); }
+  nav.sidebar a.active .num { background: var(--primary); color: #fff; }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .nav-toggle { display: none; }
+
+  /* 본문 */
+  main { flex: 1; min-width: 0; padding: 32px 40px 80px; max-width: 980px; }
+  .hero { position: relative; margin: 8px 0 32px; padding: 30px 32px 26px; background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .hero::before { content: ""; position: absolute; top: -12px; left: 50%; width: 120px; height: 26px; margin-left: -60px; background: rgba(255,190,210,.75); transform: rotate(-4deg); border-radius: 3px; }
+  .hero h1 { margin: 0 0 12px; font-family: var(--font-display); font-weight: 400; font-size: 30px; line-height: 1.3; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { padding: 4px 12px; border-radius: 999px; background: var(--quote-bg); border: 1.5px solid var(--quote-line); color: var(--quote-ink); font-size: 13px; font-weight: 700; }
+
+  main section.card { margin-bottom: 28px; padding: 26px 30px 22px; background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); scroll-margin-top: 24px; }
+  main h2 { margin: 0 0 14px; padding-bottom: 10px; font-family: var(--font-display); font-weight: 400; font-size: 23px; border-bottom: 2px dashed var(--line); }
+  main h3 { margin: 22px 0 8px; font-size: 16.5px; color: var(--primary-text); }
+  main p { margin: 10px 0; }
+  main ul, main ol { margin: 8px 0 12px; padding-left: 22px; }
+  main li { margin: 4px 0; }
+  main li::marker { color: var(--primary); }
+  main strong { color: var(--primary-text); }
+  .table-wrap { overflow-x: auto; margin: 12px 0; border: 2px solid var(--line); border-radius: var(--radius-sm); }
+  main table { border-collapse: collapse; width: 100%; }
+  main th, main td { padding: 9px 12px; font-size: 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  main th { background: var(--surface-2); font-weight: 700; white-space: nowrap; }
+  main tr:last-child td { border-bottom: 0; }
+  main td + td, main th + th { border-left: 1px solid var(--line); }
+  main code { background: var(--quote-bg); color: var(--quote-ink); padding: 1px 6px; border-radius: 6px; font-size: 0.88em; }
+  main pre { background: #FFF8E1; border: 2px solid var(--timer-line); color: var(--ink); padding: 16px 18px; border-radius: var(--radius-sm); overflow-x: auto; line-height: 1.55; box-shadow: 0 4px 0 #EFC765; }
+  main pre code { background: none; color: inherit; padding: 0; font-size: 13px; }
+  .foot { text-align: center; color: var(--ink-2); font-size: 12.5px; }
+
+  @media (max-width: 860px) {
+    .layout { flex-direction: column; }
+    nav.sidebar { position: sticky; top: 0; z-index: 5; align-self: stretch; width: auto; height: auto; max-height: 100vh; margin: 0; padding: 10px 16px; border-radius: 0 0 24px 24px; border-top: 0; }
+    .brand { padding: 0; }
+    nav.sidebar .meta { display: none; }
+    .nav-toggle { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; min-height: 44px; padding: 0 16px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface-2); color: var(--ink); font: 700 13.5px var(--font-ui); cursor: pointer; }
+    nav.sidebar .links { display: none; margin-top: 10px; }
+    nav.sidebar.open .links { display: flex; }
+    main { padding: 20px 16px 60px; }
+    .hero { padding: 24px 20px 20px; }
+    .hero h1 { font-size: 24px; }
+    main section.card { padding: 20px 18px 16px; scroll-margin-top: 80px; }
+  }
+  @media print {
+    body { background: #fff; }
+    nav.sidebar { display: none; }
+    main { max-width: none; padding: 0; }
+    main section.card, .hero { box-shadow: none; break-inside: avoid-page; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="sidebar" id="sidebar" aria-label="목차">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+      </span>
+      <h1>여행 수첩<small>Travel Notebook</small></h1>
+      <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks">목차</button>
+    </div>
+    <div class="meta">개발 보고서 v1 · 2026-12-13</div>
+    <div class="links" id="navLinks">
+      <a href="#sec-1"><span class="num">1</span>개요</a>
+      <a href="#sec-2"><span class="num">2</span>목표 및 배경</a>
+      <a href="#sec-3"><span class="num">3</span>주요 기능</a>
+      <a href="#sec-4"><span class="num">4</span>기술 스택 및 아키텍처</a>
+      <a href="#sec-5"><span class="num">5</span>개발 과정 (타임라인)</a>
+      <a href="#sec-6"><span class="num">6</span>주요 의사결정과 이유</a>
+      <a href="#sec-7"><span class="num">7</span>문제 해결 기록</a>
+      <a href="#sec-8"><span class="num">8</span>보안/성능 고려사항</a>
+      <a href="#sec-9"><span class="num">9</span>테스트 및 검증</a>
+      <a href="#sec-10"><span class="num">10</span>배포</a>
+      <a href="#sec-11"><span class="num">11</span>알려진 한계</a>
+      <a href="#sec-12"><span class="num">12</span>향후 업데이트 계획</a>
+    </div>
+  </nav>
+  <main id="content">
+    <header class="hero">
+      <h1>여행 수첩 개발 보고서 (v1)</h1>
+      <div class="chips"><span class="chip">작성일: 2026-12-13</span><span class="chip">버전: v1</span></div>
+    </header>
+    <section id="sec-1" class="card">
+      <h2>1. 개요</h2>
+<div class="table-wrap"><table><thead><tr><th>항목</th><th>내용</th></tr></thead><tbody><tr><td>앱 이름</td><td>여행 수첩 (Travel Notebook)</td></tr><tr><td>한 줄 소개</td><td>하루에 사진 세 장과 세 줄 글만 골라 남기는, 가볍고 감성적인 여행 수첩</td></tr><tr><td>대상 사용자</td><td>여행 사진은 많지만 정리할 시간이 없는 개인 여행자 (당분간 개발자 본인만 사용)</td></tr><tr><td>개발 기간</td><td>2026-12-05 ~ 2026-12-13 (9일, 커밋 43개)</td></tr><tr><td>배포 주소</td><td>https://travel-notebook-poguni.vercel.app</td></tr><tr><td>저장소</td><td>github.com/poguni/travel-notebook</td></tr><tr><td>규모</td><td>앱 코드(TS·TSX) 약 12,000줄, CSS 약 5,500줄, 화면 13개 + 로그인 화면 4개</td></tr></tbody></table></div>
+    </section>
+    <section id="sec-2" class="card">
+      <h2>2. 목표 및 배경</h2>
+<h3>문제</h3>
+<ul><li>여행 사진은 스마트폰 앨범에 수백 장씩 쌓이지만 다시 꺼내 정리하는 일은 드뭅니다.</li><li>기존 저널 앱은 기능이 많고 글을 길게 써야 해서 기록이 중간에 끊기기 쉽습니다.</li><li>일정·경비·준비물·장소가 여러 앱에 흩어져 여행 하나를 한곳에서 돌아보기 어렵습니다.</li></ul>
+<h3>해결 방향 (핵심 가치)</h3>
+<ul><li><strong>세 장의 규칙</strong>: 하루 사진을 기본 세 장, 글을 세 줄로 제한합니다. 고르는 과정이 곧 회상이 되고, 기록 부담이 작아 끝까지 이어 쓸 수 있습니다.</li><li><strong>종이 수첩 경험</strong>: 책장, 표지, 쪽 넘기기, 티켓·스탬프·마스킹 테이프 꾸미기로 아날로그 수첩을 넘겨 보는 즐거움을 줍니다.</li><li><strong>여행 하나에 모든 기록</strong>: 여행 전(준비물·일정), 여행 중(경비·장소), 여행 후(일기·통계)를 여행 단위로 묶습니다.</li><li><strong>어디서나 같은 수첩</strong>: 데스크톱에서 쓰고 스마트폰에서 바로 이어 봅니다.</li></ul>
+<h3>이번 범위에서 하지 않은 것</h3>
+<ul><li>다른 사용자와 공유·공동 편집, 소셜 기능</li><li>항공·숙소 예약 연동, 환율·날씨 자동 조회</li><li>네이티브 앱(iOS·Android)</li></ul>
+    </section>
+    <section id="sec-3" class="card">
+      <h2>3. 주요 기능</h2>
+<p>PRD의 P0·P1 기능 15개를 모두 구현했습니다.</p>
+<div class="table-wrap"><table><thead><tr><th>번호</th><th>기능</th><th>내용</th></tr></thead><tbody><tr><td>F-01</td><td>회원가입·로그인</td><td>이메일+비밀번호, 비밀번호 재설정(PKCE), 로그아웃, 이 앱 데이터만 모두 삭제</td></tr><tr><td>F-02</td><td>책장</td><td>여행을 책 표지로 꽂아 보기, 최근·오래된·제목순 정렬, 연도·태그 거르기, 요약 수치</td></tr><tr><td>F-03</td><td>여행 표지</td><td>제목·기간(최대 90일)·표지 색 8가지·표지 스탬프·여행지·코드·도장 이름·태그·통화·환율·예산, 기간 변경 시 밀려나는 쪽 확인</td></tr><tr><td>F-04</td><td>날짜별 쪽</td><td>사진(끌어다 놓기, 순서 바꾸기, 설명, 표지 사진, 다른 사진으로 바꾸기)과 세 줄 기록(줄당 60자, 자동 저장과 저장 상태 표시), 화살표 키·쪽 모서리·스와이프로 넘기기</td></tr><tr><td>F-05</td><td>기록 제한</td><td>여행마다 하루 사진 1~9장, 기록 1~10줄. 줄여도 기존 기록은 보존</td></tr><tr><td>F-06</td><td>꾸미기</td><td>테마별 티켓(비행기·기차·버스·배), 스탬프 24종, 마스킹 테이프(색 6·무늬 4), 끌기·돌리기·키보드 조작, 쪽당 5개 제한, 자동 쪽 도장</td></tr><tr><td>F-07</td><td>날씨·기분 도장</td><td>날씨 7종, 기분 5단계</td></tr><tr><td>F-08</td><td>태그와 검색</td><td>책장 태그 거르기, 여행 제목·여행지·세 줄 기록·장소·일정 검색(DB 함수 <code>tn_search</code>)</td></tr><tr><td>F-09</td><td>지도와 동선</td><td>장소 이름 검색(OpenStreetMap)·지도 핀 꽂기, 날짜별 색 동선, 하루 골라 보기, 오늘의 동선 작은 지도</td></tr><tr><td>F-10</td><td>경비 가계부</td><td>원화·현지 통화 지출, 입력 당시 환율 저장, 분류별 비율·날짜별 합계·하루 평균·예산 사용률, 빠른 입력 시트</td></tr><tr><td>F-11</td><td>준비물</td><td>분류 6가지, 진행률, 국내·해외 기본 목록, 다른 여행 목록 불러오기</td></tr><tr><td>F-12</td><td>일정</td><td>날짜별 시각·제목·메모, 장소 연결(지도 핀에 표시), 완료 체크 → 그날 쪽에 "끝낸 일정"</td></tr><tr><td>F-13</td><td>통계</td><td>여행 횟수·일수·가장 긴 여행, 여행지·장소 수, 쪽·사진 수, 연도별, 경비(분류·여행별), 날씨·기분 분포(DB 함수 <code>tn_stats</code>)</td></tr><tr><td>F-14</td><td>데이터 내보내기</td><td>모든 기록을 JSON 파일 하나로 (사진은 저장 위치만)</td></tr><tr><td>F-19</td><td>테마 3종</td><td>종이 수첩·항공 여행·말랑 깜찍. 새로 고침 없이 바뀌고 계정에 저장</td></tr></tbody></table></div>
+<p>계획에 없던 기능도 더했습니다.</p>
+<ul><li><strong>사진 화질 설정</strong>: 기본(1600px·약 300KB)·선명하게(2048px)·가장 선명하게(2560px). 저장 공간 1GB를 다른 앱과 함께 쓰는 점을 고려해 사용자가 직접 고르게 했습니다.</li><li><strong>표시 이름</strong>: 책장 제목이 "○○의 책장"이 됩니다.</li><li><strong>찾을 수 없는 쪽 화면</strong>, <strong>본문으로 건너뛰기 링크</strong></li></ul>
+    </section>
+    <section id="sec-4" class="card">
+      <h2>4. 기술 스택 및 아키텍처</h2>
+<div class="table-wrap"><table><thead><tr><th>영역</th><th>선택</th><th>이유</th></tr></thead><tbody><tr><td>화면</td><td>React 19 + Vite 8 + TypeScript(strict)</td><td>빠른 개발 서버와 빌드, 타입으로 DB 구조와 화면을 함께 지킴</td></tr><tr><td>화면 이동</td><td>React Router 8 (데이터 라우터)</td><td>화면별 코드 분할(<code>lazy</code>)과 미리 받기(<code>loader</code>)를 같은 곳에서 처리</td></tr><tr><td>서버 데이터</td><td>TanStack Query 5</td><td>캐시·다시 불러오기·낙관적 갱신, 같은 키로 미리 받은 데이터를 화면이 이어받음</td></tr><tr><td>백엔드</td><td>Supabase (Auth, Postgres, Storage)</td><td>별도 서버 없이 인증·DB·사진 저장, RLS로 사용자별 데이터 보호</td></tr><tr><td>지도</td><td>Leaflet + react-leaflet + OpenStreetMap</td><td>무료, 키 없이 사용, 장소 검색은 Nominatim</td></tr><tr><td>꾸미기 끌기</td><td>@dnd-kit/react</td><td>사진 순서 바꾸기와 키보드 접근성</td></tr><tr><td>사진 처리</td><td>캔버스 축소 + exifr</td><td>올리기 전에 크기를 줄이고 위치 정보를 지움, 촬영 시각만 읽음</td></tr><tr><td>배포</td><td>Vercel</td><td>GitHub 푸시마다 자동 배포, SPA 새로 고침 대응</td></tr><tr><td>테스트</td><td>Vitest, Playwright, axe-core, Lighthouse</td><td>단위·화면·접근성·성능을 자동으로 확인</td></tr></tbody></table></div>
+<h3>구조</h3>
+<pre><code>브라우저 (React SPA, Vercel 정적 배포)
+ ├─ supabase-js ──&gt; Supabase Auth (이메일+비밀번호, PKCE)
+ ├─ supabase-js ──&gt; Postgres  tn_ 테이블 8개 + RLS, RPC tn_search·tn_stats
+ ├─ supabase-js ──&gt; Storage   tn-photos 버킷 (사용자 폴더별 정책, 서명 주소)
+ └─ Leaflet     ──&gt; OpenStreetMap 타일 / Nominatim 검색</code></pre>
+<h3>데이터 모델</h3>
+<div class="table-wrap"><table><thead><tr><th>테이블</th><th>내용</th></tr></thead><tbody><tr><td><code>tn_settings</code></td><td>테마, 표시 이름, 사진 화질, 마지막으로 연 여행</td></tr><tr><td><code>tn_trips</code></td><td>여행 표지 정보, 기록 제한, 통화·환율·예산</td></tr><tr><td><code>tn_days</code></td><td>날짜별 쪽: 세 줄 기록, 날씨, 기분, 꾸미기(JSON)</td></tr><tr><td><code>tn_photos</code></td><td>사진 경로·썸네일·설명·순서·촬영 시각</td></tr><tr><td><code>tn_places</code></td><td>장소 이름·위치·방문 시각·메모·순서</td></tr><tr><td><code>tn_expenses</code></td><td>지출 금액·통화·당시 환율·분류·결제 수단</td></tr><tr><td><code>tn_checklist_items</code></td><td>준비물 이름·분류·체크·순서</td></tr><tr><td><code>tn_plans</code></td><td>일정 날짜·시각·제목·메모·연결 장소·완료</td></tr></tbody></table></div>
+<h3>폴더 구성</h3>
+<pre><code>src/app          라우터, 레이아웃, 공용 캐시, 미리 받기
+src/components   책 표지, 대화상자, 장식, 아이콘, 스탬프 목록
+src/features     auth, bookshelf, trips, days, places, expenses,
+                 checklist, plans, search, stats, settings
+src/lib          Supabase 클라이언트, 날짜, 사진 처리, 현재 여행 규칙
+src/styles       디자인 토큰과 테마 3종 (data-theme CSS 변수)
+supabase/migrations   DB 구조 SQL 8개
+tests/e2e        화면·반응형·접근성 테스트 (가짜 백엔드)
+tests/perf       Lighthouse·배포 확인</code></pre>
+    </section>
+    <section id="sec-5" class="card">
+      <h2>5. 개발 과정 (타임라인)</h2>
+<p>구현 계획의 마일스톤 M0~M7 순서로, 단계마다 "구현 → 검사(포맷·린트·빌드·단위·화면 테스트·스크린샷) → 한국어 보고 → 사용자가 직접 커밋"을 반복했습니다.</p>
+<div class="table-wrap"><table><thead><tr><th>날짜</th><th>단계</th><th>한 일</th></tr></thead><tbody><tr><td>12-05</td><td>기획</td><td>PRD·디자인 가이드·시안 3종·구현 계획 작성, 인터뷰로 결정 사항 반영</td></tr><tr><td>12-05</td><td>M0 준비</td><td>Vite 프로젝트, 세 테마 토큰과 레이아웃, Supabase 스키마·RLS, 로그인·가입 화면</td></tr><tr><td>12-06</td><td>M1 핵심 수첩</td><td>책장과 표지, 날짜별 쪽(사진·세 줄·자동 저장), 사진 끌어다 놓기·바꾸기, 기록 제한, 오늘 쪽 바로 가기</td></tr><tr><td>12-06 ~ 12-08</td><td>M2 꾸미기</td><td>날씨·기분 도장, 테마별 티켓, 스탬프·테이프, 자유 배치(끌기·돌리기·키보드), 쪽 도장, 쪽 넘김 효과</td></tr><tr><td>12-08</td><td>M3 지도</td><td>장소 기록, 위치 입력(핀·검색), 여행 지도와 동선, 오늘의 동선 작은 지도</td></tr><tr><td>12-09 ~ 12-10</td><td>M4 경비</td><td>지출 기록(당시 환율 저장), 합계·비율·예산, 날짜별 쪽 "오늘 쓴 돈"</td></tr><tr><td>12-10</td><td>M5 준비</td><td>준비물 체크리스트, 일정(장소 연결·완료), 끝낸 일정 표시</td></tr><tr><td>12-10 ~ 12-11</td><td>M6 돌아보기</td><td>검색(<code>tn_search</code>), 통계(<code>tn_stats</code>), JSON 내보내기, 설정(표시 이름·모두 삭제·사진 화질)</td></tr><tr><td>12-11 ~ 12-12</td><td>M7 점검</td><td>반응형(39개 조합), 접근성(axe-core·44px·키보드), 성능(코드 분할·글꼴·Lighthouse)</td></tr><tr><td>12-12</td><td>M7 배포</td><td>Vercel 배포, 배포 주소 Lighthouse에서 미달 3곳 발견 → 미리 받기로 해결</td></tr><tr><td>12-13</td><td>마무리</td><td>맞춤법 점검 반영, 사용법·운영 안내서·README, 마이그레이션 파일 이름 정리</td></tr></tbody></table></div>
+    </section>
+    <section id="sec-6" class="card">
+      <h2>6. 주요 의사결정과 이유</h2>
+<h3>여러 앱이 함께 쓰는 Supabase 프로젝트</h3>
+<ul><li><strong>결정</strong>: 새 프로젝트를 만들지 않고 기존 "Travel Apps" 프로젝트를 다른 여행 앱과 함께 씁니다. 이 앱의 것은 모두 <code>tn_</code> 접두어와 <code>tn-photos</code> 버킷으로 구분합니다.</li><li><strong>이유</strong>: 무료 요금제의 프로젝트 수 제한, 같은 계정으로 여러 여행 앱에 로그인하는 편의.</li><li><strong>지킨 규칙</strong>: 다른 앱의 테이블·인증 설정(Site URL)은 건드리지 않고 Redirect URL만 추가. "데이터 모두 삭제"도 로그인 계정은 남기고 이 앱 데이터만 지움. 브라우저에는 publishable 키만 둠.</li></ul>
+<h3>처음부터 Supabase, localStorage 단계 생략</h3>
+<ul><li>데스크톱과 스마트폰에서 같은 수첩을 보는 것이 핵심 목표라, 나중에 옮기는 비용보다 처음부터 서버 저장이 낫다고 판단했습니다.</li></ul>
+<h3>검색·통계는 DB 함수(RPC)로</h3>
+<ul><li>여러 테이블을 훑어 합치는 일을 브라우저에서 하면 데이터를 전부 내려받아야 합니다. <code>security invoker</code> 함수로 만들어 RLS가 그대로 적용되게 하고, 검색어의 <code>%</code>·<code>_</code>는 이스케이프했습니다.</li></ul>
+<h3>지출마다 입력 당시 환율 저장</h3>
+<ul><li>여행 환율을 나중에 바꿔도 이미 적은 지출의 원화 금액이 흔들리지 않게 했습니다.</li></ul>
+<h3>테마는 CSS 변수, 화면 구조는 하나</h3>
+<ul><li><code>data-theme</code> 속성 하나로 색·글꼴·모서리·장식만 바뀌고 컴포넌트는 같습니다. 테마를 바꿔도 기능과 버튼 위치가 그대로입니다. 글꼴은 현재 테마 것만, 400·700 굵기만 불러옵니다.</li></ul>
+<h3>사진은 올리기 전에 줄이기</h3>
+<ul><li>공용 저장 공간 1GB를 아끼려고 캔버스로 다시 그려 줄입니다(기본 긴 변 1600px, 썸네일 400px). 다시 그리면 위치 정보가 사라져 개인정보 보호에도 도움이 됩니다. 화질은 사용자가 설정에서 고를 수 있게 했습니다.</li></ul>
+<h3>화면 테스트는 가짜 백엔드로</h3>
+<ul><li>실제 서버를 쓰면 공용 프로젝트에 테스트 데이터가 쌓이고 느립니다. Playwright가 Supabase 요청을 가로채 가짜 응답을 주는 <code>fakeDb</code>를 만들고, 보안 규칙(RLS)은 실제 서버에서 SQL 트랜잭션으로 따로 확인한 뒤 되돌렸습니다.</li></ul>
+<h3>커밋은 사용자가 직접</h3>
+<ul><li>개발자가 단계마다 결과를 확인하고 직접 커밋할 수 있도록, Claude는 커밋 시점과 한국어 커밋 메시지만 안내했습니다.</li></ul>
+    </section>
+    <section id="sec-7" class="card">
+      <h2>7. 문제 해결 기록</h2>
+<div class="table-wrap"><table><thead><tr><th>문제</th><th>원인</th><th>해결</th></tr></thead><tbody><tr><td>표시 이름 저장 뒤 "저장했어요" 문구가 사라짐</td><td>양식 컴포넌트의 <code>key</code>가 이름이라, 저장하면 새로 그려짐</td><td><code>key</code>를 없애고, 불러오기 상태가 바뀔 때만 새로 그리게 함</td></tr><tr><td>"데이터 모두 삭제" 테스트에서 다른 사용자 여행이 보임</td><td>가짜 DB는 RLS를 흉내 내지 않음</td><td>테스트에서 확인 전에 가짜 행을 비우고, RLS는 실제 서버 SQL로 확인</td></tr><tr><td>접근성 검사: 책 표지·작은 지도·지도 핀의 이름이 보이는 글자와 다름</td><td><code>aria-label</code>이 화면 글자(표지 글자, 핀 번호)를 덮어씀</td><td>화면 낭독기 전용 숨은 글자(<code>.sr-only</code>)로 바꿈. 핀 HTML에 넣는 장소 이름은 이스케이프</td></tr><tr><td>통계 링크 명도 대비 4.3:1</td><td>강조색이 배경에 비해 옅음</td><td>본문 색 + 밑줄로 4.5:1 이상</td></tr><tr><td>경로 링크·일정 체크 상자가 44px보다 작음</td><td>글자 크기만큼만 누를 수 있음</td><td>안쪽 여백을 넓히고 같은 크기의 음수 바깥 여백으로 줄 간격 유지. 체크 상자는 44px 라벨로 감쌈</td></tr><tr><td>처음 받는 JS가 288KB(압축)</td><td>모든 화면과 EXIF 도구가 한 파일에</td><td>화면별 <code>lazy</code> 분할, EXIF 도구는 사진 올릴 때만 <code>import()</code>, 공통 라이브러리 분리 → 182KB</td></tr><tr><td>지도 화면 레이아웃 흔들림(CLS 0.22)</td><td>지도를 불러온 뒤 아래 목록이 밀려 내려감</td><td>불러오는 동안 지도 높이만큼 자리를 미리 잡음 → 0.02</td></tr><tr><td>배포 주소에서 하루 쪽 Lighthouse 77점</td><td>화면 파일(53KB)을 다 받은 뒤에야 데이터 요청 시작</td><td>경로 <code>loader</code>에서 화면 파일과 데이터를 동시에 요청 → 100점</td></tr><tr><td>미리 받은 데이터가 바로 지워짐</td><td>앱을 켤 때 로그인 확인이 끝나면 캐시를 비우던 코드</td><td>실제로 계정이 바뀔 때만 비우도록 변경</td></tr><tr><td>마이그레이션 파일 이름이 서버 기록과 다름</td><td>적용할 때 서버가 시각으로 버전을 매김</td><td>파일 이름을 서버 버전에 맞춤</td></tr><tr><td>Playwright 브라우저가 가끔 사라짐</td><td>로컬 캐시 문제</td><td><code>npx playwright install chromium</code>으로 다시 설치</td></tr></tbody></table></div>
+    </section>
+    <section id="sec-8" class="card">
+      <h2>8. 보안/성능 고려사항</h2>
+<h3>보안·개인정보</h3>
+<ul><li>모든 <code>tn_</code> 테이블에 RLS: 자기 <code>user_id</code> 행만 읽고 쓸 수 있습니다. 실제 서버에서 가짜 사용자 두 명으로 확인했습니다.</li><li>사진 버킷은 비공개이고 사용자 폴더별 정책을 둡니다. 화면에는 1시간짜리 서명 주소로만 보여 줍니다.</li><li>브라우저와 저장소에는 publishable 키만 있습니다. secret·service_role 키는 쓰지 않습니다.</li><li>DB 함수는 <code>security invoker</code>, <code>search_path</code> 고정, <code>anon</code> 실행 권한 회수.</li><li>사진은 다시 그려 올리므로 GPS 위치 정보가 남지 않습니다.</li><li>Supabase 보안 점검(advisors)에서 이 앱이 새로 만든 경고는 없습니다.</li></ul>
+<h3>성능</h3>
+<ul><li>화면별 코드 분할, 지도·EXIF 지연 불러오기, 공통 라이브러리 분리(배포 뒤에도 브라우저 캐시 재사용)</li><li>빌드 파일 1년 캐시(<code>immutable</code>), 없는 빌드 파일은 404</li><li>여행 화면은 화면 파일과 첫 데이터를 동시에 요청</li><li>불러오는 동안에도 같은 높이를 잡아 레이아웃 흔들림 방지</li></ul>
+<div class="table-wrap"><table><thead><tr><th>배포 주소 Lighthouse (모바일)</th><th>결과</th></tr></thead><tbody><tr><td>성능</td><td>14개 화면 모두 85점 이상 (최저 준비물 87점, 하루 쪽 100점)</td></tr><tr><td>접근성</td><td>14개 화면 모두 100점</td></tr></tbody></table></div>
+    </section>
+    <section id="sec-9" class="card">
+      <h2>9. 테스트 및 검증</h2>
+<div class="table-wrap"><table><thead><tr><th>종류</th><th>도구</th><th>규모·결과</th></tr></thead><tbody><tr><td>단위</td><td>Vitest</td><td>22개 파일, 153개 테스트 통과 (날짜·기간 변경, 기록 제한, 환율·합계, 현재 여행 규칙, 꾸미기 제한, 사진 크기, 검색·통계 규칙, 내보내기)</td></tr><tr><td>화면</td><td>Playwright</td><td>스마트폰 390px·태블릿 768px·데스크톱 1440px × 132개 = 388개 통과, 8개는 특정 너비에만 해당해 건너뜀</td></tr><tr><td>반응형</td><td>Playwright</td><td>13개 화면 × 3테마 × 3너비에서 가로 스크롤 없음, 스크린샷 저장</td></tr><tr><td>접근성</td><td>axe-core + 직접 만든 검사</td><td>WCAG 2.1 A·AA, 누르는 영역 44px, 열린 양식·대화상자, 키보드 건너뛰기</td></tr><tr><td>성능</td><td>Lighthouse</td><td>빌드 결과와 배포 주소 모두 측정(<code>npm run perf</code>)</td></tr><tr><td>배포</td><td>Playwright</td><td>새로 고침 rewrites, 빌드 파일 캐시, 없는 파일 404</td></tr><tr><td>보안</td><td>실제 서버 SQL</td><td>다른 사용자 데이터 차단, 검색어 이스케이프, 빈 계정 통계 — 트랜잭션 안에서 확인 후 되돌림</td></tr></tbody></table></div>
+<ul><li>단계마다 포맷(Prettier)·린트(ESLint)·타입 검사·빌드를 함께 돌렸습니다.</li><li>알려진 불안정 테스트 1개(사진 끌기 순서 바꾸기)는 가끔 실패하지만 다시 돌리면 통과합니다.</li></ul>
+    </section>
+    <section id="sec-10" class="card">
+      <h2>10. 배포</h2>
+<ul><li><strong>주소</strong>: https://travel-notebook-poguni.vercel.app</li><li><strong>방식</strong>: GitHub <code>main</code> 푸시 → Vercel 자동 빌드·배포. 환경 변수는 <code>VITE_SUPABASE_URL</code>, <code>VITE_SUPABASE_ANON_KEY</code>(publishable 키)</li><li><strong><code>vercel.json</code></strong>: 화면 주소 새로 고침 대응(<code>/assets/</code> 제외 rewrites), 빌드 파일 1년 캐시</li><li><strong>Supabase</strong>: Redirect URLs에 배포 주소 추가(Site URL은 그대로)</li><li><strong>안내서</strong>: 배포(<code>deploy.md</code>), Supabase 설정(<code>supabase-setup.md</code>), 운영(<code>operations.md</code>), 사용법(<code>usage.md</code>)</li></ul>
+    </section>
+    <section id="sec-11" class="card">
+      <h2>11. 알려진 한계</h2>
+<ul><li><strong>사진은 내보내기에 들어가지 않습니다.</strong> JSON에는 저장 위치만 있고, 앱 안에서 JSON을 다시 불러오는 기능도 없습니다.</li><li><strong>무료 요금제 제약</strong>: Supabase 프로젝트는 7일 동안 사용이 적으면 일시 중지되고(90일 안에 다시 켜야 함), DB 백업 파일을 받을 수 없습니다. 저장 공간 1GB를 다른 여행 앱과 함께 씁니다.</li><li><strong>인터넷이 필요합니다.</strong> 오프라인에서는 읽기·쓰기가 되지 않습니다.</li><li><strong>혼자 쓰는 앱입니다.</strong> 공유·공동 편집이 없습니다.</li><li><strong>통계의 "방문 국가·도시 수"</strong>는 여행마다 적은 여행지 문구의 가짓수로 셉니다. 국가·도시를 따로 고르는 칸이 없습니다.</li><li><strong>환율과 날씨는 직접 입력</strong>합니다.</li><li><strong>화면 테스트는 가짜 백엔드</strong>라 실제 Supabase 응답 지연이나 서버 오류 상황은 일부만 확인했습니다. JSON 내보내기는 실제 계정으로 시험하지 않았습니다.</li><li><strong>기본 메일 발송 한도</strong>가 낮아 가입·재설정 메일이 늦거나 안 올 수 있습니다.</li><li>데스크톱 하루 쪽에서 띄어쓰기 없는 아주 긴 장소 이름이 좁게 줄바꿈됩니다.</li></ul>
+    </section>
+    <section id="sec-12" class="card">
+      <h2>12. 향후 업데이트 계획</h2>
+<p>PRD의 향후 과제(16장)와 P2 기능, 개발·배포 중 발견한 한계, 실제로 쓰면서 불편할 만한 점을 모아 우선순위와 버전으로 나눴습니다. 크기는 지금까지의 구현 속도를 기준으로 한 대략적인 작업량입니다(작음: 반나절, 중간: 1~2일, 큼: 3일 이상).</p>
+<h3>12.1 우선순위 기준</h3>
+<div class="table-wrap"><table><thead><tr><th>순위</th><th>기준</th></tr></thead><tbody><tr><td>1순위</td><td>기록을 잃지 않게 하는 것, 지금 쓰기에 불편한 것</td></tr><tr><td>2순위</td><td>핵심 가치(가볍게 남기고 다시 꺼내 보기)를 크게 키우는 것</td></tr><tr><td>3순위</td><td>있으면 좋은 것, 범위를 넓히는 것</td></tr><tr><td>아이디어</td><td>방향을 더 정해야 하는 것</td></tr></tbody></table></div>
+<h3>12.2 v1.1 — 안정화와 기록 지키기 (1순위, 1~2주)</h3>
+<div class="table-wrap"><table><thead><tr><th>항목</th><th>내용</th><th>크기</th></tr></thead><tbody><tr><td>배포 뒤 실사용 확인</td><td>기기 사이 동기화, 비밀번호 재설정 메일, 실제 계정 JSON 내보내기를 확인하고 나온 문제 수정</td><td>작음</td></tr><tr><td>사진 묶음 내려받기 (F-15)</td><td>여행 하나 또는 전체 사진을 ZIP으로. 쪽 날짜·순서대로 파일 이름(예: <code>DAY02_1_오사카성.jpg</code>). 브라우저에서 서명 주소로 받아 묶기</td><td>중간</td></tr><tr><td>JSON 가져오기(복원)</td><td>내보낸 JSON을 다시 넣는 기능. 같은 id면 건너뛰기/덮어쓰기 선택, 미리 보기 후 적용. 사진은 ZIP과 함께 넣으면 다시 올리기</td><td>큼</td></tr><tr><td>백업 알림</td><td>마지막 내보내기 날짜를 설정에 저장하고, 여행이 끝났거나 30일이 지나면 책장에 "백업해 둘까요?" 안내</td><td>작음</td></tr><tr><td>일시 중지 대비</td><td>앱이 Supabase에 연결되지 않으면 "서버가 잠들어 있을 수 있어요" 안내와 운영 안내서 위치를 보여 줌</td><td>작음</td></tr><tr><td>맞춤법 남은 항목</td><td>받침에 따라 틀리는 조사 3곳(이메일·검색어·요일 뒤), 띄어쓰기 1곳, 문구 일관성 정리</td><td>작음</td></tr><tr><td>작은 개선</td><td>긴 장소 이름 줄바꿈, 경비 화면 흔들림, 준비물·일정 화면도 목록 미리 받기, 불안정 테스트 안정화</td><td>작음</td></tr></tbody></table></div>
+<h3>12.3 v1.2 — 다시 꺼내 보기 (2순위, 2~4주)</h3>
+<p>핵심 가치인 "다시 꺼내 보는 즐거움"을 키우는 기능입니다.</p>
+<div class="table-wrap"><table><thead><tr><th>항목</th><th>내용</th><th>크기</th></tr></thead><tbody><tr><td>수첩 PDF·인쇄 (F-16)</td><td>여행 하나를 표지 + 날짜별 쪽(사진·세 줄·도장·꾸미기)으로 A5 인쇄용 레이아웃. 브라우저 인쇄(<code>@media print</code>)로 PDF 저장, 테마별 모양 유지</td><td>큼</td></tr><tr><td>PWA (F-17)</td><td>홈 화면 설치, 앱 아이콘·시작 화면, 지난 기록 오프라인 읽기(최근 연 여행과 썸네일 캐시). 쓰기는 온라인에서만</td><td>중간</td></tr><tr><td>사진 정보로 자동 추천</td><td>촬영 시각으로 어느 날 쪽에 넣을지 추천, (사용자가 허락하면) 촬영 위치로 장소 추천. 지금은 위치를 지우므로, 지우기 전에 장소 후보만 만들고 원본 위치는 저장하지 않음</td><td>중간</td></tr><tr><td>"작년 오늘" 돌아보기</td><td>책장 위에 1년 전 오늘의 쪽(사진 한 장 + 첫 줄)을 보여 줌</td><td>작음</td></tr><tr><td>여행 한 장 요약</td><td>여행이 끝나면 대표 사진 3장, 동선 지도, 총 경비, 날씨를 한 장 카드로 만들어 이미지로 저장</td><td>중간</td></tr><tr><td>통계 보강</td><td>국가·도시를 따로 고르는 칸(여행지 입력 시 목록 제안)을 더해 방문 국가·도시 수를 정확히, 방문 국가 지도</td><td>중간</td></tr></tbody></table></div>
+<h3>12.4 v1.3 — 함께 보기와 편의 (3순위)</h3>
+<div class="table-wrap"><table><thead><tr><th>항목</th><th>내용</th><th>크기</th></tr></thead><tbody><tr><td>읽기 전용 공유 링크 (F-18)</td><td>여행 하나를 추측할 수 없는 토큰 주소로 공유. 로그인 없이 읽기만. 경비·메모는 숨김 선택. 링크 끄기·다시 만들기. RLS로 토큰이 맞는 여행만 읽히게 하는 별도 DB 함수와 사진 서명 주소 발급이 필요</td><td>큼</td></tr><tr><td>환율 자동 조회 (선택)</td><td>여행 만들 때 오늘 환율을 불러와 채워 주기. 무료 환율 API, 사용자가 고칠 수 있게 유지</td><td>작음</td></tr><tr><td>날씨 자동 조회 (선택)</td><td>지난 날짜와 장소 위치로 과거 날씨를 불러와 도장 추천. 자동으로 찍지 않고 제안만</td><td>중간</td></tr><tr><td>어두운 화면 모드</td><td>테마마다 어두운 색 토큰 추가, 시스템 설정 따르기·직접 고르기</td><td>중간</td></tr><tr><td>나만의 테마</td><td>강조색·종이색을 고르는 간단한 테마 편집 (명도 대비 4.5:1 자동 확인)</td><td>중간</td></tr><tr><td>영어 화면</td><td>화면 문구를 한곳에 모으고(i18n) 영어 번역. 날짜·금액 형식도 언어에 맞춤</td><td>큼</td></tr></tbody></table></div>
+<h3>12.5 아이디어 단계</h3>
+<ul><li><strong>동행자 공동 편집</strong>: 같은 여행을 여럿이 함께 쓰기. 권한(보기·쓰기), 동시에 고칠 때 충돌 처리, RLS 구조 변경이 필요해 별도 설계가 먼저입니다.</li><li><strong>음성으로 세 줄 쓰기</strong>: 여행 중 걸으면서 말로 기록하기.</li><li><strong>꾸미기 늘리기</strong>: 계절·도시별 스탬프 묶음, 사용자가 사진으로 만드는 스티커.</li><li><strong>다른 여행 앱과 연결</strong>: 같은 Supabase 프로젝트를 쓰는 다른 여행 앱의 일정·장소를 불러오기.</li><li><strong>네이티브 앱</strong>: PWA로 충분한지 써 본 뒤 판단.</li></ul>
+<h3>12.6 업데이트할 때 지킬 것</h3>
+<ul><li><strong>공용 프로젝트 규칙 유지</strong>: 새 테이블·함수·버킷은 <code>tn_</code>·<code>tn-</code> 접두어, 인증 설정은 Redirect URL 추가만. 공유 링크처럼 로그인하지 않은 사용자가 읽는 기능은 다른 앱 데이터에 닿지 않는지 실제 서버 SQL로 먼저 확인합니다.</li><li><strong>저장 공간</strong>: ZIP·PDF·사진 정보 추천은 새 파일을 서버에 저장하지 않고 브라우저에서 만들어 내려받게 합니다. 1GB를 다른 앱과 함께 쓰기 때문입니다.</li><li><strong>가벼움 유지</strong>: 새 기능도 "하루 세 장·세 줄"의 가벼움을 해치지 않게, 선택 기능은 기본으로 꺼 둡니다.</li><li><strong>기존 검사 통과</strong>: 새 화면은 화면 목록(<code>screensFor</code>)에 넣어 반응형·접근성 점검과 Lighthouse 기준(성능 85·접근성 90)을 통과해야 합니다. 여행 화면은 <code>loader</code> 미리 받기를 붙입니다.</li><li><strong>문서 갱신</strong>: 마이그레이션은 서버 버전과 같은 파일 이름으로 저장하고 <code>supabase-setup.md</code> 표에 더합니다. 사용법·운영 안내서도 함께 고칩니다.</li></ul>
+<h3>12.7 추천 순서 요약</h3>
+<ol><li>배포 뒤 실사용 확인과 작은 수정 (지금 바로)</li><li>사진 ZIP 내려받기와 백업 알림 (기록 지키기의 빈틈 메우기)</li><li>JSON 가져오기 (백업을 실제로 되살릴 수 있게)</li><li>PWA와 수첩 PDF (다시 꺼내 보기)</li><li>사진 정보 자동 추천, 작년 오늘 (기록을 더 가볍게)</li><li>공유 링크, 어두운 모드, 영어 화면 (범위 넓히기)</li></ol>
+    </section>
+    <p class="foot">여행 수첩 · 개발 보고서 v1</p>
+  </main>
+</div>
+<script>
+  const sidebar = document.getElementById('sidebar');
+  const toggle = document.getElementById('navToggle');
+  const links = document.querySelectorAll('nav.sidebar a');
+  const sections = [...links].map(a => document.querySelector(a.getAttribute('href')));
+  const setActive = (id) => links.forEach(a => {
+    const on = a.getAttribute('href') === '#' + id;
+    a.classList.toggle('active', on);
+    if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+  });
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => { if (entry.isIntersecting) setActive(entry.target.id); });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+  sections.forEach((el) => el && observer.observe(el));
+  // 모바일: 목차 접기·펼치기, 항목을 누르면 접는다
+  toggle.addEventListener('click', () => {
+    const open = sidebar.classList.toggle('open');
+    toggle.setAttribute('aria-expanded', String(open));
+  });
+  links.forEach(a => a.addEventListener('click', () => {
+    setActive(a.getAttribute('href').slice(1));
+    sidebar.classList.remove('open');
+    toggle.setAttribute('aria-expanded', 'false');
+  }));
+  if (sections[0]) setActive(sections[0].id);
+</script>
+</body>
+</html>
