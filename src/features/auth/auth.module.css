@@ -1,21 +1,60 @@
+/*
+ * 페이퍼 아트 배경 (16:9). 그림 세로 약 49%부터 가운데 아래가 빈 종이 자리라 카드를 그 위에 놓습니다.
+ * 그림 크기는 화면(창) 크기로 정합니다. 가입 화면처럼 카드가 길어 페이지가 늘어나도 그림과 카드 위치가 어긋나지 않게
+ * cover 대신 직접 계산하고, 그림 아래 끝은 종이 색으로 흐리게 이어 칠합니다.
+ * - 넓은 화면: 창을 덮는 크기 (너비 max(100vw, 177.78vh), 높이 max(56.25vw, 100vh)), 높이의 51% 아래에 카드
+ * - 좁은 세로 화면: 너비를 창의 2배로 키워 가운데(제목)를 보임 (높이 112.5vw), 그 49% ≈ 56vw 아래에 카드
+ */
 .screen {
+  --scene-paper: #fbeac7;
+  --scene-img: url('/travel-notebook-home.webp');
+  --scene-w: max(100vw, 177.78vh);
+  --scene-h: max(56.25vw, 100vh);
+  --scene-top: max(28.7vw, 51vh);
   min-height: 100vh;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 32px 16px;
+  padding: var(--scene-top) 16px 32px;
+  background-color: var(--scene-paper);
+  background-image:
+    linear-gradient(
+      to bottom,
+      transparent calc(var(--scene-h) - 72px),
+      var(--scene-paper) var(--scene-h)
+    ),
+    var(--scene-img);
+  background-position: center top;
+  background-size:
+    100% 100%,
+    var(--scene-w) auto;
+  background-repeat: no-repeat;
 }
+@media (max-aspect-ratio: 4/3) {
+  .screen {
+    --scene-img: url('/travel-notebook-home-800.webp');
+    --scene-w: 200vw;
+    --scene-h: 112.5vw;
+    --scene-top: 56vw;
+  }
+}
+@media (max-aspect-ratio: 4/3) and (min-width: 640px) {
+  .screen {
+    --scene-img: url('/travel-notebook-home.webp');
+  }
+}
+
 .card {
   width: 100%;
-  max-width: 420px;
+  max-width: 400px;
   background: var(--paper);
   color: var(--ink);
   border: var(--border-strong);
   border-radius: var(--r-page);
-  padding: 32px 30px;
+  padding: 24px 28px 18px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 :global([data-theme='paper']) .card {
   background-image: linear-gradient(#ece2cb 1px, transparent 1px);
@@ -30,25 +69,6 @@
   box-shadow: 0 8px 0 var(--ink);
 }
 
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.brandName {
-  display: block;
-  font-family: var(--font-head);
-  font-size: var(--brand-size);
-  font-weight: 700;
-  line-height: 1.1;
-}
-.brandSub {
-  display: block;
-  margin-top: 4px;
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  color: var(--ink-2);
-}
 .title {
   margin: 0;
   font-family: var(--font-head);
