@@ -2,7 +2,8 @@
 // 캔버스에 다시 그려 크기를 줄이면 위치 정보를 포함한 EXIF가 파일에서 모두 사라집니다.
 // 촬영 시각·카메라·촬영 설정·위치만 미리 읽어 tn_photos의 칸에 저장합니다.
 
-export const THUMB_SIZE = 400
+/** 썸네일 긴 변. 쪽 화면의 큰 사진 틀(폭 가득·높이 270px)을 고해상도 화면에서도 늘리지 않고 채우는 크기 */
+export const THUMB_SIZE = 800
 const THUMB_BYTES = 300 * 1024
 
 /**
@@ -145,19 +146,64 @@ async function readInfo(file: File): Promise<PhotoInfo> {
   }
 }
 
+/**
+ * 썸네일 경로: 보기용 파일 경로의 확장자 앞에 `_thumb800`을 붙입니다.
+ * 800px 썸네일 전에 만든 400px 썸네일은 `_thumb`라서 경로로 구분합니다.
+ */
+export function thumbPathFor(storagePath: string, ext: 'webp' | 'jpg'): string {
+  return `${storagePath.replace(/\.[^./]+$/, '')}_thumb800.${ext}`
+}
+
+/** 800px 썸네일 전에 만든(다시 만들 대상인) 썸네일인지 */
+export function isOldThumb(thumbPath: string): boolean {
+  return !/_thumb800\.(webp|jpg)$/.test(thumbPath)
+}
+
 function toBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob | null> {
   return new Promise((resolve) => canvas.toBlob(resolve, type, quality))
 }
 
-function draw(image: ImageBitmap, max: number): HTMLCanvasElement {
-  const size = fitSize(image.width, image.height, max)
+/**
+ * 크게 줄일 때 거치는 중간 크기(긴 변). 한 번에 크게 줄이면 가는 선이 계단처럼 깨지고 결이 거칠어지므로
+ * 반씩 줄이다가 목표의 2배 아래가 되면 마지막으로 맞춥니다. 예: 4000 → 2000 → 1000 → 800
+ */
+export function halvingSteps(from: number, to: number): number[] {
+  const steps: number[] = []
+  let size = from
+  while (size / 2 >= to) {
+    size = Math.round(size / 2)
+    steps.push(size)
+  }
+  if (steps.at(-1) !== to) steps.push(to)
+  return steps
+}
+
+function drawTo(source: CanvasImageSource, width: number, height: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
-  canvas.width = size.width
-  canvas.height = size.height
+  canvas.width = width
+  canvas.height = height
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new PhotoError('사진을 처리하지 못했어요. 다시 시도해 주세요.')
-  ctx.drawImage(image, 0, 0, size.width, size.height)
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(source, 0, 0, width, height)
   return canvas
+}
+
+function draw(image: ImageBitmap, max: number): HTMLCanvasElement {
+  const size = fitSize(image.width, image.height, max)
+  const long = Math.max(image.width, image.height)
+  let canvas: HTMLCanvasElement | null = null
+  for (const step of halvingSteps(long, Math.max(size.width, size.height))) {
+    const scale = step / long
+    const last = step === Math.max(size.width, size.height)
+    canvas = drawTo(
+      canvas ?? image,
+      last ? size.width : Math.round(image.width * scale),
+      last ? size.height : Math.round(image.height * scale),
+    )
+  }
+  return canvas ?? drawTo(image, size.width, size.height)
 }
 
 /** 목표 용량 아래가 될 때까지 화질을 조금씩 낮춥니다. */
@@ -204,6 +250,22 @@ export async function preparePhoto(
       THUMB_BYTES,
     )
     return { full, thumb, ext, width: fullCanvas.width, height: fullCanvas.height, info }
+  } finally {
+    image.close()
+  }
+}
+
+/**
+ * 이미 올린 사진의 썸네일을 보기용 파일로 다시 만듭니다 (설정 > 썸네일 다시 만들기).
+ * 형식은 보기용 파일을 따르고, WebP를 만들 수 없는 브라우저는 JPEG로 만듭니다.
+ */
+export async function rebuildThumb(full: Blob): Promise<{ thumb: Blob; ext: 'webp' | 'jpg' }> {
+  const image = await createImageBitmap(full)
+  try {
+    const canvas = draw(image, THUMB_SIZE)
+    const thumb = await encode(canvas, 'image/webp', THUMB_BYTES)
+    if (thumb.type === 'image/webp') return { thumb, ext: 'webp' }
+    return { thumb: await encode(canvas, 'image/jpeg', THUMB_BYTES), ext: 'jpg' }
   } finally {
     image.close()
   }

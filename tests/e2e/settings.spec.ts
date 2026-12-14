@@ -209,3 +209,78 @@ test('사진 화질을 고르면 바로 저장되고, 저장에 실패하면 되
   await expect(high).toBeChecked()
   expect(server.settings).toMatchObject({ photo_quality: 'high' })
 })
+
+test('썸네일 다시 만들기: 예전 400px 썸네일을 보기용 파일로 800px로 다시 만들고 표지도 옮긴다', async ({
+  page,
+}) => {
+  const { db } = await loginAsFakeUser(page)
+  const trip = seedTrip(
+    db,
+    FAKE_USER.id,
+    { title: '오사카', start_date: '2026-10-14', end_date: '2026-10-14' },
+    ['2026-10-14'],
+  )
+  const day = db.tables.tn_days.find((d) => d.trip_id === trip.id)!
+  await page.goto('/settings')
+  // 보기용 파일(1600×1067 WebP)을 브라우저 캔버스로 만듭니다
+  const full = Buffer.from(
+    await page.evaluate(() => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 1600
+      canvas.height = 1067
+      const ctx = canvas.getContext('2d')!
+      ctx.fillStyle = '#2e6a86'
+      ctx.fillRect(0, 0, 1600, 1067)
+      return canvas.toDataURL('image/webp', 0.8).split(',')[1]
+    }),
+    'base64',
+  )
+  const base = `${FAKE_USER.id}/${trip.id}`
+  for (const name of ['a', 'b']) {
+    db.files.set(`${base}/${name}.webp`, { body: full, contentType: 'image/webp' })
+    db.files.set(`${base}/${name}_thumb.webp`, { body: full, contentType: 'image/webp' })
+    db.tables.tn_photos.push({
+      id: `photo-${name}`,
+      user_id: FAKE_USER.id,
+      trip_id: trip.id,
+      day_id: day.id,
+      storage_path: `${base}/${name}.webp`,
+      thumb_path: `${base}/${name}_thumb.webp`,
+      position: name === 'a' ? 0 : 1,
+    })
+  }
+  // 이미 800px 썸네일인 사진은 대상이 아니다
+  db.tables.tn_photos.push({
+    id: 'photo-new',
+    user_id: FAKE_USER.id,
+    trip_id: trip.id,
+    day_id: day.id,
+    storage_path: `${base}/c.webp`,
+    thumb_path: `${base}/c_thumb800.webp`,
+    position: 2,
+  })
+  trip.cover_photo_path = `${base}/a_thumb.webp`
+  await page.reload()
+
+  const section = page.getByRole('region', { name: '썸네일 다시 만들기' })
+  await section.getByRole('button', { name: '2장 다시 만들기' }).click()
+  await expect(section.getByRole('status')).toHaveText('썸네일 2장을 다시 만들었어요.')
+  await expect(section.getByRole('button', { name: '다시 만들 사진 없음' })).toBeDisabled()
+
+  const rows = db.tables.tn_photos
+  expect(rows.map((p) => p.thumb_path)).toEqual([
+    `${base}/a_thumb800.webp`,
+    `${base}/b_thumb800.webp`,
+    `${base}/c_thumb800.webp`,
+  ])
+  expect(db.tables.tn_trips[0].cover_photo_path).toBe(`${base}/a_thumb800.webp`)
+  expect(db.removedFiles).toEqual([`${base}/a_thumb.webp`, `${base}/b_thumb.webp`])
+  // 새 썸네일은 긴 변 800px
+  const thumb = db.files.get(`${base}/a_thumb800.webp`)!
+  expect(thumb.contentType).toBe('image/webp')
+  const width = await page.evaluate(async (b64) => {
+    const blob = await (await fetch(`data:image/webp;base64,${b64}`)).blob()
+    return (await createImageBitmap(blob)).width
+  }, thumb.body.toString('base64'))
+  expect(width).toBe(800)
+})

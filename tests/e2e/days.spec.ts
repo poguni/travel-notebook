@@ -608,7 +608,7 @@ test('사진을 올리면 줄여서 위치 정보 없이 저장하고, 촬영 �
   await expect(page.getByText('사진 2/3')).toBeVisible()
   await expect(page.getByText('1장 더 고를 수 있어요')).toBeVisible()
 
-  // 긴 변 1600px로 줄인 WebP와 400px 썸네일, 위치 정보 없음
+  // 긴 변 1600px로 줄인 WebP와 800px 썸네일, 위치 정보 없음
   const photos = db.tables.tn_photos
   expect(photos).toHaveLength(2)
   expect(photos[0]).toMatchObject({ width: 1600, height: 1067, position: 0 })
@@ -621,7 +621,7 @@ test('사진을 올리면 줄여서 위치 정보 없이 저장하고, 촬영 �
   expect(String(photos[0].storage_path)).toMatch(
     new RegExp(`^${FAKE_USER.id}/${trip.id}/[\\w-]+\\.webp$`),
   )
-  expect(String(photos[0].thumb_path)).toMatch(/_thumb\.webp$/)
+  expect(String(photos[0].thumb_path)).toMatch(/_thumb800\.webp$/)
   for (const file of db.files.values()) {
     expect(file.contentType).toBe('image/webp')
     expect(file.body.subarray(0, 4).toString('latin1')).toBe('RIFF')
@@ -631,7 +631,7 @@ test('사진을 올리면 줄여서 위치 정보 없이 저장하고, 촬영 �
   // 썸네일이 실제로 보인다
   const firstImg = page.getByRole('img', { name: '1번째 사진' })
   await expect(firstImg).toBeVisible()
-  await expect.poll(() => firstImg.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(400)
+  await expect.poll(() => firstImg.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(800)
 
   // 사진 설명은 자동 저장
   await page.getByLabel('1번째 사진 설명').fill('오사카성 천수각')
@@ -894,7 +894,7 @@ test('설정에서 고른 사진 화질로 줄여 올린다 (가장 선명하게
     .setInputFiles([{ name: 'castle.jpg', mimeType: 'image/jpeg', buffer: big }])
   await expect(page.getByText('사진 1/3')).toBeVisible()
   expect(server.db.tables.tn_photos[0]).toMatchObject({ width: 2560, height: 1707 })
-  // 썸네일은 화질과 상관없이 400px
+  // 썸네일은 화질과 상관없이 800px
   const firstImg = page.getByRole('img', { name: '1번째 사진' })
-  await expect.poll(() => firstImg.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(400)
+  await expect.poll(() => firstImg.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(800)
 })

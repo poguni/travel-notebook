@@ -1,6 +1,13 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import type { Json, Tables } from '../../lib/database.types'
-import { preparePhoto, type PhotoInfo, type PhotoQuality } from '../../lib/photo'
+import {
+  isOldThumb,
+  preparePhoto,
+  rebuildThumb,
+  thumbPathFor,
+  type PhotoInfo,
+  type PhotoQuality,
+} from '../../lib/photo'
 import { supabase } from '../../lib/supabase'
 
 export const BUCKET = 'tn-photos'
@@ -94,7 +101,7 @@ async function uploadFiles(
   const p = await preparePhoto(file, quality)
   const base = `${userId}/${tripId}/${crypto.randomUUID()}`
   const storagePath = `${base}.${p.ext}`
-  const thumbPath = `${base}_thumb.${p.ext}`
+  const thumbPath = thumbPathFor(storagePath, p.ext)
   const contentType = p.ext === 'webp' ? 'image/webp' : 'image/jpeg'
   const bucket = supabase.storage.from(BUCKET)
   const [full, thumb] = await Promise.all([
@@ -215,4 +222,50 @@ export async function saveDecorations(
 ): Promise<void> {
   const { error } = await supabase.from('tn_days').update({ decorations }).eq('id', dayId)
   if (error) throw error
+}
+
+/** 800px 썸네일 전에 올린 사진들 (설정 > 썸네일 다시 만들기 대상) */
+export async function fetchOldThumbPhotos(): Promise<
+  Pick<Photo, 'id' | 'trip_id' | 'storage_path' | 'thumb_path'>[]
+> {
+  const { data, error } = await supabase
+    .from('tn_photos')
+    .select('id, trip_id, storage_path, thumb_path')
+  if (error) throw error
+  return data.filter((p) => isOldThumb(p.thumb_path))
+}
+
+/**
+ * 사진 한 장의 썸네일을 보기용 파일(1600px 이상)로 다시 만듭니다.
+ * 순서: 보기용 파일 받기 → 새 썸네일 올리기 → 행 고치기(표지였다면 표지도) → 예전 썸네일 지우기
+ * (새 썸네일이 자리를 잡은 뒤 지우므로 중간에 실패해도 사진이 사라지지 않습니다)
+ */
+export async function rebuildPhotoThumb(
+  photo: Pick<Photo, 'id' | 'trip_id' | 'storage_path' | 'thumb_path'>,
+  coverPath: string | null,
+): Promise<void> {
+  const bucket = supabase.storage.from(BUCKET)
+  const { data: signed, error: signError } = await bucket.createSignedUrls(
+    [photo.storage_path],
+    600,
+  )
+  const url = signed?.[0]?.signedUrl
+  if (signError || !url) throw signError ?? new Error('보기용 파일 주소를 받지 못했어요.')
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`보기용 파일을 받지 못했어요 (${response.status}).`)
+  const { thumb, ext } = await rebuildThumb(await response.blob())
+  const thumbPath = thumbPathFor(photo.storage_path, ext)
+  // 앞서 중간에 멈춘 적이 있으면 같은 경로에 파일이 남아 있을 수 있어 덮어씁니다
+  const { error: uploadError } = await bucket.upload(thumbPath, thumb, {
+    contentType: ext === 'webp' ? 'image/webp' : 'image/jpeg',
+    upsert: true,
+  })
+  if (uploadError) throw uploadError
+  const { error } = await supabase
+    .from('tn_photos')
+    .update({ thumb_path: thumbPath })
+    .eq('id', photo.id)
+  if (error) throw error
+  if (coverPath === photo.thumb_path) await setCoverPhoto(photo.trip_id, thumbPath)
+  await bucket.remove([photo.thumb_path])
 }

@@ -8,10 +8,11 @@ import { authErrorMessage } from '../auth/authErrors'
 import { DeleteAllSection } from './DeleteAllSection'
 import { DisplayNameSection } from './DisplayNameSection'
 import { PhotoQualitySection } from './PhotoQualitySection'
+import { ThumbRebuildSection } from './ThumbRebuildSection'
 import { collectExport, downloadJson, exportFileName, exportSummary } from './exportData'
 import styles from './SettingsPage.module.css'
 
-/** 설정 (/settings): 테마, 표시 이름, 사진 화질, 데이터 내보내기, 계정(로그아웃), 데이터 모두 삭제 */
+/** 설정 (/settings): 테마, 표시 이름, 사진 화질, 썸네일 다시 만들기, 데이터 내보내기, 계정(로그아웃), 데이터 모두 삭제 */
 export function SettingsPage() {
   const { user } = useAuth()
   const [error, setError] = useState<string | null>(null)
@@ -43,6 +44,7 @@ export function SettingsPage() {
       </section>
       <DisplayNameSection userId={user?.id} />
       <PhotoQualitySection userId={user?.id} />
+      <ThumbRebuildSection userId={user?.id} />
       <ExportSection userId={user?.id} />
       <section className={styles.card} aria-labelledby="account-heading">
         <h2 id="account-heading" className={styles.sec}>

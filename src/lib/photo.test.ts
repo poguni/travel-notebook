@@ -5,8 +5,11 @@ import {
   EMPTY_PHOTO_INFO,
   EXIF_TAGS,
   fitSize,
+  halvingSteps,
+  isOldThumb,
   isPhotoQuality,
   PHOTO_QUALITIES,
+  thumbPathFor,
   toPhotoInfo,
 } from './photo'
 
@@ -57,5 +60,20 @@ describe('사진 촬영 정보', () => {
     expect(toPhotoInfo({ latitude: 95, longitude: 10 })).toMatchObject({ lat: null, lng: null })
     expect(toPhotoInfo({ FNumber: 0, ISO: -1, ExposureTime: 'x' })).toEqual(EMPTY_PHOTO_INFO)
     expect(toPhotoInfo(undefined)).toEqual(EMPTY_PHOTO_INFO)
+  })
+})
+
+describe('썸네일', () => {
+  it('크게 줄일 때는 반씩 줄이다가 마지막에 맞춘다', () => {
+    expect(halvingSteps(4000, 800)).toEqual([2000, 1000, 800])
+    expect(halvingSteps(1600, 800)).toEqual([800])
+    expect(halvingSteps(1200, 800)).toEqual([800])
+    expect(halvingSteps(800, 800)).toEqual([800])
+  })
+  it('800px 썸네일은 경로에 _thumb800을 붙이고, 예전 썸네일과 구분한다', () => {
+    expect(thumbPathFor('u/t/abc.webp', 'webp')).toBe('u/t/abc_thumb800.webp')
+    expect(thumbPathFor('u/t/abc.jpg', 'webp')).toBe('u/t/abc_thumb800.webp')
+    expect(isOldThumb('u/t/abc_thumb.webp')).toBe(true)
+    expect(isOldThumb('u/t/abc_thumb800.jpg')).toBe(false)
   })
 })

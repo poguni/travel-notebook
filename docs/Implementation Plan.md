@@ -173,7 +173,7 @@ TravelNotebook/
 
 1. 파일 선택 → 형식 확인(HEIC는 브라우저가 못 읽으면 "JPG로 바꿔 올려 주세요" 안내)
 2. `exifr`로 촬영 시각, 카메라 기종(Make·Model), 촬영 설정(FNumber·ExposureTime·ISO), GPS 위치를 읽어 `tn_photos`의 `taken_at`, `camera`, `f_number`, `exposure_time`, `iso`, `lat`, `lng`에 저장 (없는 값은 null, 0·0 좌표는 위치 없음으로 봄)
-3. 캔버스로 다시 그려 **WebP 원본(긴 변 1600px, 약 300KB 이하)**과 **썸네일(긴 변 400px)** 생성 → 다시 그리는 과정에서 파일의 EXIF(위치 포함)는 모두 사라짐. 브라우저가 WebP를 만들지 못하면(아이폰 Safari) 같은 크기의 JPEG로 만듦
+3. 캔버스로 다시 그려 **WebP 원본(긴 변 1600px, 약 300KB 이하)**과 **썸네일(긴 변 800px, 처음엔 400px였으나 고해상도 화면에서 거칠어 늘림)** 생성. 크게 줄일 때는 반씩 여러 번 줄이고 고품질 보간(`imageSmoothingQuality: 'high'`)을 써서 계단 현상을 막음. 썸네일 경로는 `…_thumb800.webp`라 예전 400px 썸네일(`…_thumb.webp`)과 구분됨 → 다시 그리는 과정에서 파일의 EXIF(위치 포함)는 모두 사라짐. 브라우저가 WebP를 만들지 못하면(아이폰 Safari) 같은 크기의 JPEG로 만듦
 4. `tn-photos/{user_id}/{trip_id}/{uuid}.webp`, `…_thumb.webp`(JPEG면 `.jpg`)로 업로드 후 `tn_photos` 행 추가
 5. 표시: 서명 URL을 한 번에 여러 개 발급(`createSignedUrls`, 유효 1시간). 쪽 화면은 썸네일 → 크게 볼 때 원본. 크게 볼 때 사진 아래에 촬영 정보(카메라 · f/1.8 · 1/120초 · ISO 100, 위치와 OpenStreetMap 링크)를 함께 보여 줌. 이 기능 전에 올린 사진은 촬영 시각만 있음
 6. 제한 도달 시 추가 버튼 대신 "사진 3/3 · 오늘의 세 장을 골랐어요"와 "사진 바꾸기" 버튼
