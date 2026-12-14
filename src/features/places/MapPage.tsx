@@ -9,8 +9,8 @@ import { useRememberTrip } from '../trips/rememberTrip'
 import { TripNotFound } from '../trips/TripNotFound'
 import { usePlans } from '../plans/api'
 import { plansByPlace } from '../plans/planRules'
-import { usePlaces } from './api'
-import { dayRoutes } from './placeRules'
+import { useLocatedPhotos, usePlaces } from './api'
+import { dayRoutes, photoPins } from './placeRules'
 import { PlacesSection } from './PlacesSection'
 import styles from './MapPage.module.css'
 
@@ -25,6 +25,7 @@ export function MapPage() {
   const detail = useTrip(id)
   const places = usePlaces(id)
   const plans = usePlans(id)
+  const photos = useLocatedPhotos(id)
   const [params, setParams] = useSearchParams()
   useRememberTrip(detail.data?.trip.id)
 
@@ -43,6 +44,10 @@ export function MapPage() {
     (p) => !picked || shown.some((r) => r.dayId === p.day_id),
   ).length
   const noPin = placeCount - pinCount
+  // 촬영 위치가 있는 사진 (불러오지 못하면 사진 없이 장소만 보여 줍니다)
+  const shownPhotos = photoPins(photos.data ?? [], routes).filter(
+    (p) => !picked || p.date === picked,
+  )
 
   function pick(date: string | null) {
     setParams(date ? { day: date } : {}, { replace: true })
@@ -85,11 +90,11 @@ export function MapPage() {
 
       {places.isError ? (
         <LoadError message="장소를 불러오지 못했어요." onRetry={() => places.refetch()} />
-      ) : places.isPending ? (
+      ) : places.isPending || photos.isPending ? (
         <p role="status" className={styles.mapSlot}>
           장소를 불러오는 중…
         </p>
-      ) : pinCount === 0 ? (
+      ) : pinCount === 0 && shownPhotos.length === 0 ? (
         <p className={ui.notice}>
           {placeCount === 0
             ? '아직 적은 장소가 없어요. 아래에서 장소를 더하고 위치를 꽂으면 지도에 보여요.'
@@ -109,6 +114,7 @@ export function MapPage() {
               base={base}
               fitKey={picked ?? 'all'}
               plans={plansByPlace(plans.data ?? [])}
+              photos={shownPhotos}
             />
           </Suspense>
           {noPin > 0 && (

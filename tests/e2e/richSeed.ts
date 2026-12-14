@@ -64,6 +64,14 @@ export function seedRich(db: FakeDb) {
       caption: i === 0 ? LONG : null,
       width: 1600,
       height: 1067,
+      // 촬영 정보 칸 (실제 DB처럼 값이 없으면 null)
+      taken_at: null,
+      camera: null,
+      f_number: null,
+      exposure_time: null,
+      iso: null,
+      lat: null,
+      lng: null,
     })
   }
   for (const [i, [category, amount]] of (

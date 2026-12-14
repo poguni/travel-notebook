@@ -4,6 +4,7 @@ import { sortPlaces, type Place } from './placeRules'
 
 export const placeKeys = {
   trip: (tripId: string) => ['trips', tripId, 'places'] as const,
+  photos: (tripId: string) => ['trips', tripId, 'locatedPhotos'] as const,
 }
 
 /** 여행의 모든 장소 (날짜별 쪽·지도 화면이 함께 씁니다) */
@@ -18,6 +19,21 @@ export function usePlaces(tripId: string) {
         .order('visit_order')
       if (error) throw error
       return sortPlaces(data)
+    },
+  })
+}
+
+/** 여행의 사진 가운데 촬영 위치가 있는 것 (지도 화면의 사진 표시) */
+export function useLocatedPhotos(tripId: string) {
+  return useQuery({
+    queryKey: placeKeys.photos(tripId),
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('tn_photos')
+        .select('id, day_id, thumb_path, caption, taken_at, lat, lng')
+        .eq('trip_id', tripId)
+      if (error) throw error
+      return data.filter((p) => p.lat !== null && p.lng !== null)
     },
   })
 }

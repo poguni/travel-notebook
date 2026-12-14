@@ -3,9 +3,11 @@ import 'leaflet/dist/leaflet.css'
 import { useEffect } from 'react'
 import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from 'react-leaflet'
 import { Link } from 'react-router'
+import { useSignedUrls } from '../days/api'
+import { clockTime } from '../days/dayRules'
 import type { Plan } from '../plans/planRules'
 import { TILE_ATTRIBUTION, TILE_URL } from './osm'
-import { timeLabel, type DayRoute } from './placeRules'
+import { timeLabel, type DayRoute, type PhotoPin } from './placeRules'
 import styles from './TripMap.module.css'
 
 interface TripMapProps {
@@ -16,6 +18,8 @@ interface TripMapProps {
   fitKey: string
   /** 장소마다 연결한 일정 (핀 설명에 함께 보여 줍니다) */
   plans?: Map<string, Plan[]>
+  /** 촬영 위치가 있는 사진 (사진 표시로 꽂습니다) */
+  photos?: PhotoPin[]
 }
 
 /** 장소 이름처럼 사용자가 적은 글을 HTML에 넣을 때 태그로 읽히지 않게 바꿉니다 */
@@ -40,11 +44,29 @@ function pinIcon(n: number, color: string, label: string) {
   })
 }
 
-/** 보이는 핀이 모두 들어오게 지도를 맞춥니다 */
-function FitPins({ routes, fitKey }: { routes: DayRoute[]; fitKey: string }) {
+/** 사진 표시: 날짜 색 테두리의 작은 썸네일. 화면 낭독기는 label을 읽습니다. */
+function photoIcon(url: string | undefined, color: string, label: string) {
+  const img = url ? `<img src="${escapeHtml(url)}" alt="" />` : ''
+  return L.divIcon({
+    className: styles.photo,
+    html: `<span style="border-color:${color}" aria-hidden="true">${img}</span><span class="sr-only">${escapeHtml(label)}</span>`,
+    iconSize: [40, 40],
+    iconAnchor: [20, 20],
+    popupAnchor: [0, -18],
+  })
+}
+
+/** 사진 표시의 이름: "DAY 1 사진 · 오사카성 천수각 · 10:24" */
+function photoLabel(p: PhotoPin): string {
+  return [`DAY ${p.index + 1} 사진`, p.caption, p.takenAt && clockTime(p.takenAt)]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+/** 보이는 핀과 사진이 모두 들어오게 지도를 맞춥니다 */
+function FitPins({ points, fitKey }: { points: [number, number][]; fitKey: string }) {
   const map = useMap()
   useEffect(() => {
-    const points = routes.flatMap((r) => r.pins.map((p) => [p.lat, p.lng] as [number, number]))
     if (points.length === 0) return
     map.fitBounds(points, { padding: [36, 36], maxZoom: 15 })
     // 핀 목록이 바뀔 때마다가 아니라, 처음과 날짜를 고를 때만 맞춥니다
@@ -57,7 +79,12 @@ function FitPins({ routes, fitKey }: { routes: DayRoute[]; fitKey: string }) {
  * 여행 지도 (PRD F-09): 모든 핀을 날짜별 색으로 꽂고, 날짜마다 방문 순서대로 점선을 잇습니다.
  * 핀을 누르면(키보드는 Tab·Enter) 장소 정보와 그날 쪽으로 가는 링크를 보여 줍니다.
  */
-export default function TripMap({ routes, base, fitKey, plans }: TripMapProps) {
+export default function TripMap({ routes, base, fitKey, plans, photos = [] }: TripMapProps) {
+  const urls = useSignedUrls(photos.map((p) => p.thumbPath)).data
+  const points = [
+    ...routes.flatMap((r) => r.pins.map((p) => [p.lat, p.lng] as [number, number])),
+    ...photos.map((p) => [p.lat, p.lng] as [number, number]),
+  ]
   return (
     <div className={styles.box}>
       <MapContainer
@@ -72,7 +99,7 @@ export default function TripMap({ routes, base, fitKey, plans }: TripMapProps) {
         }}
       >
         <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
-        <FitPins routes={routes} fitKey={fitKey} />
+        <FitPins points={points} fitKey={fitKey} />
         {routes.map((r) =>
           r.pins.length > 1 ? (
             <Polyline
@@ -121,6 +148,30 @@ export default function TripMap({ routes, base, fitKey, plans }: TripMapProps) {
             )
           }),
         )}
+        {photos.map((p) => {
+          const label = photoLabel(p)
+          const url = urls?.[p.thumbPath]
+          return (
+            <Marker
+              key={`photo-${p.id}`}
+              position={[p.lat, p.lng]}
+              icon={photoIcon(url, p.color, label)}
+              title={label}
+            >
+              <Popup>
+                <div className={styles.popup}>
+                  {url && <img className={styles.photoBig} src={url} alt={p.caption || '사진'} />}
+                  {p.caption && <b>{p.caption}</b>}
+                  <span className="num">
+                    DAY {p.index + 1}
+                    {p.takenAt ? ` · ${clockTime(p.takenAt)}` : ''}
+                  </span>
+                  <Link to={`${base}/days/${p.date}`}>DAY {p.index + 1} 쪽 펼치기</Link>
+                </div>
+              </Popup>
+            </Marker>
+          )
+        })}
       </MapContainer>
     </div>
   )

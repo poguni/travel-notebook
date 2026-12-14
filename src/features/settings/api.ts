@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { DEFAULT_PHOTO_QUALITY, isPhotoQuality, type PhotoQuality } from '../../lib/photo'
 import { supabase } from '../../lib/supabase'
 import { BUCKET, removeFolderFiles } from '../trips/api'
@@ -80,18 +80,17 @@ export async function saveDisplayName(userId: string, name: string | null): Prom
 }
 
 /** 사진 화질 (설정 행이 없거나 모르는 값이면 기본) */
+export const photoQualityQuery = queryOptions({
+  queryKey: profileKeys.photoQuality,
+  queryFn: async (): Promise<PhotoQuality> => {
+    const { data, error } = await supabase.from('tn_settings').select('photo_quality').maybeSingle()
+    if (error) throw error
+    return isPhotoQuality(data?.photo_quality) ? data.photo_quality : DEFAULT_PHOTO_QUALITY
+  },
+})
+
 export function usePhotoQuality() {
-  return useQuery({
-    queryKey: profileKeys.photoQuality,
-    queryFn: async (): Promise<PhotoQuality> => {
-      const { data, error } = await supabase
-        .from('tn_settings')
-        .select('photo_quality')
-        .maybeSingle()
-      if (error) throw error
-      return isPhotoQuality(data?.photo_quality) ? data.photo_quality : DEFAULT_PHOTO_QUALITY
-    },
-  })
+  return useQuery(photoQualityQuery)
 }
 
 export async function savePhotoQuality(userId: string, quality: PhotoQuality): Promise<void> {

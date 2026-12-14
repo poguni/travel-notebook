@@ -18,7 +18,8 @@ import ui from '../../components/ui.module.css'
 import { DEFAULT_PHOTO_QUALITY, PhotoError } from '../../lib/photo'
 import { readDraft, useAutosave } from '../../lib/useAutosave'
 import { useAuth } from '../auth/AuthContext'
-import { usePhotoQuality } from '../settings/api'
+import { placeKeys } from '../places/api'
+import { photoQualityQuery } from '../settings/api'
 import { tripKeys } from '../trips/api'
 import type { Trip } from '../trips/tripRules'
 import {
@@ -60,9 +61,10 @@ interface PhotoSectionProps {
 /** 사진 쪽의 사진들 (PRD F-04, DESIGN.md 4.4): 올리기, 설명, 순서 바꾸기, 빼기, 제한 안내 */
 export function PhotoSection({ trip, day, photos }: PhotoSectionProps) {
   const { user } = useAuth()
-  // 설정에서 고른 사진 화질 (불러오기 전·실패 시 기본)
-  const quality = usePhotoQuality().data ?? DEFAULT_PHOTO_QUALITY
   const queryClient = useQueryClient()
+  // 설정에서 고른 사진 화질. 올리기 직전에 확인해, 아직 불러오는 중이면 끝날 때까지 기다립니다 (실패 시 기본)
+  const photoQuality = () =>
+    queryClient.ensureQueryData(photoQualityQuery).catch(() => DEFAULT_PHOTO_QUALITY)
   const inputId = useId()
   // "다른 사진으로 바꾸기": 숨긴 파일 칸 하나를 여러 사진이 함께 씁니다
   const replaceInput = useRef<HTMLInputElement>(null)
@@ -100,6 +102,8 @@ export function PhotoSection({ trip, day, photos }: PhotoSectionProps) {
       queryClient.invalidateQueries({ queryKey: dayKey, exact: true }),
       queryClient.invalidateQueries({ queryKey: tripKeys.detail(trip.id), exact: true }),
       queryClient.invalidateQueries({ queryKey: tripKeys.shelf, exact: true }),
+      // 지도 화면의 사진 표시
+      queryClient.invalidateQueries({ queryKey: placeKeys.photos(trip.id), exact: true }),
     ])
   }
 
@@ -147,7 +151,7 @@ export function PhotoSection({ trip, day, photos }: PhotoSectionProps) {
     setProgress({ done: 0, total: files.length })
     try {
       for (const [i, file] of files.entries()) {
-        await uploadPhoto(user.id, trip.id, day.id, file, position++, quality)
+        await uploadPhoto(user.id, trip.id, day.id, file, position++, await photoQuality())
         setProgress({ done: i + 1, total: files.length })
         await refresh()
       }
@@ -183,7 +187,7 @@ export function PhotoSection({ trip, day, photos }: PhotoSectionProps) {
     setMessage(null)
     setReplacingId(photo.id)
     try {
-      await replacePhoto(user.id, photo, file, trip.cover_photo_path, quality)
+      await replacePhoto(user.id, photo, file, trip.cover_photo_path, await photoQuality())
       setMessage({ kind: 'notice', text: '사진을 바꿨어요. 예전 사진 파일은 지웠어요.' })
     } catch (err) {
       setMessage({

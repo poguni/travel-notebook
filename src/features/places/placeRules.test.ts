@@ -7,6 +7,7 @@ import {
   formToPlace,
   movePlace,
   nextOrder,
+  photoPins,
   placeProblem,
   roundCoord,
   sortPlaces,
@@ -157,5 +158,36 @@ describe('miniLayout', () => {
   })
   it('빈 목록', () => {
     expect(miniLayout([])).toEqual([])
+  })
+})
+
+describe('지도의 사진 표시', () => {
+  const days = [
+    { id: 'd1', date: '2026-10-14' },
+    { id: 'd2', date: '2026-10-15' },
+  ]
+  const routes = dayRoutes([], days)
+  const photo = (id: string, day_id: string, taken_at: string | null, lat: number | null) => ({
+    id,
+    day_id,
+    thumb_path: `${id}_thumb.webp`,
+    caption: null,
+    taken_at,
+    lat,
+    lng: lat === null ? null : 135.5,
+  })
+  it('위치 있는 사진만 날짜 순서, 그날 안에서는 촬영 시각 순서로', () => {
+    const pins = photoPins(
+      [
+        photo('c', 'd2', '2026-10-15T01:00:00Z', 34.6),
+        photo('b', 'd1', '2026-10-14T05:00:00Z', 34.7),
+        photo('a', 'd1', '2026-10-14T02:00:00Z', 34.8),
+        photo('x', 'd1', null, null),
+        photo('y', 'other-trip-day', null, 34.5),
+      ],
+      routes,
+    )
+    expect(pins.map((p) => p.id)).toEqual(['a', 'b', 'c'])
+    expect(pins[2]).toMatchObject({ date: '2026-10-15', index: 1, color: dayColor(1) })
   })
 })

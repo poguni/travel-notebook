@@ -373,6 +373,71 @@ test('여행 지도: 날짜별 색 핀과 동선을 그리고, 날짜를 골라 
   await expect(pins).toHaveCount(5)
 })
 
+test('여행 지도: 촬영 위치가 있는 사진을 사진 표시로 꽂고, 누르면 사진과 그날 쪽 링크', async ({
+  page,
+}, info) => {
+  await fakeOsm(page)
+  const { db } = await loginAsFakeUser(page)
+  const trip = seed(db)
+  const days = db.tables.tn_days.filter((d) => d.trip_id === trip.id)
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64',
+  )
+  const photo = (i: number, dayIndex: number, caption: string, at: [number, number] | null) => {
+    const thumb = `${FAKE_USER.id}/${trip.id}/p${i}_thumb.webp`
+    db.files.set(thumb, { body: png, contentType: 'image/png' })
+    db.tables.tn_photos.push({
+      id: `photo-${i}`,
+      user_id: FAKE_USER.id,
+      trip_id: trip.id,
+      day_id: days[dayIndex].id,
+      storage_path: `${FAKE_USER.id}/${trip.id}/p${i}.webp`,
+      thumb_path: thumb,
+      position: i,
+      caption,
+      width: 1,
+      height: 1,
+      taken_at: null,
+      camera: null,
+      f_number: null,
+      exposure_time: null,
+      iso: null,
+      lat: at?.[0] ?? null,
+      lng: at?.[1] ?? null,
+    })
+  }
+  photo(0, 0, '도톤보리 간판', [34.6687, 135.5013])
+  photo(1, 1, '천수각', [34.6873, 135.5259])
+  photo(2, 1, '위치 없는 사진', null)
+  await page.goto(`/trips/${trip.id}/map`)
+
+  // 장소 핀이 없어도 사진이 있으면 지도를 보여 준다
+  const map = page.getByRole('region', { name: /^여행 지도/ })
+  await expect(map.locator('.leaflet-marker-icon')).toHaveCount(2)
+  const first = map.getByRole('button', { name: 'DAY 1 사진 · 도톤보리 간판' })
+  await expect(first).toBeVisible()
+  await expect
+    .poll(() => first.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBe(1)
+  await page.screenshot({ path: `test-results/shots/map-photos-${info.project.name}.png` })
+
+  // 날짜를 고르면 그날 사진만
+  await page
+    .getByRole('group', { name: '날짜 고르기' })
+    .getByRole('button', { name: /DAY 2/ })
+    .click()
+  await expect(map.locator('.leaflet-marker-icon')).toHaveCount(1)
+
+  // 키보드로 열면 사진, 설명, 그날 쪽 링크
+  await map.getByRole('button', { name: 'DAY 2 사진 · 천수각' }).focus()
+  await page.keyboard.press('Enter')
+  const popup = map.locator('.leaflet-popup')
+  await expect(popup.getByRole('img', { name: '천수각' })).toBeVisible()
+  await popup.getByRole('link', { name: 'DAY 2 쪽 펼치기' }).click()
+  await expect(page).toHaveURL(new RegExp(`/days/${DATES[1]}$`))
+})
+
 test('여행 지도: 위치를 꽂은 장소가 없으면 안내한다', async ({ page }) => {
   await fakeOsm(page)
   const { db } = await loginAsFakeUser(page)

@@ -99,3 +99,38 @@
   flex-direction: column;
   gap: 2px;
 }
+
+/* 사진 표시: 날짜 색 테두리의 작은 썸네일 (번호 핀과 모양으로 구분) */
+.photo {
+  background: transparent;
+  border: 0;
+}
+.photo span[aria-hidden] {
+  display: block;
+  width: 36px;
+  height: 36px;
+  margin: 2px;
+  border: 3px solid;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--paper-alt);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+.photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo:focus-visible {
+  outline: 3px solid var(--accent-2);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.photoBig {
+  display: block;
+  width: 180px;
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}

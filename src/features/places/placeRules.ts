@@ -146,6 +146,51 @@ export function dayRoutes(places: Place[], days: { id: string; date: string }[])
   })
 }
 
+/** 촬영 위치가 있는 사진 (지도 화면에 사진 표시로 꽂습니다) */
+export interface PhotoPin {
+  id: string
+  date: string
+  /** 그날의 DAY 번호 - 1 (색) */
+  index: number
+  color: string
+  lat: number
+  lng: number
+  thumbPath: string
+  caption: string | null
+  takenAt: string | null
+}
+
+interface LocatedPhoto {
+  id: string
+  day_id: string
+  thumb_path: string
+  caption: string | null
+  taken_at: string | null
+  lat: number | null
+  lng: number | null
+}
+
+/** 촬영 위치가 있는 사진을 날짜 순서, 그날 안에서는 촬영 시각 순서로 늘어놓습니다. */
+export function photoPins(photos: LocatedPhoto[], routes: DayRoute[]): PhotoPin[] {
+  const pins: PhotoPin[] = []
+  for (const p of photos) {
+    const route = routes.find((r) => r.dayId === p.day_id)
+    if (!route || p.lat === null || p.lng === null) continue
+    pins.push({
+      id: p.id,
+      date: route.date,
+      index: route.index,
+      color: route.color,
+      lat: p.lat,
+      lng: p.lng,
+      thumbPath: p.thumb_path,
+      caption: p.caption,
+      takenAt: p.taken_at,
+    })
+  }
+  return pins.sort((a, b) => a.index - b.index || (a.takenAt ?? '').localeCompare(b.takenAt ?? ''))
+}
+
 /** 작은 동선 지도(DESIGN.md 4.8)를 그리는 기준 크기. 상자 비율과 비슷하게 잡습니다 */
 export const MINI_W = 300
 export const MINI_H = 118
