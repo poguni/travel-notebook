@@ -1,5 +1,6 @@
 // 사진 올리기 전 처리 (구현 계획 4.6)
-// 캔버스에 다시 그려 크기를 줄이면 위치 정보를 포함한 EXIF가 모두 사라집니다. 촬영 시각만 따로 읽어 둡니다.
+// 캔버스에 다시 그려 크기를 줄이면 위치 정보를 포함한 EXIF가 파일에서 모두 사라집니다.
+// 촬영 시각·카메라·촬영 설정·위치만 미리 읽어 tn_photos의 칸에 저장합니다.
 
 export const THUMB_SIZE = 400
 const THUMB_BYTES = 300 * 1024
@@ -30,8 +31,102 @@ export interface PreparedPhoto {
   ext: 'webp' | 'jpg'
   width: number
   height: number
-  /** 촬영 시각 (ISO). 사진에 없으면 null */
-  takenAt: string | null
+  /** 사진에서 읽은 촬영 정보 (없는 값은 null) */
+  info: PhotoInfo
+}
+
+/** EXIF에서 읽어 tn_photos에 저장하는 촬영 정보 (열 이름 그대로) */
+export interface PhotoInfo {
+  /** 촬영 시각 (ISO) */
+  taken_at: string | null
+  /** 카메라 기종 (예: Apple iPhone 15 Pro) */
+  camera: string | null
+  /** 조리개 값 (예: 1.8) */
+  f_number: number | null
+  /** 셔터 속도, 초 (예: 0.008) */
+  exposure_time: number | null
+  iso: number | null
+  lat: number | null
+  lng: number | null
+}
+
+export const EMPTY_PHOTO_INFO: PhotoInfo = {
+  taken_at: null,
+  camera: null,
+  f_number: null,
+  exposure_time: null,
+  iso: null,
+  lat: null,
+  lng: null,
+}
+
+export const EXIF_TAGS = [
+  'DateTimeOriginal',
+  'Make',
+  'Model',
+  'FNumber',
+  'ExposureTime',
+  'ISO',
+  'GPSLatitude',
+  'GPSLatitudeRef',
+  'GPSLongitude',
+  'GPSLongitudeRef',
+]
+
+function positive(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
+}
+
+function text(value: unknown): string {
+  return typeof value === 'string' ? value.replace(/\0/g, '').trim() : ''
+}
+
+/** 도·분·초 배열([37, 33, 59.4])이나 숫자를 도 단위 숫자로 바꿉니다. 남(S)·서(W)는 음수. */
+function degrees(value: unknown, ref: unknown): number | null {
+  let deg: number | null = null
+  if (typeof value === 'number') deg = value
+  else if (Array.isArray(value) && value.length > 0 && value.every((v) => typeof v === 'number')) {
+    const [d, m = 0, s = 0] = value as number[]
+    deg = d + m / 60 + s / 3600
+  }
+  if (deg === null || !Number.isFinite(deg)) return null
+  return text(ref).toUpperCase() === 'S' || text(ref).toUpperCase() === 'W' ? -Math.abs(deg) : deg
+}
+
+/** exifr가 돌려준 값에서 저장할 촬영 정보만 골라 검사합니다. */
+export function toPhotoInfo(exif: Record<string, unknown> | undefined | null): PhotoInfo {
+  if (!exif) return EMPTY_PHOTO_INFO
+  const date = exif.DateTimeOriginal
+  const make = text(exif.Make)
+  const model = text(exif.Model)
+  // 기종 이름에 제조사가 이미 들어 있으면(예: Canon EOS R6) 한 번만 씁니다
+  const camera = model.toLowerCase().startsWith(make.toLowerCase()) ? model : `${make} ${model}`
+  const iso = positive(exif.ISO)
+  let lat =
+    typeof exif.latitude === 'number'
+      ? exif.latitude
+      : degrees(exif.GPSLatitude, exif.GPSLatitudeRef)
+  let lng =
+    typeof exif.longitude === 'number'
+      ? exif.longitude
+      : degrees(exif.GPSLongitude, exif.GPSLongitudeRef)
+  // 위치를 못 잡은 기기는 0·0을 적기도 하므로 위치 없음으로 봅니다
+  const valid =
+    lat !== null &&
+    lng !== null &&
+    Math.abs(lat) <= 90 &&
+    Math.abs(lng) <= 180 &&
+    (lat !== 0 || lng !== 0)
+  if (!valid) lat = lng = null
+  return {
+    taken_at: date instanceof Date && !isNaN(date.getTime()) ? date.toISOString() : null,
+    camera: camera.trim().slice(0, 80) || null,
+    f_number: positive(exif.FNumber),
+    exposure_time: positive(exif.ExposureTime),
+    iso: iso === null ? null : Math.round(iso),
+    lat,
+    lng,
+  }
 }
 
 /** 긴 변이 max를 넘지 않게 줄인 크기 (키우지는 않음) */
@@ -40,15 +135,13 @@ export function fitSize(width: number, height: number, max: number) {
   return { width: Math.round(width * scale), height: Math.round(height * scale) }
 }
 
-async function readTakenAt(file: File): Promise<string | null> {
+async function readInfo(file: File): Promise<PhotoInfo> {
   try {
     // EXIF 읽기 도구는 사진을 올릴 때만 불러옵니다 (책장 화면 첫 불러오기를 가볍게)
     const { default: exifr } = await import('exifr')
-    const exif = await exifr.parse(file, { pick: ['DateTimeOriginal'] })
-    const date = exif?.DateTimeOriginal
-    return date instanceof Date && !isNaN(date.getTime()) ? date.toISOString() : null
+    return toPhotoInfo(await exifr.parse(file, { pick: EXIF_TAGS }))
   } catch {
-    return null // 촬영 시각은 없어도 됩니다
+    return EMPTY_PHOTO_INFO // 촬영 정보는 없어도 됩니다
   }
 }
 
@@ -93,8 +186,8 @@ export async function preparePhoto(
     )
   }
   try {
-    const [takenAt, fullCanvas, thumbCanvas] = await Promise.all([
-      readTakenAt(file),
+    const [info, fullCanvas, thumbCanvas] = await Promise.all([
+      readInfo(file),
       Promise.resolve(draw(image, maxSize)),
       Promise.resolve(draw(image, THUMB_SIZE)),
     ])
@@ -110,7 +203,7 @@ export async function preparePhoto(
       ext === 'webp' ? 'image/webp' : 'image/jpeg',
       THUMB_BYTES,
     )
-    return { full, thumb, ext, width: fullCanvas.width, height: fullCanvas.height, takenAt }
+    return { full, thumb, ext, width: fullCanvas.width, height: fullCanvas.height, info }
   } finally {
     image.close()
   }

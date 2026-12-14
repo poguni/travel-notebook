@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import type { Json, Tables } from '../../lib/database.types'
-import { preparePhoto, type PhotoQuality } from '../../lib/photo'
+import { preparePhoto, type PhotoInfo, type PhotoQuality } from '../../lib/photo'
 import { supabase } from '../../lib/supabase'
 
 export const BUCKET = 'tn-photos'
@@ -76,13 +76,12 @@ export async function saveCaption(photoId: string, caption: string): Promise<voi
   if (error) throw error
 }
 
-/** 줄인 사진 두 파일(보기용·썸네일)을 올린 결과 */
-interface UploadedFiles {
+/** 줄인 사진 두 파일(보기용·썸네일)을 올린 결과와 사진에서 읽은 촬영 정보 */
+interface UploadedFiles extends PhotoInfo {
   storage_path: string
   thumb_path: string
   width: number
   height: number
-  taken_at: string | null
 }
 
 /** 사진을 줄여 두 파일로 올립니다. 하나라도 실패하면 올린 것을 지우고 오류를 던집니다. */
@@ -112,7 +111,7 @@ async function uploadFiles(
     thumb_path: thumbPath,
     width: p.width,
     height: p.height,
-    taken_at: p.takenAt,
+    ...p.info,
   }
 }
 

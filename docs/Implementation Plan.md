@@ -69,7 +69,7 @@
 | 3 | 공용 인증 설정 | Site URL은 바꾸지 않고, 비밀번호 재설정용 **Redirect URL만 추가**(`http://localhost:5173/**`, 배포 주소) |
 | 4 | 날씨 종류 | 7종. 바람·안개 아이콘을 같은 선 아이콘 규칙(24×24, 1.8px)으로 추가 |
 | 5 | 장소 방문 시각 | 시안의 동선 목록에 시각이 있으므로 `tn_places.visit_time time` 추가 |
-| 6 | 사진 촬영 시각 | 항공 여행 사진 틀의 "● 10:24" 표시용. EXIF에서 **시각만** 읽어 `tn_photos.taken_at`에 저장하고 위치 정보는 버림 |
+| 6 | 사진 촬영 시각 | 항공 여행 사진 틀의 "● 10:24" 표시용. EXIF에서 **시각만** 읽어 `tn_photos.taken_at`에 저장하고 위치 정보는 버림. → v1 이후 변경: 카메라 기종·촬영 설정·촬영 위치도 읽어 `tn_photos`에 저장(4.6) |
 | 7 | 공항·도시 코드 | 항공 표지(KIX), 쪽 도장(OSAKA·KIX)용으로 `tn_trips.code`(3~4자, 선택), `tn_trips.stamp_label`(영문 도시명, 선택) 추가. 비어 있으면 여행지 이름으로 대신함 |
 | 8 | 표지 색 8가지 | DB에는 색 번호 `cover_color smallint (0~7)`만 저장. 테마마다 8색 팔레트를 따로 두어 같은 번호를 테마에 맞는 색으로 그림 |
 | 9 | 경비 분류 6종 | 시안 범례는 4색. 숙박 `--accent-2-soft`(진한 테두리 추가), 기타 `--line`. 범례에 이름을 함께 써서 색으로만 구분하지 않음 |
@@ -96,7 +96,7 @@
 | 지도 | Leaflet + react-leaflet | React 19에 맞는 버전을 M3 착수 시 공식 문서로 확인 |
 | 그래프 | Recharts | 경비·통계 |
 | 날짜 | `date-fns` | 한국어 형식, 기간 → 날짜 목록 |
-| EXIF | `exifr` | 촬영 시각만 읽음 |
+| EXIF | `exifr` | 촬영 시각·카메라 기종·촬영 설정·GPS 위치 읽음 |
 | 테스트 | Vitest + Testing Library, Playwright | 단위·화면 테스트 |
 | 배포 | Vercel | SPA 새로 고침 대응 `vercel.json` rewrites |
 
@@ -172,10 +172,10 @@ TravelNotebook/
 ### 4.6 사진 처리
 
 1. 파일 선택 → 형식 확인(HEIC는 브라우저가 못 읽으면 "JPG로 바꿔 올려 주세요" 안내)
-2. `exifr`로 촬영 시각만 읽음
-3. 캔버스로 다시 그려 **WebP 원본(긴 변 1600px, 약 300KB 이하)**과 **썸네일(긴 변 400px)** 생성 → 다시 그리는 과정에서 EXIF(위치 포함)가 모두 사라짐. 브라우저가 WebP를 만들지 못하면(아이폰 Safari) 같은 크기의 JPEG로 만듦
+2. `exifr`로 촬영 시각, 카메라 기종(Make·Model), 촬영 설정(FNumber·ExposureTime·ISO), GPS 위치를 읽어 `tn_photos`의 `taken_at`, `camera`, `f_number`, `exposure_time`, `iso`, `lat`, `lng`에 저장 (없는 값은 null, 0·0 좌표는 위치 없음으로 봄)
+3. 캔버스로 다시 그려 **WebP 원본(긴 변 1600px, 약 300KB 이하)**과 **썸네일(긴 변 400px)** 생성 → 다시 그리는 과정에서 파일의 EXIF(위치 포함)는 모두 사라짐. 브라우저가 WebP를 만들지 못하면(아이폰 Safari) 같은 크기의 JPEG로 만듦
 4. `tn-photos/{user_id}/{trip_id}/{uuid}.webp`, `…_thumb.webp`(JPEG면 `.jpg`)로 업로드 후 `tn_photos` 행 추가
-5. 표시: 서명 URL을 한 번에 여러 개 발급(`createSignedUrls`, 유효 1시간). 쪽 화면은 썸네일 → 크게 볼 때 원본
+5. 표시: 서명 URL을 한 번에 여러 개 발급(`createSignedUrls`, 유효 1시간). 쪽 화면은 썸네일 → 크게 볼 때 원본. 크게 볼 때 사진 아래에 촬영 정보(카메라 · f/1.8 · 1/120초 · ISO 100, 위치와 OpenStreetMap 링크)를 함께 보여 줌. 이 기능 전에 올린 사진은 촬영 시각만 있음
 6. 제한 도달 시 추가 버튼 대신 "사진 3/3 · 오늘의 세 장을 골랐어요"와 "사진 바꾸기" 버튼
 
 ### 4.7 꾸미기 데이터 (`tn_days.decorations jsonb`)

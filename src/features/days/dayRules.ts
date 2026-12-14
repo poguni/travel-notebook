@@ -48,6 +48,41 @@ export function clockTime(iso: string): string {
   return `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`
 }
 
+/** 셔터 속도: 1초보다 짧으면 1/120초, 길면 2초·1.5초 */
+export function shutterText(seconds: number): string {
+  if (seconds >= 1) return `${Number(seconds.toFixed(1))}초`
+  return `1/${Math.round(1 / seconds)}초`
+}
+
+/** 사진 크게 보기 아래의 촬영 설정 한 줄: 카메라 · f/1.8 · 1/120초 · ISO 100 (없는 값은 뺌) */
+export function shotSummary(p: {
+  camera: string | null
+  f_number: number | null
+  exposure_time: number | null
+  iso: number | null
+}): string {
+  return [
+    p.camera,
+    p.f_number && `f/${Number(p.f_number.toFixed(1))}`,
+    p.exposure_time && shutterText(p.exposure_time),
+    p.iso && `ISO ${p.iso}`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+/** 위도·경도: 34.68732°N, 135.52532°E */
+export function coordText(lat: number, lng: number): string {
+  const ns = `${Math.abs(lat).toFixed(5)}°${lat < 0 ? 'S' : 'N'}`
+  const ew = `${Math.abs(lng).toFixed(5)}°${lng < 0 ? 'W' : 'E'}`
+  return `${ns}, ${ew}`
+}
+
+/** 촬영 위치를 OpenStreetMap에서 여는 주소 */
+export function osmLink(lat: number, lng: number): string {
+  return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}`
+}
+
 /** 날씨 7종 (PRD 9.2의 코드와 같음) */
 export const WEATHERS = [
   ['sunny', '맑음'],

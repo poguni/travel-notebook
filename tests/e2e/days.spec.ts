@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { FAKE_USER, loginAsFakeUser } from './fakeAuth'
 import { seedTrip, type FakeDb } from './fakeDb'
+import { OSAKA_EXIF, withExif } from '../../src/test/exifJpeg'
 
 const DATES = ['2026-10-14', '2026-10-15', '2026-10-16', '2026-10-17']
 
@@ -588,7 +589,7 @@ test('저장이 안 되면 입력을 잃지 않고, 연결되면 다시 저장�
   expect(db.tables.tn_days[0].lines).toEqual(['인터넷이 끊긴 기내에서 쓴 줄', '두 번째 줄'])
 })
 
-test('사진을 올리면 줄여서 위치 정보 없이 저장하고, 제한·설명·빼기·표지를 다룬다', async ({
+test('사진을 올리면 줄여서 위치 정보 없이 저장하고, 촬영 정보·제한·설명·빼기·표지를 다룬다', async ({
   page,
 }) => {
   const { db } = await loginAsFakeUser(page)
@@ -596,7 +597,8 @@ test('사진을 올리면 줄여서 위치 정보 없이 저장하고, 제한·�
   await page.goto(`/trips/${trip.id}/days/${DATES[0]}`)
   await expect(page.getByText('사진 0/3')).toBeVisible()
 
-  const big = await makeJpeg(page, 3000, 2000, '#2e6a86', true)
+  // 실제 EXIF(아이폰·f/1.78·1/120초·ISO 100·오사카성 위치)가 담긴 사진
+  const big = Buffer.from(withExif(await makeJpeg(page, 3000, 2000, '#2e6a86', true), OSAKA_EXIF))
   const small = await makeJpeg(page, 800, 600, '#a8432c')
   const fileInput = page.locator('input[type="file"][multiple]')
   await fileInput.setInputFiles([
@@ -611,6 +613,11 @@ test('사진을 올리면 줄여서 위치 정보 없이 저장하고, 제한·�
   expect(photos).toHaveLength(2)
   expect(photos[0]).toMatchObject({ width: 1600, height: 1067, position: 0 })
   expect(photos[1]).toMatchObject({ width: 800, height: 600, position: 1 })
+  // 촬영 정보는 파일이 아니라 행의 칸에만 저장
+  expect(photos[0]).toMatchObject({ camera: 'Apple iPhone 15 Pro', iso: 100 })
+  expect(photos[0].lat).toBeCloseTo(34.68732, 4)
+  expect(photos[0].lng).toBeCloseTo(135.52591, 4)
+  expect(photos[1]).toMatchObject({ camera: null, lat: null, lng: null })
   expect(String(photos[0].storage_path)).toMatch(
     new RegExp(`^${FAKE_USER.id}/${trip.id}/[\\w-]+\\.webp$`),
   )
@@ -619,6 +626,7 @@ test('사진을 올리면 줄여서 위치 정보 없이 저장하고, 제한·�
     expect(file.contentType).toBe('image/webp')
     expect(file.body.subarray(0, 4).toString('latin1')).toBe('RIFF')
     expect(file.body.includes('FAKE-LOCATION')).toBe(false)
+    expect(file.body.includes('iPhone')).toBe(false)
   }
   // 썸네일이 실제로 보인다
   const firstImg = page.getByRole('img', { name: '1번째 사진' })
@@ -642,6 +650,12 @@ test('사진을 올리면 줄여서 위치 정보 없이 저장하고, 제한·�
   await page.getByRole('button', { name: /오사카성 천수각.*크게 보기/ }).click()
   const viewer = page.getByRole('dialog', { name: '오사카성 천수각 크게 보기' })
   await expect(viewer.getByRole('img', { name: '오사카성 천수각' })).toBeVisible()
+  await expect(viewer.getByText('Apple iPhone 15 Pro · f/1.8 · 1/120초 · ISO 100')).toBeVisible()
+  await expect(viewer.getByText('34.68732°N, 135.52591°E')).toBeVisible()
+  await expect(viewer.getByRole('link', { name: '지도에서 보기 (새 창)' })).toHaveAttribute(
+    'href',
+    /openstreetmap\.org\/\?mlat=34\.68/,
+  )
   await page.keyboard.press('Escape')
   await expect(viewer).toBeHidden()
 

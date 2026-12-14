@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { fitSize, isPhotoQuality, PHOTO_QUALITIES } from './photo'
+import exifr from 'exifr'
+import { exifSegment, OSAKA_EXIF } from '../test/exifJpeg'
+import {
+  EMPTY_PHOTO_INFO,
+  EXIF_TAGS,
+  fitSize,
+  isPhotoQuality,
+  PHOTO_QUALITIES,
+  toPhotoInfo,
+} from './photo'
 
 describe('사진 화질', () => {
   it('세 단계의 긴 변은 1600 · 2048 · 2560px', () => {
@@ -13,5 +22,40 @@ describe('사진 화질', () => {
   it('고른 화질의 긴 변까지만 줄이고 키우지는 않습니다', () => {
     expect(fitSize(3000, 2000, PHOTO_QUALITIES.best.maxSize)).toEqual({ width: 2560, height: 1707 })
     expect(fitSize(800, 600, PHOTO_QUALITIES.best.maxSize)).toEqual({ width: 800, height: 600 })
+  })
+})
+
+describe('사진 촬영 정보', () => {
+  it('실제 EXIF에서 시각·카메라·촬영 설정·위치를 읽는다', async () => {
+    const jpeg = new Uint8Array([0xff, 0xd8, ...exifSegment(OSAKA_EXIF), 0xff, 0xd9])
+    const info = toPhotoInfo(await exifr.parse(jpeg.buffer, { pick: EXIF_TAGS }))
+    expect(info.camera).toBe('Apple iPhone 15 Pro')
+    expect(info.f_number).toBeCloseTo(1.78)
+    expect(info.exposure_time).toBeCloseTo(1 / 120)
+    expect(info.iso).toBe(100)
+    expect(info.taken_at).not.toBeNull()
+    expect(info.lat).toBeCloseTo(34.68732, 4)
+    expect(info.lng).toBeCloseTo(135.52591, 4)
+  })
+  it('남반구·서반구 좌표는 음수', () => {
+    const info = toPhotoInfo({
+      GPSLatitude: [33, 52, 4],
+      GPSLatitudeRef: 'S',
+      GPSLongitude: [151, 12, 36],
+      GPSLongitudeRef: 'W',
+    })
+    expect(info.lat).toBeCloseTo(-33.8678, 3)
+    expect(info.lng).toBeCloseTo(-151.21, 2)
+  })
+  it('제조사가 기종 이름에 들어 있으면 한 번만 쓴다', () => {
+    expect(toPhotoInfo({ Make: 'Canon', Model: 'Canon EOS R6' }).camera).toBe('Canon EOS R6')
+    expect(toPhotoInfo({ Make: 'samsung', Model: 'SM-S921N' }).camera).toBe('samsung SM-S921N')
+    expect(toPhotoInfo({ Model: 'X100V' }).camera).toBe('X100V')
+  })
+  it('0·0 좌표나 잘못된 값은 버린다', () => {
+    expect(toPhotoInfo({ latitude: 0, longitude: 0 })).toMatchObject({ lat: null, lng: null })
+    expect(toPhotoInfo({ latitude: 95, longitude: 10 })).toMatchObject({ lat: null, lng: null })
+    expect(toPhotoInfo({ FNumber: 0, ISO: -1, ExposureTime: 'x' })).toEqual(EMPTY_PHOTO_INFO)
+    expect(toPhotoInfo(undefined)).toEqual(EMPTY_PHOTO_INFO)
   })
 })

@@ -74,6 +74,7 @@ DB 구조는 `supabase/migrations/`의 SQL 파일로 관리합니다. 파일 이
 | `20261210115909_tn_search.sql` | 검색 함수 `tn_search` (여행 제목·여행지, 세 줄 기록, 장소, 일정) |
 | `20261210121135_tn_stats.sql` | 통계 함수 `tn_stats` |
 | `20261211105211_tn_settings_photo_quality.sql` | 설정에 사진 화질 칸 (`standard`·`high`·`best`) |
+| `20261214114629_tn_photos_exif.sql` | 사진 촬영 정보 칸 (카메라·조리개·셔터 속도·ISO·촬영 위치) |
 
 바꿀 때 순서
 

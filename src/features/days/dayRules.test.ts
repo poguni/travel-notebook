@@ -4,11 +4,15 @@ import {
   MOODS,
   WEATHERS,
   cleanLines,
+  coordText,
   isImageFile,
   linesForEdit,
   longDate,
   moveItem,
+  osmLink,
   photoSlots,
+  shotSummary,
+  shutterText,
   toggleStamp,
 } from './dayRules'
 
@@ -77,5 +81,27 @@ describe('날씨·기분 도장', () => {
     expect(toggleStamp('rain', 'sunny')).toBe('sunny')
     expect(toggleStamp('rain', 'rain')).toBeNull()
     expect(toggleStamp(4, 4)).toBeNull()
+  })
+})
+
+describe('사진 촬영 정보 표시', () => {
+  it('셔터 속도는 1초보다 짧으면 분수로', () => {
+    expect(shutterText(1 / 120)).toBe('1/120초')
+    expect(shutterText(0.5)).toBe('1/2초')
+    expect(shutterText(2)).toBe('2초')
+    expect(shutterText(1.5)).toBe('1.5초')
+  })
+  it('촬영 설정 한 줄은 있는 값만 이어 붙인다', () => {
+    const full = { camera: 'Apple iPhone 15 Pro', f_number: 1.78, exposure_time: 1 / 120, iso: 100 }
+    expect(shotSummary(full)).toBe('Apple iPhone 15 Pro · f/1.8 · 1/120초 · ISO 100')
+    expect(shotSummary({ ...full, camera: null, iso: null })).toBe('f/1.8 · 1/120초')
+    expect(shotSummary({ camera: null, f_number: null, exposure_time: null, iso: null })).toBe('')
+  })
+  it('위치는 도 단위와 방위로, 지도 링크는 OpenStreetMap', () => {
+    expect(coordText(34.687319, 135.525914)).toBe('34.68732°N, 135.52591°E')
+    expect(coordText(-33.8678, -151.21)).toBe('33.86780°S, 151.21000°W')
+    expect(osmLink(34.5, 135.5)).toBe(
+      'https://www.openstreetmap.org/?mlat=34.5&mlon=135.5#map=16/34.5/135.5',
+    )
   })
 })

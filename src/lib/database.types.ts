@@ -164,11 +164,17 @@ export type Database = {
       }
       tn_photos: {
         Row: {
+          camera: string | null
           caption: string | null
           created_at: string
           day_id: string
+          exposure_time: number | null
+          f_number: number | null
           height: number | null
           id: string
+          iso: number | null
+          lat: number | null
+          lng: number | null
           position: number
           storage_path: string
           taken_at: string | null
@@ -180,11 +186,17 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          camera?: string | null
           caption?: string | null
           created_at?: string
           day_id: string
+          exposure_time?: number | null
+          f_number?: number | null
           height?: number | null
           id?: string
+          iso?: number | null
+          lat?: number | null
+          lng?: number | null
           position?: number
           storage_path: string
           taken_at?: string | null
@@ -195,11 +207,17 @@ export type Database = {
           width?: number | null
         }
         Update: {
+          camera?: string | null
           caption?: string | null
           created_at?: string
           day_id?: string
+          exposure_time?: number | null
+          f_number?: number | null
           height?: number | null
           id?: string
+          iso?: number | null
+          lat?: number | null
+          lng?: number | null
           position?: number
           storage_path?: string
           taken_at?: string | null
