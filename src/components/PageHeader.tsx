@@ -16,7 +16,8 @@ interface PageHeaderProps {
 
 /**
  * 화면 상단: 경로, 제목, 오른쪽 동작.
- * 스마트폰·태블릿에서는 제목 아래에 테마 버튼, 오른쪽 위에 검색·설정 버튼을 둡니다 (DESIGN.md 3.2).
+ * 스마트폰·태블릿에서는 제목 아래에 테마 버튼, 오른쪽 위에 여행기록·검색·설정 버튼을 둡니다 (DESIGN.md 3.2).
+ * 여행기록은 하단 탭 바에 자리가 없어 여기서 엽니다.
  */
 export function PageHeader({ crumb, title, actions, themePicker = true }: PageHeaderProps) {
   return (
@@ -27,6 +28,9 @@ export function PageHeader({ crumb, title, actions, themePicker = true }: PageHe
           <h1 className={styles.title}>{title}</h1>
         </div>
         <div className={styles.tools}>
+          <Link to="/records" className={styles.settings} aria-label="여행기록">
+            <Icon name="records" size={22} />
+          </Link>
           <Link to="/search" className={styles.settings} aria-label="검색">
             <Icon name="search" size={22} />
           </Link>

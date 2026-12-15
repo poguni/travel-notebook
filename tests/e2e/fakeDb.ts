@@ -39,6 +39,16 @@ const DEFAULTS: Record<string, Row> = {
   tn_expenses: { title: null, payment: 'card' },
   tn_checklist_items: { category: 'etc', checked: false, position: 0 },
   tn_plans: { time: null, place_id: null, memo: null, done: false },
+  tn_visits: {
+    month: null,
+    day: null,
+    memo: null,
+    companions: null,
+    trip_id: null,
+    photo_path: null,
+    thumb_path: null,
+    sticker: null,
+  },
 }
 
 export interface FakeDb {
@@ -123,6 +133,7 @@ export async function installFakeDb(page: Page, userId: string): Promise<FakeDb>
       tn_expenses: [],
       tn_checklist_items: [],
       tn_plans: [],
+      tn_visits: [],
     },
     removedFiles: [],
     files: new Map(),
@@ -201,6 +212,8 @@ export async function installFakeDb(page: Page, userId: string): Promise<FakeDb>
             'tn_plans',
           ])
             db.tables[t] = db.tables[t].filter((r) => !ids.includes(r.trip_id))
+          // 여행기록은 남고 여행 연결만 풀립니다 (on delete set null)
+          for (const v of db.tables.tn_visits) if (ids.includes(v.trip_id)) v.trip_id = null
         }
         // 장소가 지워지면(쪽을 지워 함께 지워져도) 일정은 남고 연결만 풀립니다 (on delete set null)
         const removedPlaces: unknown[] = table === 'tn_places' ? hit.map((r) => r.id) : []

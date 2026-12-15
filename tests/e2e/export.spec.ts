@@ -60,7 +60,7 @@ test('설정에서 내 여행 수첩 데이터를 JSON 파일 하나로 내려�
   ])
   expect(download.suggestedFilename()).toMatch(/^travel-notebook-\d{4}-\d{2}-\d{2}\.json$/)
   await expect(section.getByRole('status')).toHaveText(
-    '내려받았어요: 여행 1개, 쪽 2개, 사진 1장, 장소 0곳, 지출 0건, 준비물 0개, 일정 1개',
+    '내려받았어요: 여행 1개, 쪽 2개, 사진 1장, 장소 0곳, 지출 0건, 준비물 0개, 일정 1개, 여행기록 0개',
   )
 
   const file = JSON.parse(await readFile(await download.path(), 'utf8'))
@@ -74,6 +74,7 @@ test('설정에서 내 여행 수첩 데이터를 JSON 파일 하나로 내려�
     'tn_expenses',
     'tn_checklist_items',
     'tn_plans',
+    'tn_visits',
   ])
   expect(file.tables.tn_trips.map((t: { title: string }) => t.title)).toEqual(['오사카'])
   expect(file.tables.tn_trips[0].cover_photo_path).toBe(`${FAKE_USER.id}/t/cover.webp`)

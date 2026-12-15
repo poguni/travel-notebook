@@ -1,0 +1,161 @@
+import type { Tables } from '../../lib/database.types'
+import type { IconName } from '../../components/icons/iconPaths'
+
+// 여행기록 규칙 (PRD 4.17, DESIGN.md 4.9.6): 지도 종류, 표시 방식, 스티커, 날짜, 정렬, 진하기
+
+export type Visit = Tables<'tn_visits'>
+
+/** 지도 종류. 지금은 서울만 열려 있고, 우리나라·세계는 R2·R3에서 엽니다. */
+export const ATLASES = {
+  seoul: { label: '서울', unit: '구', total: 25 },
+} as const
+export type AtlasName = keyof typeof ATLASES
+
+export function isAtlasName(value: unknown): value is AtlasName {
+  return typeof value === 'string' && value in ATLASES
+}
+
+export const MARKS = [
+  { value: 'stamp', label: '도장', icon: 'markStamp' },
+  { value: 'pin', label: '핀', icon: 'markPin' },
+  { value: 'fill', label: '색칠', icon: 'markFill' },
+  { value: 'sticker', label: '스티커', icon: 'markSticker' },
+] as const satisfies readonly { value: string; label: string; icon: IconName }[]
+export type Mark = (typeof MARKS)[number]['value']
+export const DEFAULT_MARK: Mark = 'stamp'
+
+export function isMark(value: unknown): value is Mark {
+  return MARKS.some((m) => m.value === value)
+}
+
+export const STICKERS = [
+  { value: 'plane', label: '비행기' },
+  { value: 'heart', label: '하트' },
+  { value: 'star', label: '별' },
+  { value: 'camera', label: '카메라' },
+  { value: 'food', label: '음식' },
+  { value: 'mountain', label: '산' },
+] as const satisfies readonly { value: IconName; label: string }[]
+export type Sticker = (typeof STICKERS)[number]['value']
+/** 스티커를 고르지 않은 기록은 비행기로 보입니다 */
+export const DEFAULT_STICKER: Sticker = 'plane'
+
+export function stickerOf(visit: Pick<Visit, 'sticker'>): Sticker {
+  return STICKERS.find((s) => s.value === visit.sticker)?.value ?? DEFAULT_STICKER
+}
+
+export const MEMO_MAX = 200
+export const COMPANIONS_MAX = 60
+export const YEAR_MIN = 1900
+export const YEAR_MAX = 2100
+
+export function daysInMonth(year: number, month: number): number {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate()
+}
+
+/** '2019년', '2019년 5월', '2019년 5월 3일' */
+export function visitDateText(v: Pick<Visit, 'year' | 'month' | 'day'>): string {
+  if (v.month == null) return `${v.year}년`
+  if (v.day == null) return `${v.year}년 ${v.month}월`
+  return `${v.year}년 ${v.month}월 ${v.day}일`
+}
+
+/** 양식에 적은 날짜. 빈칸은 null입니다. */
+export interface DateDraft {
+  year: number | null
+  month: number | null
+  day: number | null
+}
+
+/** 날짜 규칙에 맞지 않으면 보여 줄 문구, 맞으면 null (DB의 check와 같은 규칙) */
+export function dateError(d: DateDraft): string | null {
+  if (d.year == null || !Number.isInteger(d.year)) return '연도를 적어 주세요.'
+  if (d.year < YEAR_MIN || d.year > YEAR_MAX)
+    return `연도는 ${YEAR_MIN}년부터 ${YEAR_MAX}년까지 적을 수 있어요.`
+  if (d.day != null && d.month == null) return '일을 적으려면 월도 골라 주세요.'
+  if (d.month != null && d.day != null && d.day > daysInMonth(d.year, d.month))
+    return `${d.year}년 ${d.month}월에는 ${d.day}일이 없어요.`
+  return null
+}
+
+/** 'YYYY-MM-DD' → 연·월·일 (여행 수첩을 연결하면 여행 시작일로 채움) */
+export function dateFromIso(iso: string): DateDraft {
+  const [y, m, d] = iso.split('-').map(Number)
+  return { year: y, month: m, day: d }
+}
+
+/** 최근 방문이 앞에 오도록 비교합니다. 월·일이 없으면 그 해(달)의 맨 앞으로 칩니다. */
+export function compareVisitsDesc(a: Visit, b: Visit): number {
+  return (
+    b.year - a.year ||
+    (b.month ?? 0) - (a.month ?? 0) ||
+    (b.day ?? 0) - (a.day ?? 0) ||
+    b.created_at.localeCompare(a.created_at)
+  )
+}
+
+/** 지역 코드 → 그 지역의 방문 기록 (최근순) */
+export function visitsByRegion(visits: Visit[]): Map<string, Visit[]> {
+  const map = new Map<string, Visit[]>()
+  for (const v of [...visits].sort(compareVisitsDesc)) {
+    const list = map.get(v.region_code)
+    if (list) list.push(v)
+    else map.set(v.region_code, [v])
+  }
+  return map
+}
+
+/** 색칠 진하기: 1번 35%, 2번 55%, 3번 이상 75% */
+export function fillOpacity(count: number): number {
+  if (count <= 0) return 0
+  if (count === 1) return 0.35
+  if (count === 2) return 0.55
+  return 0.75
+}
+
+/** 도장을 겹쳐 찍을 때 기록마다 조금씩 다른 기울기(-15°~15°)와 위치(±4px). 같은 기록은 늘 같은 모양 */
+export function stampJitter(id: string): { rotate: number; dx: number; dy: number } {
+  let h = 0
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0
+  return { rotate: (h % 31) - 15, dx: ((h >>> 5) % 9) - 4, dy: ((h >>> 9) % 9) - 4 }
+}
+
+/** 도장 가운데 글자: 방문 연도 두 자리 ("'19") */
+export function stampYear(v: Pick<Visit, 'year'>): string {
+  return `'${String(v.year % 100).padStart(2, '0')}`
+}
+
+export interface RegionInfo {
+  code: string
+  name: string
+}
+
+/** 지역 목록 순서: 다녀온 곳 먼저(최근 방문순), 그다음 가나다순. 찾는 말이 있으면 이름에 든 것만 */
+export function orderRegions<R extends RegionInfo>(
+  regions: R[],
+  byRegion: Map<string, Visit[]>,
+  query = '',
+): R[] {
+  const q = query.trim()
+  const hit = q ? regions.filter((r) => r.name.includes(q)) : regions
+  return [...hit].sort((a, b) => {
+    const va = byRegion.get(a.code)?.[0]
+    const vb = byRegion.get(b.code)?.[0]
+    if (va && vb) return compareVisitsDesc(va, vb)
+    if (va) return -1
+    if (vb) return 1
+    return a.name.localeCompare(b.name, 'ko')
+  })
+}
+
+/** "서울 25개 구 중 7곳" */
+export function progressText(atlas: AtlasName, visited: number): string {
+  const a = ATLASES[atlas]
+  return `${a.label} ${a.total}개 ${a.unit} 중 ${visited}곳`
+}
+
+/** 지역 목록 한 줄의 설명: "2번 · 최근 2024년 5월" */
+export function regionSummary(list: Visit[] | undefined): string {
+  if (!list?.length) return '아직 안 가 봄'
+  return `${list.length}번 · 최근 ${visitDateText(list[0])}`
+}

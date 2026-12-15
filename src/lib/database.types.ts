@@ -351,6 +351,7 @@ export type Database = {
       }
       tn_settings: {
         Row: {
+          atlas_mark: string
           created_at: string
           display_name: string | null
           last_trip_id: string | null
@@ -361,6 +362,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          atlas_mark?: string
           created_at?: string
           display_name?: string | null
           last_trip_id?: string | null
@@ -370,6 +372,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          atlas_mark?: string
           created_at?: string
           display_name?: string | null
           last_trip_id?: string | null
@@ -454,6 +457,69 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      tn_visits: {
+        Row: {
+          atlas: string
+          companions: string | null
+          created_at: string
+          day: number | null
+          id: string
+          memo: string | null
+          month: number | null
+          photo_path: string | null
+          region_code: string
+          sticker: string | null
+          thumb_path: string | null
+          trip_id: string | null
+          updated_at: string
+          user_id: string
+          year: number
+        }
+        ComputedFields: never
+        Insert: {
+          atlas: string
+          companions?: string | null
+          created_at?: string
+          day?: number | null
+          id?: string
+          memo?: string | null
+          month?: number | null
+          photo_path?: string | null
+          region_code: string
+          sticker?: string | null
+          thumb_path?: string | null
+          trip_id?: string | null
+          updated_at?: string
+          user_id?: string
+          year: number
+        }
+        Update: {
+          atlas?: string
+          companions?: string | null
+          created_at?: string
+          day?: number | null
+          id?: string
+          memo?: string | null
+          month?: number | null
+          photo_path?: string | null
+          region_code?: string
+          sticker?: string | null
+          thumb_path?: string | null
+          trip_id?: string | null
+          updated_at?: string
+          user_id?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tn_visits_trip_id_user_id_fkey"
+            columns: ["trip_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "tn_trips"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
       }
     }
     Views: {

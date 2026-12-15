@@ -75,6 +75,7 @@ DB 구조는 `supabase/migrations/`의 SQL 파일로 관리합니다. 파일 이
 | `20261210121135_tn_stats.sql` | 통계 함수 `tn_stats` |
 | `20261211105211_tn_settings_photo_quality.sql` | 설정에 사진 화질 칸 (`standard`·`high`·`best`) |
 | `20261214114629_tn_photos_exif.sql` | 사진 촬영 정보 칸 (카메라·조리개·셔터 속도·ISO·촬영 위치) |
+| `20261215132203_tn_visits.sql` | 여행기록 방문 테이블 `tn_visits`와 표시 방식 `tn_settings.atlas_mark` |
 
 바꿀 때 순서
 

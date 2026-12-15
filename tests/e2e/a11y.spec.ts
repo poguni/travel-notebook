@@ -144,6 +144,11 @@ for (const theme of ['paper', 'voyage', 'mallang'])
     await expect(page.getByRole('dialog')).toBeVisible()
     await check('trip-delete-dialog')
 
+    await page.goto('/records/seoul?region=11680')
+    await page.getByRole('button', { name: '기록 더하기' }).click()
+    await expect(page.getByRole('spinbutton', { name: '연도' })).toBeVisible()
+    await check('records-form')
+
     await page.goto('/settings')
     await page.getByRole('button', { name: '데이터 모두 삭제…' }).click()
     await page.getByRole('button', { name: '계속' }).click()

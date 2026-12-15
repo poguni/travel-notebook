@@ -91,8 +91,11 @@ interface UploadedFiles extends PhotoInfo {
   height: number
 }
 
-/** 사진을 줄여 두 파일로 올립니다. 하나라도 실패하면 올린 것을 지우고 오류를 던집니다. */
-async function uploadFiles(
+/**
+ * 사진을 줄여 두 파일로 올립니다. 하나라도 실패하면 올린 것을 지우고 오류를 던집니다.
+ * 파일은 {user_id}/{tripId}/ 아래에 놓이며, 여행기록 사진은 tripId 자리에 'visits'를 넣습니다.
+ */
+export async function uploadFiles(
   userId: string,
   tripId: string,
   file: File,

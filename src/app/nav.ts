@@ -16,11 +16,12 @@ export function currentTripPath(section: TripSection): string {
   return section === 'days' ? '/today' : `/current/${section}`
 }
 
-// 사이드바 메뉴 8개 (DESIGN.md 3.1)
+// 사이드바 메뉴 9개 (DESIGN.md 3.1). 여행기록은 모든 여행을 아우르는 화면이라 현재 여행을 따르지 않음
 export const SIDE_NAV: NavItem[] = [
   { label: '책장', icon: 'shelf', to: '/' },
   { label: '날짜별 쪽', icon: 'day', to: currentTripPath('days'), section: 'days' },
   { label: '지도', icon: 'map', to: currentTripPath('map'), section: 'map' },
+  { label: '여행기록', icon: 'records', to: '/records' },
   { label: '경비', icon: 'money', to: currentTripPath('expenses'), section: 'expenses' },
   { label: '준비물', icon: 'check', to: currentTripPath('checklist'), section: 'checklist' },
   { label: '일정', icon: 'plan', to: currentTripPath('plans'), section: 'plans' },

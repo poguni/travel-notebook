@@ -10,6 +10,7 @@ export const EXPORT_TABLES = [
   'tn_expenses',
   'tn_checklist_items',
   'tn_plans',
+  'tn_visits',
 ] as const
 export type ExportTable = (typeof EXPORT_TABLES)[number]
 
@@ -19,7 +20,7 @@ export interface ExportFile {
   format: 1
   exported_at: string
   user_id: string
-  /** 사진은 파일 대신 Storage 경로(tn_photos.storage_path·thumb_path, tn_trips.cover_photo_path)만 담습니다 */
+  /** 사진은 파일 대신 Storage 경로(tn_photos.storage_path·thumb_path, tn_trips.cover_photo_path, tn_visits.photo_path·thumb_path)만 담습니다 */
   photos_note: string
   settings: Tables<'tn_settings'> | null
   tables: { [K in ExportTable]: Tables<K>[] }
@@ -74,7 +75,7 @@ export function exportFileName(now = new Date()): string {
 /** 여행 n개 · 쪽 n개 … 요약 (내려받은 뒤 알려 줄 때) */
 export function exportSummary(file: ExportFile): string {
   const t = file.tables
-  return `여행 ${t.tn_trips.length}개, 쪽 ${t.tn_days.length}개, 사진 ${t.tn_photos.length}장, 장소 ${t.tn_places.length}곳, 지출 ${t.tn_expenses.length}건, 준비물 ${t.tn_checklist_items.length}개, 일정 ${t.tn_plans.length}개`
+  return `여행 ${t.tn_trips.length}개, 쪽 ${t.tn_days.length}개, 사진 ${t.tn_photos.length}장, 장소 ${t.tn_places.length}곳, 지출 ${t.tn_expenses.length}건, 준비물 ${t.tn_checklist_items.length}개, 일정 ${t.tn_plans.length}개, 여행기록 ${t.tn_visits.length}개`
 }
 
 /** 브라우저에서 파일로 내려받게 합니다 */

@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, Navigate } from 'react-router'
 import { GuestOnly, RequireAuth } from '../features/auth/guards'
 import { LoginPage } from '../features/auth/LoginPage'
 import { ResetPasswordPage } from '../features/auth/ResetPasswordPage'
@@ -88,6 +88,15 @@ export const routes = [
           // 현재 여행 바로 가기: 현재 여행 규칙(lib/currentTrip.ts)으로 해당 화면으로 보냅니다
           { path: '/today', element: <CurrentTripRedirect section="days" /> },
           { path: '/current/:section', element: <CurrentTripRedirect /> },
+          // 여행기록: 모든 여행을 아우르는 다녀온 곳 지도 (PRD F-20)
+          { path: '/records', element: <Navigate to="/records/seoul" replace /> },
+          {
+            path: '/records/:atlas',
+            lazy: () =>
+              import('../features/records/RecordsPage').then((m) => ({
+                Component: m.RecordsPage,
+              })),
+          },
           {
             path: '/search',
             lazy: () =>

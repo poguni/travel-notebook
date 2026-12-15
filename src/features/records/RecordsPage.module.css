@@ -1,0 +1,388 @@
+/* 여행기록 화면 (DESIGN.md 4.9.6): 진행 표시·표시 방식 단추, 그림 지도, 지역 목록·기록 칸 */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 14px;
+}
+.progress {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 18px;
+  font-weight: 700;
+}
+.markPicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.markBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  border: var(--border-strong);
+  background: var(--paper-alt);
+  color: var(--ink);
+  font-size: 14px;
+  cursor: pointer;
+}
+.markBtn[aria-pressed='true'] {
+  background: var(--accent-2-soft);
+  border-color: var(--accent-2);
+  font-weight: 700;
+}
+:global([data-theme='mallang']) .markBtn {
+  border-radius: 999px;
+  border-width: 2px;
+}
+
+/* 데스크탑: 지도(최대 640px)와 오른쪽 칸(320px). 그보다 좁으면 위아래로 쌓음 */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 640px) 320px;
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 1023px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.mapCard,
+.side {
+  background: var(--paper);
+  border: var(--border-strong);
+  border-radius: var(--r-page);
+  padding: 16px;
+}
+:global([data-theme='mallang']) .mapCard,
+:global([data-theme='mallang']) .side {
+  border-width: 3px;
+  box-shadow: 0 6px 0 var(--ink);
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.side:focus {
+  outline: none;
+}
+.side:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
+
+/* ───────── 그림 지도 ───────── */
+.map {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.regions path {
+  fill: var(--paper-alt);
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  cursor: pointer;
+}
+:global([data-theme='paper']) .regions path {
+  stroke: var(--ink-2);
+  stroke-width: 0.8;
+}
+.regions path:hover {
+  fill: var(--accent-2-soft);
+}
+.fillLayer path {
+  fill: var(--accent-2);
+  pointer-events: none;
+}
+.chosen {
+  fill: none;
+  stroke: var(--accent-2);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.labels {
+  pointer-events: none;
+}
+.labels text {
+  font-size: 11px;
+  fill: var(--ink-2);
+  text-anchor: middle;
+}
+/* 스마트폰에서는 지도가 작아 이름을 빼고, 지역 목록으로 이름을 봅니다 */
+@media (max-width: 767px) {
+  .labels {
+    display: none;
+  }
+}
+.marks text,
+.stamp text,
+.badge text {
+  text-anchor: middle;
+}
+.stamp,
+.pin,
+.sticker,
+.badge {
+  pointer-events: none;
+}
+.stamp circle {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.stamp .stampInner {
+  stroke-width: 1;
+}
+.stamp text {
+  font-family: var(--font-code);
+  font-size: 9px;
+  font-weight: 700;
+  fill: var(--accent);
+}
+.pin path {
+  fill: var(--accent);
+  stroke: var(--paper);
+  stroke-width: 1.5;
+}
+.pinDot {
+  fill: var(--paper);
+}
+.badge circle {
+  fill: var(--ink);
+}
+.badge text {
+  font-size: 10px;
+  font-weight: 700;
+  fill: var(--paper);
+}
+.sticker circle {
+  fill: #ffffff;
+  stroke: var(--line);
+  stroke-width: 1;
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.25));
+}
+.sticker path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.empty {
+  margin: 12px 0 0;
+  font-size: 14px;
+  color: var(--ink-2);
+  text-align: center;
+}
+
+/* ───────── 오른쪽 칸 ───────── */
+.sideTitle {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 20px;
+  font-weight: 700;
+}
+.regionList,
+.visitList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.regionList {
+  max-height: 460px;
+  overflow-y: auto;
+}
+@media (max-width: 1023px) {
+  .regionList {
+    max-height: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}
+.regionBtn {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 6px 12px;
+  border: var(--border-strong);
+  border-radius: var(--r);
+  background: var(--paper-alt);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.regionBtn b {
+  font-size: 15px;
+}
+.regionBtn small {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.regionBtn[data-visited] {
+  border-left: 4px solid var(--accent);
+}
+.back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 10px 0 4px;
+  border: 0;
+  background: none;
+  color: var(--accent-2);
+  font-size: 14px;
+  cursor: pointer;
+}
+.visit {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px dashed var(--line);
+}
+.visitThumb,
+.visitIcon {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--r);
+}
+.visitThumb {
+  object-fit: cover;
+}
+.visitIcon {
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.visitBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.visitBody p {
+  margin: 0;
+  font-size: 14px;
+}
+.tripLink {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 13px;
+  color: var(--accent-2);
+}
+
+/* ───────── 기록 양식 ───────── */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 4px;
+}
+.formTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.dateRow,
+.stickers {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dateRow legend,
+.stickers legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+.dateField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.dateField:first-of-type {
+  width: 96px;
+}
+.dateField select {
+  min-width: 82px;
+}
+.photoRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.photoThumb {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: var(--r);
+}
+.stickerPick {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: var(--border-strong);
+  border-radius: 50%;
+  background: var(--paper-alt);
+  color: var(--ink);
+  cursor: pointer;
+}
+.stickerPick:has(input:checked) {
+  background: var(--accent-2-soft);
+  border: 2px solid var(--accent-2);
+  color: var(--accent-2);
+}
+.stickerPick:has(input:focus-visible) {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
+.formActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.danger {
+  margin-left: auto;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.source {
+  margin: 16px 0 0;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.source a {
+  color: inherit;
+}

@@ -103,7 +103,7 @@ export async function savePhotoQuality(userId: string, quality: PhotoQuality): P
 
 /**
  * "여행 수첩 데이터 모두 삭제" (PRD F-01, 구현 계획 결정 2): 로그인 계정과 다른 앱의 데이터는 두고
- * 이 앱의 사진 파일(tn-photos/{user_id}/)과 tn_ 행만 지웁니다. 파일을 먼저 지우고 행을 지웁니다.
+ * 이 앱의 사진 파일(tn-photos/{user_id}/, 여행기록 사진 visits/ 포함)과 tn_ 행만 지웁니다. 파일을 먼저 지우고 행을 지웁니다.
  * 설정 행은 남기되(테마·사진 화질은 유지) 표시 이름과 마지막 여행을 비웁니다.
  */
 export async function deleteAllData(userId: string): Promise<void> {
@@ -115,6 +115,8 @@ export async function deleteAllData(userId: string): Promise<void> {
 
   const trips = await supabase.from('tn_trips').delete().eq('user_id', userId)
   if (trips.error) throw trips.error
+  const visits = await supabase.from('tn_visits').delete().eq('user_id', userId)
+  if (visits.error) throw visits.error
   const settings = await supabase
     .from('tn_settings')
     .update({ display_name: null, last_trip_id: null })

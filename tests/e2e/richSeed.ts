@@ -113,6 +113,25 @@ export function seedRich(db: FakeDb) {
       memo: i === 1 ? LONG : null,
       done: i === 0,
     })
+  // 여행기록: 강남구에 두 번(긴 메모·여행 연결), 마포구 한 번
+  for (const [i, code] of ['11680', '11680', '11440'].entries())
+    db.tables.tn_visits.push({
+      id: `visit-${i}`,
+      user_id: mine.user_id,
+      atlas: 'seoul',
+      region_code: code,
+      year: 2020 + i,
+      month: i === 0 ? null : 5,
+      day: i === 2 ? 3 : null,
+      memo: i === 0 ? LONG : '한강 산책',
+      companions: i === 1 ? LONG.slice(0, 60) : null,
+      trip_id: i === 1 ? trip.id : null,
+      photo_path: null,
+      thumb_path: null,
+      sticker: i === 2 ? 'food' : null,
+      created_at: '2026-12-15T00:00:00Z',
+      updated_at: '2026-12-15T00:00:00Z',
+    })
   return trip
 }
 
@@ -128,6 +147,8 @@ export function screensFor(tripId: string): [string, string, string][] {
     ['checklist', `/trips/${tripId}/checklist`, '준비물'],
     ['plans', `/trips/${tripId}/plans`, '일정'],
     ['trip-settings', `/trips/${tripId}/settings`, '여행 설정'],
+    ['records', '/records/seoul', '지역 목록'],
+    ['records-region', '/records/seoul?region=11680', '기록 더하기'],
     ['search', `/search?q=${encodeURIComponent('오사카')}`, '검색'],
     ['stats', '/stats', '통계'],
     ['settings', '/settings', '설정'],

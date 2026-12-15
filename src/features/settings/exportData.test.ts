@@ -16,7 +16,7 @@ describe('exportSummary', () => {
     tables.tn_photos = [{}] as ExportFile['tables']['tn_photos']
     const file = { tables } as ExportFile
     expect(exportSummary(file)).toBe(
-      '여행 2개, 쪽 0개, 사진 1장, 장소 0곳, 지출 0건, 준비물 0개, 일정 0개',
+      '여행 2개, 쪽 0개, 사진 1장, 장소 0곳, 지출 0건, 준비물 0개, 일정 0개, 여행기록 0개',
     )
   })
 })
