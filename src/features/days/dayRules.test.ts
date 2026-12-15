@@ -31,10 +31,35 @@ describe('세 줄 기록', () => {
 
 describe('사진 제한', () => {
   it('남은 자리와 제한 도달을 판정한다', () => {
-    expect(photoSlots(1, 3)).toEqual({ remaining: 2, canAdd: true, full: false, over: false })
-    expect(photoSlots(3, 3)).toEqual({ remaining: 0, canAdd: false, full: true, over: false })
-    // 제한을 줄여 이미 더 많은 경우: 보존하되 더 올릴 수 없음
-    expect(photoSlots(5, 3)).toEqual({ remaining: 0, canAdd: false, full: true, over: true })
+    expect(photoSlots(1, 3)).toEqual({
+      remaining: 2,
+      room: 8,
+      canAdd: true,
+      full: false,
+      over: false,
+    })
+    // 정한 장수를 채워도 하루 최대(9장)까지는 더 올릴 수 있음
+    expect(photoSlots(3, 3)).toEqual({
+      remaining: 0,
+      room: 6,
+      canAdd: true,
+      full: true,
+      over: false,
+    })
+    expect(photoSlots(5, 3)).toEqual({
+      remaining: 0,
+      room: 4,
+      canAdd: true,
+      full: true,
+      over: true,
+    })
+    expect(photoSlots(9, 3)).toEqual({
+      remaining: 0,
+      room: 0,
+      canAdd: false,
+      full: true,
+      over: true,
+    })
   })
 
   it('사진 파일만 고른다 (형식을 모르는 HEIC 포함)', () => {

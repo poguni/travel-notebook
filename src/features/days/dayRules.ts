@@ -2,6 +2,10 @@
 
 export const LINE_MAX = 60
 export const CAPTION_MAX = 40
+/** 하루에 올릴 수 있는 사진의 최대 장수. 여행에서 정한 장수(기본 3장)를 넘겨 더 올릴 때도 여기까지 */
+export const PHOTO_MAX = 9
+/** 하루 기록 줄의 최대 수 (DB 검사 cardinality(lines) <= 10과 같음) */
+export const LINES_MAX = 10
 
 /** 입력 칸 수: 줄 수 제한만큼, 이미 더 많이 써 둔 줄이 있으면 그만큼 (제한을 줄여도 기록 보존) */
 export function linesForEdit(lines: string[], limit: number): string[] {
@@ -16,10 +20,14 @@ export function cleanLines(lines: string[]): string[] {
   return out
 }
 
-/** 사진 자리: 더 올릴 수 있는지, 몇 장 남았는지 */
+/**
+ * 사진 자리: 정한 장수(limit)까지 몇 장 남았는지(remaining), 최대 장수까지 몇 장 더 올릴 수 있는지(room).
+ * 정한 장수를 채운 뒤에도 최대 장수(PHOTO_MAX)까지는 더 올릴 수 있습니다.
+ */
 export function photoSlots(count: number, limit: number) {
   const remaining = Math.max(0, limit - count)
-  return { remaining, canAdd: remaining > 0, full: count >= limit, over: count > limit }
+  const room = Math.max(0, PHOTO_MAX - count)
+  return { remaining, room, canAdd: room > 0, full: count >= limit, over: count > limit }
 }
 
 /** 사진 파일인지: 형식이 image/*이거나, 형식을 모르는 HEIC 파일(일부 Windows) */

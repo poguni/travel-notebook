@@ -1,10 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { SaveStatusText } from '../../components/SaveStatusText'
 import { readDraft, useAutosave } from '../../lib/useAutosave'
 import { tripKeys } from '../trips/api'
 import { dayKeys, saveLines, type Day, type DayDetail } from './api'
-import { LINE_MAX, cleanLines, linesForEdit } from './dayRules'
+import { Icon } from '../../components/icons/Icon'
+import { LINE_MAX, LINES_MAX, cleanLines, linesForEdit } from './dayRules'
 import styles from './LinesEditor.module.css'
 
 const COUNT_WORDS = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열']
@@ -18,6 +19,13 @@ export function LinesEditor({ day, limit }: { day: Day; limit: number }) {
     linesForEdit(readDraft<string[]>(draftKey) ?? day.lines, limit),
   )
   const inputs = useRef<(HTMLTextAreaElement | null)[]>([])
+  // "한 줄 더하기"로 만든 칸에 바로 글을 쓸 수 있게 옮길 자리
+  const focusLine = useRef<number | null>(null)
+  useEffect(() => {
+    if (focusLine.current === null) return
+    inputs.current[focusLine.current]?.focus()
+    focusLine.current = null
+  }, [lines])
 
   // 긴 줄은 다음 행으로 넘겨 다 보이게: 내용 높이에 맞춰 칸을 늘립니다 (글씨가 큰 손글씨 테마·작은 화면)
   useLayoutEffect(() => {
@@ -100,6 +108,19 @@ export function LinesEditor({ day, limit }: { day: Day; limit: number }) {
           </li>
         ))}
       </ol>
+      {/* 정한 줄 수를 채운 뒤에도 하루 최대 줄 수까지 더 적을 수 있습니다 (빈 줄은 저장하지 않음) */}
+      {lines.length < LINES_MAX && (
+        <button
+          type="button"
+          className={styles.more}
+          onClick={() => {
+            focusLine.current = lines.length
+            setLines([...lines, ''])
+          }}
+        >
+          <Icon name="plus" size={16} />한 줄 더하기
+        </button>
+      )}
     </section>
   )
 }

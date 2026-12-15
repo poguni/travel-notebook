@@ -143,3 +143,31 @@
 :global([data-theme='mallang']) .txt:focus {
   background: rgba(255, 255, 255, 0.6);
 }
+
+/* 한 줄 더하기: 정한 줄 수를 넘겨 더 적을 때 */
+.more {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px dashed var(--line);
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.more:hover {
+  background: var(--paper-alt);
+}
+.more:focus-visible {
+  outline: 3px solid var(--accent-2);
+  outline-offset: 2px;
+}
+:global([data-theme='mallang']) .more {
+  border-radius: 999px;
+}

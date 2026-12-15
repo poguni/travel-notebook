@@ -36,7 +36,7 @@ import {
   type DayDetail,
   type Photo,
 } from './api'
-import { CAPTION_MAX, clockTime, isImageFile, moveItem, photoSlots } from './dayRules'
+import { CAPTION_MAX, PHOTO_MAX, clockTime, isImageFile, moveItem, photoSlots } from './dayRules'
 import { PhotoViewer } from './PhotoViewer'
 import styles from './PhotoSection.module.css'
 
@@ -129,7 +129,7 @@ export function PhotoSection({ trip, day, photos }: PhotoSectionProps) {
     if (!slots.canAdd) {
       setMessage({
         kind: 'error',
-        text: '오늘의 사진을 모두 골랐어요. 바꾸려면 "사진 바꾸기"에서 먼저 빼 주세요.',
+        text: `하루에 사진은 ${PHOTO_MAX}장까지예요. 바꾸려면 "사진 바꾸기"에서 먼저 빼 주세요.`,
       })
       return
     }
@@ -138,12 +138,12 @@ export function PhotoSection({ trip, day, photos }: PhotoSectionProps) {
 
   async function uploadFiles(all: File[]) {
     if (!user || all.length === 0) return
-    const files = all.slice(0, slots.remaining)
+    const files = all.slice(0, slots.room)
     setMessage(
       all.length > files.length
         ? {
             kind: 'notice',
-            text: `남은 자리가 ${slots.remaining}장이라 앞의 ${files.length}장만 올렸어요.`,
+            text: `하루에 사진은 ${PHOTO_MAX}장까지라 앞의 ${files.length}장만 올렸어요.`,
           }
         : null,
     )
@@ -246,7 +246,7 @@ export function PhotoSection({ trip, day, photos }: PhotoSectionProps) {
   const busy = progress !== null
   const canDrop = !editing && !busy
   const summary = slots.over
-    ? `사진 ${photos.length}/${trip.photo_limit} · 정한 장수보다 많아요. 새로 올리려면 먼저 빼 주세요`
+    ? `사진 ${photos.length}/${trip.photo_limit} · 정한 장수보다 ${photos.length - trip.photo_limit}장 더 올렸어요`
     : slots.full
       ? `사진 ${photos.length}/${trip.photo_limit} · 오늘의 ${COUNT_WORDS[trip.photo_limit] ?? trip.photo_limit} 장을 골랐어요`
       : `사진 ${photos.length}/${trip.photo_limit}`
@@ -275,9 +275,11 @@ export function PhotoSection({ trip, day, photos }: PhotoSectionProps) {
     >
       {dropping && (
         <div className={styles.dropHint} aria-hidden="true">
-          {slots.canAdd
-            ? `여기에 놓으면 사진이 올라가요 (${slots.remaining}장 더)`
-            : '오늘의 사진을 모두 골랐어요'}
+          {!slots.canAdd
+            ? `하루에 사진은 ${PHOTO_MAX}장까지예요`
+            : slots.full
+              ? `여기에 놓으면 사진을 더 올려요 (${slots.room}장까지)`
+              : `여기에 놓으면 사진이 올라가요 (${slots.remaining}장 더)`}
         </div>
       )}
       {/* 끌기는 손가락·마우스로만. 키보드는 앞으로·뒤로 버튼을 씁니다 */}
@@ -311,7 +313,7 @@ export function PhotoSection({ trip, day, photos }: PhotoSectionProps) {
             />
           ))}
           {slots.canAdd && !editing && (
-            <li className={styles.add}>
+            <li className={styles.add} data-extra={slots.full || undefined}>
               <input
                 id={inputId}
                 className="sr-only"
@@ -324,9 +326,19 @@ export function PhotoSection({ trip, day, photos }: PhotoSectionProps) {
               <label htmlFor={inputId} aria-disabled={busy}>
                 <Icon name="plus" size={26} />
                 <span>
-                  {busy ? `올리는 중… (${progress.done}/${progress.total})` : '사진 더하기'}
+                  {busy
+                    ? `올리는 중… (${progress.done}/${progress.total})`
+                    : slots.full
+                      ? '사진 더 올리기'
+                      : '사진 더하기'}
                 </span>
-                {!busy && <small>{slots.remaining}장 더 고를 수 있어요</small>}
+                {!busy && (
+                  <small>
+                    {slots.full
+                      ? `정한 ${trip.photo_limit}장을 넘겨 ${slots.room}장까지 더 올릴 수 있어요`
+                      : `${slots.remaining}장 더 고를 수 있어요`}
+                  </small>
+                )}
                 {!busy && <small className={styles.dropTip}>사진을 여기로 끌어 놓아도 돼요</small>}
               </label>
             </li>
@@ -345,8 +357,12 @@ export function PhotoSection({ trip, day, photos }: PhotoSectionProps) {
 
       <div className={styles.limit}>
         <span className={styles.dots} aria-hidden="true">
-          {Array.from({ length: trip.photo_limit }, (_, i) => (
-            <i key={i} data-on={i < photos.length} />
+          {Array.from({ length: Math.max(trip.photo_limit, photos.length) }, (_, i) => (
+            <i
+              key={i}
+              data-on={i < photos.length}
+              data-extra={i >= trip.photo_limit || undefined}
+            />
           ))}
         </span>
         <span>{summary}</span>

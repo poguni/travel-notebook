@@ -171,7 +171,7 @@ test('세 줄 기록을 쓰면 자동 저장되고 표지에도 보인다', asyn
   const trip = seedOsaka(db)
   await page.goto(`/trips/${trip.id}/days/${DATES[0]}`)
   await expect(page.getByRole('heading', { name: '세 줄 기록' })).toBeVisible()
-  const lines = page.getByRole('textbox', { name: /^기록 \d번째 줄$/ })
+  const lines = page.getByRole('textbox', { name: /^기록 \d+번째 줄$/ })
   await expect(lines).toHaveCount(3)
 
   await lines.nth(0).fill('아침 비행기 창가 자리에서 구름 바다를 봤다.')
@@ -188,6 +188,17 @@ test('세 줄 기록을 쓰면 자동 저장되고 표지에도 보인다', asyn
   // 60자를 넘게 쓸 수 없다
   await lines.nth(2).fill('가'.repeat(70))
   await expect(lines.nth(2)).toHaveValue('가'.repeat(60))
+
+  // 정한 세 줄을 넘겨 한 줄씩 더 적을 수 있다 (하루 최대 10줄)
+  const more = page.getByRole('button', { name: '한 줄 더하기' })
+  await more.click()
+  await expect(lines).toHaveCount(4)
+  await expect(lines.nth(3)).toBeFocused()
+  await page.keyboard.type('밤에는 우메다 야경')
+  await expect.poll(() => db.tables.tn_days[0].lines).toHaveLength(4)
+  for (let i = 4; i < 10; i++) await more.click()
+  await expect(lines).toHaveCount(10)
+  await expect(more).toHaveCount(0)
 
   // 다시 열어도 그대로
   await page.reload()
@@ -637,14 +648,11 @@ test('사진을 올리면 줄여서 위치 정보 없이 저장하고, 촬영 �
   await page.getByLabel('1번째 사진 설명').fill('오사카성 천수각')
   await expect.poll(() => db.tables.tn_photos[0].caption).toBe('오사카성 천수각')
 
-  // 남은 자리보다 많이 고르면 앞의 사진만
-  await fileInput.setInputFiles([
-    { name: 'a.jpg', mimeType: 'image/jpeg', buffer: small },
-    { name: 'b.jpg', mimeType: 'image/jpeg', buffer: small },
-  ])
-  await expect(page.getByText('남은 자리가 1장이라 앞의 1장만 올렸어요.')).toBeVisible()
+  // 정한 장수를 채우면 '사진 더 올리기'로 바뀐다
+  await fileInput.setInputFiles([{ name: 'a.jpg', mimeType: 'image/jpeg', buffer: small }])
   await expect(page.getByText('사진 3/3 · 오늘의 세 장을 골랐어요')).toBeVisible()
   await expect(page.getByText('사진 더하기')).toHaveCount(0)
+  await expect(page.getByText('정한 3장을 넘겨 6장까지 더 올릴 수 있어요')).toBeVisible()
 
   // 크게 보기
   await page.getByRole('button', { name: /오사카성 천수각.*크게 보기/ }).click()
@@ -756,9 +764,7 @@ test('탐색기에서 사진을 끌어다 놓으면 올라간다', async ({ page
     }, files)
     await section.dispatchEvent('dragenter', { dataTransfer: data })
     await section.dispatchEvent('dragover', { dataTransfer: data })
-    await expect(
-      section.getByText(/여기에 놓으면 사진이 올라가요|오늘의 사진을 모두 골랐어요/),
-    ).toBeVisible()
+    await expect(section.getByText(/여기에 놓으면 사진(이 올라가요|을 더 올려요)/)).toBeVisible()
     await section.dispatchEvent('drop', { dataTransfer: data })
   }
 
@@ -773,10 +779,45 @@ test('탐색기에서 사진을 끌어다 놓으면 올라간다', async ({ page
   expect(db.tables.tn_photos).toHaveLength(1)
   expect(db.tables.tn_photos[0]).toMatchObject({ width: 1200, height: 900 })
 
-  // 자리가 없으면 안내만
+  // 정한 장수를 채운 뒤에도 끌어 놓아 더 올릴 수 있다
   await drop([{ name: 'more.jpg', type: 'image/jpeg', base64: jpeg }])
-  await expect(page.getByRole('alert')).toContainText('오늘의 사진을 모두 골랐어요')
-  expect(db.tables.tn_photos).toHaveLength(1)
+  await expect(page.getByText('사진 2/1 · 정한 장수보다 1장 더 올렸어요')).toBeVisible()
+  expect(db.tables.tn_photos).toHaveLength(2)
+})
+
+test('정한 장수를 채운 뒤에도 하루 9장까지 더 올리고, 9장이면 더하기 칸이 사라진다', async ({
+  page,
+}, info) => {
+  const { db } = await loginAsFakeUser(page)
+  const trip = seedOsaka(db)
+  await page.goto(`/trips/${trip.id}/days/${DATES[0]}`)
+  const img = await makeJpeg(page, 600, 400, '#5e7a4a')
+  const files = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      name: `${i}.jpg`,
+      mimeType: 'image/jpeg',
+      buffer: img,
+    }))
+  const input = page.locator('input[type="file"][multiple]')
+  await input.setInputFiles(files(3))
+  await expect(page.getByText('사진 3/3 · 오늘의 세 장을 골랐어요')).toBeVisible()
+
+  // '사진 더 올리기'로 7장을 고르면 최대 9장까지만
+  await expect(page.getByText('사진 더 올리기')).toBeVisible()
+  await page.screenshot({
+    path: `test-results/shots/extra-3-${info.project.name}.png`,
+    fullPage: true,
+  })
+  await input.setInputFiles(files(7))
+  await expect(page.getByText('하루에 사진은 9장까지라 앞의 6장만 올렸어요.')).toBeVisible()
+  await expect(page.getByText('사진 9/3 · 정한 장수보다 6장 더 올렸어요')).toBeVisible()
+  expect(db.tables.tn_photos).toHaveLength(9)
+  await expect(page.getByText('사진 더 올리기')).toHaveCount(0)
+  await expect(input).toHaveCount(0)
+  await page.screenshot({
+    path: `test-results/shots/extra-9-${info.project.name}.png`,
+    fullPage: true,
+  })
 })
 
 test('사진 순서를 앞으로·뒤로 버튼과 끌기로 바꾼다', async ({ page }) => {

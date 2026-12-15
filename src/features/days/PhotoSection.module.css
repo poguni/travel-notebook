@@ -258,6 +258,10 @@
 .dots i[data-on='true'] {
   background: var(--accent);
 }
+/* 정한 장수를 넘겨 더 올린 사진은 점선 동그라미 */
+.dots i[data-extra] {
+  border-style: dashed;
+}
 .ghost {
   margin-left: auto;
   min-height: 44px;
