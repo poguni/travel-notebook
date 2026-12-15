@@ -16,6 +16,8 @@ interface AtlasMapProps {
   /** 지역 코드 → 방문 기록 (최근순) */
   byRegion: Map<string, Visit[]>
   mark: Mark
+  /** 색칠 색 (CSS 색 값) */
+  fill: string
   selected: string | null
   label: string
   onSelect: (code: string) => void
@@ -25,7 +27,15 @@ interface AtlasMapProps {
  * 그림 지도 (DESIGN.md 4.9.6): 경계만 그린 SVG와 고른 방식의 표시.
  * 지도는 마우스·손가락으로 누르는 곳이고, 키보드·화면 낭독기는 같은 일을 하는 지역 목록을 씁니다.
  */
-export function AtlasMap({ shape, byRegion, mark, selected, label, onSelect }: AtlasMapProps) {
+export function AtlasMap({
+  shape,
+  byRegion,
+  mark,
+  fill,
+  selected,
+  label,
+  onSelect,
+}: AtlasMapProps) {
   const visited = shape.regions.filter((r) => byRegion.has(r.code))
   const svgRef = useRef<SVGSVGElement>(null)
   const k = useMarkScale(svgRef, shape.width)
@@ -53,7 +63,7 @@ export function AtlasMap({ shape, byRegion, mark, selected, label, onSelect }: A
         ))}
       </g>
       {mark === 'fill' && (
-        <g className={styles.fillLayer}>
+        <g className={styles.fillLayer} style={{ fill }}>
           {visited.map((r) => (
             <path key={r.code} d={r.d} fillOpacity={fillOpacity(byRegion.get(r.code)!.length)} />
           ))}

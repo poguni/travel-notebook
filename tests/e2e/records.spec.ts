@@ -189,7 +189,7 @@ test('지역 목록만으로 기록하고, 한 구에 여러 번 기록하면 �
   await expect(page.getByRole('button', { name: '핀' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('[data-mark-for="11680"]')).toContainText('2')
   await expect(page.locator('[data-mark-for="11440"] text')).toHaveCount(0)
-  expect(server.settingsWrites.at(-1)?.body).toMatchObject({ atlas_mark: 'pin' })
+  await expect.poll(() => server.settingsWrites.at(-1)?.body).toMatchObject({ atlas_mark: 'pin' })
 
   // 색칠: 다녀온 구 수만큼 칠한 경로
   await page.getByRole('button', { name: '색칠' }).click()
@@ -204,6 +204,59 @@ test('지역 목록만으로 기록하고, 한 구에 여러 번 기록하면 �
   await page.reload()
   await expect(page.getByRole('button', { name: '스티커' })).toHaveAttribute('aria-pressed', 'true')
   expect(await hasHorizontalScroll(page)).toBe(false)
+})
+
+test('색칠을 고르면 색상표가 나오고, 고른 색으로 칠하고 계정에 남긴다', async ({ page }) => {
+  const server = await loginAsFakeUser(page)
+  server.db.tables.tn_visits.push({
+    id: 'visit-fill',
+    user_id: FAKE_USER.id,
+    atlas: 'seoul',
+    region_code: '11440',
+    year: 2024,
+    month: null,
+    day: null,
+    memo: null,
+    companions: null,
+    trip_id: null,
+    photo_path: null,
+    thumb_path: null,
+    sticker: null,
+    created_at: '2026-12-15T00:00:00Z',
+    updated_at: '2026-12-15T00:00:00Z',
+  })
+  await page.goto('/records/seoul')
+  const colors = page.getByRole('group', { name: '색칠 색' })
+  // 도장일 때는 색상표가 없습니다
+  await expect(colors).toHaveCount(0)
+
+  await page.getByRole('button', { name: '색칠' }).click()
+  await expect(colors).toBeVisible()
+  await expect(colors.getByRole('radio')).toHaveCount(17)
+  await expect(colors.getByRole('radio', { name: '테마 색' })).toBeChecked()
+
+  // 저장된 색을 불러오는 동안은 색상표가 잠겨 있습니다
+  await expect(colors.getByRole('radio', { name: '파스텔 분홍' })).toBeEnabled()
+  await colors.getByTitle('파스텔 분홍').click()
+  await expect(colors.getByRole('radio', { name: '파스텔 분홍' })).toBeChecked()
+  const layer = page.locator('svg[data-mark="fill"] g[style]')
+  await expect(layer).toHaveCSS('fill', 'rgb(245, 179, 207)')
+  await expect
+    .poll(() => server.settingsWrites.at(-1)?.body)
+    .toMatchObject({ atlas_fill: 'pink-pastel' })
+
+  await colors.getByTitle('파랑', { exact: true }).click()
+  await expect(layer).toHaveCSS('fill', 'rgb(30, 136, 229)')
+
+  // 다시 열어도 고른 색 그대로
+  await page.reload()
+  await expect(
+    page.getByRole('group', { name: '색칠 색' }).getByRole('radio', { name: '파랑', exact: true }),
+  ).toBeChecked()
+  await expect(layer).toHaveCSS('fill', 'rgb(30, 136, 229)')
+  await page.screenshot({
+    path: `test-results/shots/records-${test.info().project.name}-fill-colors.png`,
+  })
 })
 
 test('여행 수첩을 연결하면 날짜가 여행 첫날로 채워지고, 사진 1장을 올린다', async ({ page }) => {

@@ -351,6 +351,7 @@ export type Database = {
       }
       tn_settings: {
         Row: {
+          atlas_fill: string
           atlas_mark: string
           created_at: string
           display_name: string | null
@@ -362,6 +363,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          atlas_fill?: string
           atlas_mark?: string
           created_at?: string
           display_name?: string | null
@@ -372,6 +374,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          atlas_fill?: string
           atlas_mark?: string
           created_at?: string
           display_name?: string | null

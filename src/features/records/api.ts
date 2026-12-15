@@ -3,13 +3,23 @@ import type { PhotoQuality } from '../../lib/photo'
 import { supabase } from '../../lib/supabase'
 import { BUCKET, uploadFiles } from '../days/api'
 import { atlasUrl, buildShape, type AtlasTopology } from './atlasGeo'
-import { DEFAULT_MARK, isMark, type AtlasName, type Mark, type Visit } from './recordRules'
+import {
+  DEFAULT_FILL,
+  DEFAULT_MARK,
+  isFillColor,
+  isMark,
+  type AtlasName,
+  type FillColor,
+  type Mark,
+  type Visit,
+} from './recordRules'
 
 // 여행기록 데이터 (PRD 9.7.1 tn_visits, tn_settings.atlas_mark)
 
 export const recordKeys = {
   visits: ['visits'] as const,
   mark: ['settings', 'atlasMark'] as const,
+  fill: ['settings', 'atlasFill'] as const,
   atlas: (name: AtlasName) => ['atlas', name] as const,
 }
 
@@ -55,6 +65,26 @@ export async function saveAtlasMark(userId: string, mark: Mark): Promise<void> {
   const { error } = await supabase
     .from('tn_settings')
     .update({ atlas_mark: mark })
+    .eq('user_id', userId)
+  if (error) throw error
+}
+
+/** 색칠 색 (설정 행이 없거나 모르는 값이면 테마 색) */
+export function useAtlasFill() {
+  return useQuery({
+    queryKey: recordKeys.fill,
+    queryFn: async (): Promise<FillColor> => {
+      const { data, error } = await supabase.from('tn_settings').select('atlas_fill').maybeSingle()
+      if (error) throw error
+      return isFillColor(data?.atlas_fill) ? data.atlas_fill : DEFAULT_FILL
+    },
+  })
+}
+
+export async function saveAtlasFill(userId: string, fill: FillColor): Promise<void> {
+  const { error } = await supabase
+    .from('tn_settings')
+    .update({ atlas_fill: fill })
     .eq('user_id', userId)
   if (error) throw error
 }

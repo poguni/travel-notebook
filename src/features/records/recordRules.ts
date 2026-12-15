@@ -28,6 +28,41 @@ export function isMark(value: unknown): value is Mark {
   return MARKS.some((m) => m.value === value)
 }
 
+/**
+ * 색칠 색 (DESIGN.md 4.9.6): 테마 색(기본, 테마의 보조 강조색) + 원색 8가지 + 파스텔 8가지.
+ * 무채색(검정·흰색·회색)은 지도 바탕·경계와 헷갈려 넣지 않습니다. 이름은 화면 낭독기와 툴팁에 씁니다.
+ */
+export const FILL_COLORS = [
+  { value: 'theme', label: '테마 색', color: null },
+  { value: 'red', label: '빨강', color: '#E53935' },
+  { value: 'orange', label: '주황', color: '#F57C00' },
+  { value: 'yellow', label: '노랑', color: '#FBC02D' },
+  { value: 'green', label: '초록', color: '#43A047' },
+  { value: 'teal', label: '청록', color: '#00897B' },
+  { value: 'blue', label: '파랑', color: '#1E88E5' },
+  { value: 'purple', label: '보라', color: '#8E24AA' },
+  { value: 'pink', label: '분홍', color: '#D81B60' },
+  { value: 'red-pastel', label: '파스텔 빨강', color: '#F4A6A6' },
+  { value: 'orange-pastel', label: '파스텔 주황', color: '#FFCA99' },
+  { value: 'yellow-pastel', label: '파스텔 노랑', color: '#FBE38E' },
+  { value: 'green-pastel', label: '파스텔 초록', color: '#AEDFA8' },
+  { value: 'teal-pastel', label: '파스텔 청록', color: '#9EDDD3' },
+  { value: 'blue-pastel', label: '파스텔 파랑', color: '#A9CBF2' },
+  { value: 'purple-pastel', label: '파스텔 보라', color: '#CFB5EE' },
+  { value: 'pink-pastel', label: '파스텔 분홍', color: '#F5B3CF' },
+] as const
+export type FillColor = (typeof FILL_COLORS)[number]['value']
+export const DEFAULT_FILL: FillColor = 'theme'
+
+export function isFillColor(value: unknown): value is FillColor {
+  return FILL_COLORS.some((c) => c.value === value)
+}
+
+/** 칠할 색 (테마 색이면 CSS 변수) */
+export function fillColorOf(value: FillColor): string {
+  return FILL_COLORS.find((c) => c.value === value)?.color ?? 'var(--accent-2)'
+}
+
 export const STICKERS = [
   { value: 'plane', label: '비행기' },
   { value: 'heart', label: '하트' },
@@ -105,12 +140,12 @@ export function visitsByRegion(visits: Visit[]): Map<string, Visit[]> {
   return map
 }
 
-/** 색칠 진하기: 1번 35%, 2번 55%, 3번 이상 75% */
+/** 색칠 진하기: 1번 45%, 2번 70%, 3번 이상 100% (파스텔 색도 바탕과 구분되도록) */
 export function fillOpacity(count: number): number {
   if (count <= 0) return 0
-  if (count === 1) return 0.35
-  if (count === 2) return 0.55
-  return 0.75
+  if (count === 1) return 0.45
+  if (count === 2) return 0.7
+  return 1
 }
 
 /** 도장을 겹쳐 찍을 때 기록마다 조금씩 다른 기울기(-15°~15°)와 위치(±4px). 같은 기록은 늘 같은 모양 */

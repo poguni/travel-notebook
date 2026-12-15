@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  FILL_COLORS,
   compareVisitsDesc,
+  fillColorOf,
+  isFillColor,
   dateError,
   dateFromIso,
   fillOpacity,
@@ -99,7 +102,7 @@ describe('기록 순서', () => {
 
 describe('표시 방식', () => {
   it('색칠은 많이 다녀올수록 진해진다', () => {
-    expect([0, 1, 2, 3, 9].map(fillOpacity)).toEqual([0, 0.35, 0.55, 0.75, 0.75])
+    expect([0, 1, 2, 3, 9].map(fillOpacity)).toEqual([0, 0.45, 0.7, 1, 1])
   })
 
   it('도장 기울기와 위치는 기록마다 정해진 범위 안에서 늘 같다', () => {
@@ -124,5 +127,26 @@ describe('표시 방식', () => {
     expect(regionSummary([visit({ year: 2024, month: 5 }), visit({})])).toBe(
       '2번 · 최근 2024년 5월',
     )
+  })
+})
+
+describe('색칠 색', () => {
+  it('테마 색과 무채색이 아닌 16가지 색이 겹치지 않게 들어 있다', () => {
+    const colors = FILL_COLORS.filter((c) => c.color)
+    expect(colors).toHaveLength(16)
+    expect(colors.filter((c) => c.value.endsWith('-pastel'))).toHaveLength(8)
+    expect(new Set(colors.map((c) => c.color)).size).toBe(16)
+    for (const c of colors) {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.color!.slice(i, i + 2), 16))
+      // 무채색이면 세 값이 거의 같습니다
+      expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeGreaterThan(40)
+    }
+  })
+
+  it('테마 색은 테마의 보조 강조색, 모르는 값은 받지 않는다', () => {
+    expect(fillColorOf('theme')).toBe('var(--accent-2)')
+    expect(fillColorOf('pink-pastel')).toBe('#F5B3CF')
+    expect(isFillColor('black')).toBe(false)
+    expect(isFillColor('teal')).toBe(true)
   })
 })

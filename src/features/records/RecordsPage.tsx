@@ -15,9 +15,11 @@ import {
   createVisit,
   deleteVisit,
   recordKeys,
+  saveAtlasFill,
   saveAtlasMark,
   updateVisit,
   useAtlas,
+  useAtlasFill,
   useAtlasMark,
   useVisits,
   type PhotoChange,
@@ -27,7 +29,10 @@ import { AtlasMap } from './AtlasMap'
 import type { AtlasRegion } from './atlasGeo'
 import {
   ATLASES,
+  DEFAULT_FILL,
   DEFAULT_MARK,
+  FILL_COLORS,
+  fillColorOf,
   MARKS,
   isAtlasName,
   orderRegions,
@@ -38,6 +43,7 @@ import {
   visitDateText,
   visitsByRegion,
   type AtlasName,
+  type FillColor,
   type Mark,
   type Visit,
 } from './recordRules'
@@ -59,6 +65,7 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
   const shape = useAtlas(atlas)
   const visits = useVisits()
   const mark = useAtlasMark()
+  const fill = useAtlasFill()
   const shelf = useShelf()
   const [params, setParams] = useSearchParams()
   const selected = params.get('region')
@@ -83,6 +90,7 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
   const urls = useSignedUrls(thumbs)
   const trips = shelf.data ?? []
   const currentMark = mark.data ?? DEFAULT_MARK
+  const currentFill = fill.data ?? DEFAULT_FILL
 
   if (shape.isError || visits.isError)
     return (
@@ -121,6 +129,17 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
     } catch {
       queryClient.setQueryData(recordKeys.mark, currentMark)
       setError('표시 방식을 저장하지 못했어요. 인터넷 연결을 확인해 주세요.')
+    }
+  }
+
+  async function pickFill(next: FillColor) {
+    if (!user || next === currentFill) return
+    queryClient.setQueryData(recordKeys.fill, next)
+    try {
+      await saveAtlasFill(user.id, next)
+    } catch {
+      queryClient.setQueryData(recordKeys.fill, currentFill)
+      setError('색칠 색을 저장하지 못했어요. 인터넷 연결을 확인해 주세요.')
     }
   }
 
@@ -193,6 +212,30 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
           ))}
         </div>
       </div>
+      {currentMark === 'fill' && (
+        // 색칠을 고르면 색상표를 보여 줍니다. 마우스로 쓰는 넓은 화면에서는 칸을 작게 (DESIGN.md 4.9.6)
+        <fieldset className={styles.colors} disabled={fill.isPending} data-compact-targets="">
+          <legend className={styles.colorsLegend}>색칠 색</legend>
+          {FILL_COLORS.map((c) => (
+            <label key={c.value} className={styles.swatch} title={c.label}>
+              <input
+                type="radio"
+                className="sr-only"
+                name="atlas-fill"
+                value={c.value}
+                checked={currentFill === c.value}
+                onChange={() => void pickFill(c.value)}
+              />
+              <span
+                className={styles.chip}
+                data-theme-color={c.color ? undefined : ''}
+                style={{ background: fillColorOf(c.value) }}
+              />
+              <span className="sr-only">{c.label}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
 
       <div className={styles.layout}>
         <div className={styles.mapCard}>
@@ -200,6 +243,7 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
             shape={shape.data}
             byRegion={byRegion}
             mark={currentMark}
+            fill={fillColorOf(currentFill)}
             selected={selected}
             label={`${ATLASES[atlas].label} 지도: ${progress}`}
             onSelect={(code) => select(code)}

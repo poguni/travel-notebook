@@ -42,6 +42,61 @@
   border-width: 2px;
 }
 
+/* 색칠 색 고르기: 테마 색 + 원색 8 + 파스텔 8. 칸은 44px, 마우스로 쓰는 넓은 화면에서는 32px */
+.colors {
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.colorsLegend {
+  float: left;
+  margin-right: 8px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.swatch {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.chip {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+/* 테마 색: 반은 바탕색으로 비워 "테마를 따름"을 보여 줍니다 */
+.chip[data-theme-color] {
+  background-image: linear-gradient(135deg, transparent 50%, var(--paper-alt) 50%) !important;
+}
+.swatch:has(input:checked) .chip {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+.swatch:has(input:focus-visible) {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 1px;
+}
+@media (min-width: 1024px) and (pointer: fine) {
+  .swatch {
+    width: 32px;
+    height: 32px;
+  }
+  .chip {
+    width: 24px;
+    height: 24px;
+  }
+}
+
 /* 데스크탑: 지도(최대 640px)와 오른쪽 칸(320px). 그보다 좁으면 위아래로 쌓음 */
 .layout {
   display: grid;
@@ -101,8 +156,7 @@
 .regions path:hover {
   fill: var(--accent-2-soft);
 }
-.fillLayer path {
-  fill: var(--accent-2);
+.fillLayer {
   pointer-events: none;
 }
 .chosen {
