@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react'
+import { Icon } from '../../components/icons/Icon'
 import { ICON_PATHS } from '../../components/icons/iconPaths'
 import type { AtlasRegion, AtlasShape } from './atlasGeo'
 import {
@@ -20,12 +21,28 @@ interface AtlasMapProps {
   fill: string
   selected: string | null
   label: string
+  /** 손가락으로 벌려 확대하고 끌어 옮기기, 확대 단추 (우리나라·세계 지도) */
+  zoomable?: boolean
+  /** 지역 이름: 모두 보이기, 또는 다녀온 곳·고른 곳만 (지역이 많은 지도) */
+  labels?: 'all' | 'visited'
   onSelect: (code: string) => void
 }
+
+/** 확대 상태: 배율 z와 옮긴 거리(지도 좌표) */
+interface View {
+  z: number
+  tx: number
+  ty: number
+}
+const HOME: View = { z: 1, tx: 0, ty: 0 }
+const Z_MAX = 8
+/** 이만큼(화면 px) 움직이면 누르기가 아니라 끌기로 봅니다 */
+const DRAG_PX = 6
 
 /**
  * 그림 지도 (DESIGN.md 4.9.6): 경계만 그린 SVG와 고른 방식의 표시.
  * 지도는 마우스·손가락으로 누르는 곳이고, 키보드·화면 낭독기는 같은 일을 하는 지역 목록을 씁니다.
+ * 확대해도 경계선 굵기와 표시 크기는 그대로이고, 위치만 따라갑니다.
  */
 export function AtlasMap({
   shape,
@@ -34,62 +51,222 @@ export function AtlasMap({
   fill,
   selected,
   label,
+  zoomable = false,
+  labels = 'all',
   onSelect,
 }: AtlasMapProps) {
   const visited = shape.regions.filter((r) => byRegion.has(r.code))
   const svgRef = useRef<SVGSVGElement>(null)
-  const k = useMarkScale(svgRef, shape.width)
+  const k = useMarkScale(svgRef, shape.width) * shape.markSize
   const chosen = shape.regions.find((r) => r.code === selected)
+  const { view, zoomBy, reset, handlers, dragged } = useZoom(svgRef, shape, zoomable)
+  const at = (r: AtlasRegion) => ({ x: r.x * view.z + view.tx, y: r.y * view.z + view.ty })
+  const named =
+    labels === 'all'
+      ? shape.regions
+      : shape.regions.filter((r) => byRegion.has(r.code) || r === chosen)
   return (
-    <svg
-      ref={svgRef}
-      className={styles.map}
-      viewBox={`0 0 ${shape.width} ${shape.height}`}
-      role="img"
-      aria-label={label}
-      data-mark={mark}
-    >
-      <g className={styles.regions}>
-        {shape.regions.map((r) => (
-          <path
-            key={r.code}
-            d={r.d}
-            data-region={r.code}
-            data-visited={byRegion.has(r.code) || undefined}
-            onClick={() => onSelect(r.code)}
-          >
-            <title>{r.name}</title>
-          </path>
-        ))}
-      </g>
-      {mark === 'fill' && (
-        <g className={styles.fillLayer} style={{ fill }}>
-          {visited.map((r) => (
-            <path key={r.code} d={r.d} fillOpacity={fillOpacity(byRegion.get(r.code)!.length)} />
-          ))}
+    <div className={styles.mapBox}>
+      <svg
+        ref={svgRef}
+        className={styles.map}
+        viewBox={`0 0 ${shape.width} ${shape.height}`}
+        role="img"
+        aria-label={label}
+        data-mark={mark}
+        data-zoom={zoomable ? view.z.toFixed(2) : undefined}
+        data-zoomed={view.z > 1 || undefined}
+        {...handlers}
+      >
+        <g transform={`translate(${view.tx} ${view.ty}) scale(${view.z})`}>
+          <g className={styles.regions}>
+            {shape.regions.map((r) => (
+              <path
+                key={r.code}
+                d={r.d}
+                data-region={r.code}
+                data-visited={byRegion.has(r.code) || undefined}
+                onClick={() => {
+                  if (!dragged()) onSelect(r.code)
+                }}
+              >
+                <title>{r.name}</title>
+              </path>
+            ))}
+          </g>
+          {mark === 'fill' && (
+            <g className={styles.fillLayer} style={{ fill }}>
+              {visited.map((r) => (
+                <path
+                  key={r.code}
+                  d={r.d}
+                  fillOpacity={fillOpacity(byRegion.get(r.code)!.length)}
+                />
+              ))}
+            </g>
+          )}
+          {chosen && <path className={styles.chosen} d={chosen.d} />}
         </g>
-      )}
-      {chosen && <path className={styles.chosen} d={chosen.d} />}
-      <g className={styles.labels}>
-        {shape.regions.map((r) => (
-          <text
-            key={r.code}
-            x={r.x}
-            y={byRegion.has(r.code) && mark !== 'fill' ? r.y + 26 : r.y + 4}
-          >
-            {r.name}
-          </text>
-        ))}
-      </g>
-      {mark !== 'fill' && (
-        <g className={styles.marks}>
-          {visited.map((r) => (
-            <RegionMark key={r.code} region={r} visits={byRegion.get(r.code)!} mark={mark} k={k} />
-          ))}
+        <g className={styles.labels}>
+          {named.map((r) => {
+            const p = at(r)
+            return (
+              <text
+                key={r.code}
+                x={p.x}
+                y={byRegion.has(r.code) && mark !== 'fill' ? p.y + 26 * k : p.y + 4}
+              >
+                {r.name}
+              </text>
+            )
+          })}
         </g>
+        {mark !== 'fill' && (
+          <g className={styles.marks}>
+            {visited.map((r) => (
+              <RegionMark
+                key={r.code}
+                region={{ ...r, ...at(r) }}
+                visits={byRegion.get(r.code)!}
+                mark={mark}
+                k={k}
+              />
+            ))}
+          </g>
+        )}
+      </svg>
+      {zoomable && (
+        <div className={styles.zoomBtns} role="group" aria-label="지도 확대">
+          <button
+            type="button"
+            aria-label="확대"
+            disabled={view.z >= Z_MAX}
+            onClick={() => zoomBy(2)}
+          >
+            <Icon name="plus" size={18} />
+          </button>
+          <button
+            type="button"
+            aria-label="축소"
+            disabled={view.z <= 1}
+            onClick={() => zoomBy(0.5)}
+          >
+            <Icon name="minus" size={18} />
+          </button>
+          <button type="button" aria-label="처음 크기로" disabled={view.z <= 1} onClick={reset}>
+            <Icon name="fit" size={18} />
+          </button>
+        </div>
       )}
-    </svg>
+    </div>
   )
+}
+
+/** 지도가 화면 밖으로 다 빠져나가지 않도록 옮긴 거리를 막습니다 */
+function clampView(v: View, w: number, h: number): View {
+  const z = Math.min(Z_MAX, Math.max(1, v.z))
+  return {
+    z,
+    tx: Math.min(0, Math.max(w * (1 - z), v.tx)),
+    ty: Math.min(0, Math.max(h * (1 - z), v.ty)),
+  }
+}
+
+/**
+ * 확대·이동: 한 손가락(마우스)으로 끌어 옮기고, 두 손가락으로 벌려 확대합니다.
+ * 누르기와 헷갈리지 않도록 조금 움직인 뒤에야 끌기로 보고, 그때 포인터를 붙잡습니다
+ * (처음부터 붙잡으면 지역 누르기가 지도 전체 누르기로 바뀝니다).
+ */
+function useZoom(ref: RefObject<SVGSVGElement | null>, shape: AtlasShape, enabled: boolean) {
+  const { width: w, height: h } = shape
+  const [view, setView] = useState(HOME)
+  const pointers = useRef(new Map<number, { x: number; y: number }>())
+  const gesture = useRef<{
+    start: View
+    x: number
+    y: number
+    dist: number
+    moved: boolean
+  } | null>(null)
+  const wasDrag = useRef(false)
+
+  /** 화면 좌표 → 지도 좌표 (viewBox) */
+  const toMap = (cx: number, cy: number) => {
+    const rect = ref.current!.getBoundingClientRect()
+    return { x: ((cx - rect.left) * w) / rect.width, y: ((cy - rect.top) * h) / rect.height }
+  }
+  /** 지도 좌표 (x, y)를 그 자리에 두고 배율을 바꿉니다 */
+  const zoomAt = (from: View, z: number, x: number, y: number): View => {
+    const nz = Math.min(Z_MAX, Math.max(1, z))
+    const r = nz / from.z
+    return clampView({ z: nz, tx: x - (x - from.tx) * r, ty: y - (y - from.ty) * r }, w, h)
+  }
+
+  const begin = () => {
+    const pts = [...pointers.current.values()]
+    const mid =
+      pts.length > 1 ? { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 } : pts[0]
+    const dist = pts.length > 1 ? Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) : 0
+    gesture.current = { start: view, ...mid, dist, moved: gesture.current?.moved ?? false }
+  }
+
+  const handlers = enabled
+    ? {
+        onPointerDown: (e: PointerEvent<SVGSVGElement>) => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return
+          if (pointers.current.size === 0) wasDrag.current = false
+          pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+          if (pointers.current.size === 1) gesture.current = null
+          begin()
+        },
+        onPointerMove: (e: PointerEvent<SVGSVGElement>) => {
+          const g = gesture.current
+          if (!g || !pointers.current.has(e.pointerId)) return
+          pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+          const pts = [...pointers.current.values()]
+          if (pts.length > 1) {
+            const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 }
+            const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)
+            const m = toMap(mid.x, mid.y)
+            const s = toMap(g.x, g.y)
+            const zoomed = zoomAt(g.start, (g.start.z * dist) / (g.dist || 1), s.x, s.y)
+            g.moved = true
+            wasDrag.current = true
+            setView(
+              clampView({ ...zoomed, tx: zoomed.tx + m.x - s.x, ty: zoomed.ty + m.y - s.y }, w, h),
+            )
+            return
+          }
+          if (!g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) < DRAG_PX) return
+          if (!g.moved) e.currentTarget.setPointerCapture(e.pointerId)
+          g.moved = true
+          wasDrag.current = true
+          const a = toMap(g.x, g.y)
+          const b = toMap(e.clientX, e.clientY)
+          setView(
+            clampView({ ...g.start, tx: g.start.tx + b.x - a.x, ty: g.start.ty + b.y - a.y }, w, h),
+          )
+        },
+        onPointerUp: (e: PointerEvent<SVGSVGElement>) => {
+          pointers.current.delete(e.pointerId)
+          if (pointers.current.size > 0) begin()
+          else gesture.current = null
+        },
+        onPointerCancel: (e: PointerEvent<SVGSVGElement>) => {
+          pointers.current.delete(e.pointerId)
+          if (pointers.current.size === 0) gesture.current = null
+        },
+      }
+    : {}
+
+  return {
+    view,
+    handlers,
+    /** 방금 끌기·벌리기였으면 true (그때는 지역 누르기로 치지 않음) */
+    dragged: () => wasDrag.current,
+    zoomBy: (f: number) => setView((v) => zoomAt(v, v.z * f, w / 2, h / 2)),
+    reset: () => setView(HOME),
+  }
 }
 
 /**

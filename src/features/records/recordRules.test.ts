@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   FILL_COLORS,
+  atlasVisits,
   compareVisitsDesc,
+  importCandidates,
+  linkedAtlas,
   fillColorOf,
   isFillColor,
   dateError,
@@ -148,5 +151,53 @@ describe('색칠 색', () => {
     expect(fillColorOf('pink-pastel')).toBe('#F5B3CF')
     expect(isFillColor('black')).toBe(false)
     expect(isFillColor('teal')).toBe(true)
+  })
+})
+
+describe('우리나라 지도 올려 세기', () => {
+  const seoulA = visit({ atlas: 'seoul', region_code: '11680', year: 2019 })
+  const seoulB = visit({ atlas: 'seoul', region_code: '11440', year: 2023 })
+  const busan = visit({ atlas: 'korea', region_code: '26', year: 2021 })
+
+  it("서울 구 기록을 우리나라 지도의 '서울'에 모아 보여 준다", () => {
+    const korea = atlasVisits('korea', [seoulA, busan, seoulB])
+    expect(korea.get('11')).toEqual([seoulB, seoulA])
+    expect(korea.get('26')).toEqual([busan])
+    expect(korea.size).toBe(2)
+    expect(progressText('korea', korea.size)).toBe('우리나라 161개 시·군 중 2곳')
+  })
+
+  it('서울 지도에는 서울 기록만 보인다', () => {
+    const seoul = atlasVisits('seoul', [seoulA, busan])
+    expect([...seoul.keys()]).toEqual(['11680'])
+    expect(atlasVisits('korea', [busan]).has('11')).toBe(false)
+  })
+
+  it("우리나라 지도의 '서울'만 서울 지도로 넘어간다", () => {
+    expect(linkedAtlas('korea', '11')).toBe('seoul')
+    expect(linkedAtlas('korea', '26')).toBeNull()
+    expect(linkedAtlas('seoul', '11110')).toBeNull()
+  })
+})
+
+describe('여행에서 불러오기', () => {
+  const busan = { atlas: 'korea', code: '26', name: '부산' } as const
+  const jung = { atlas: 'seoul', code: '11140', name: '중구' } as const
+  const jeju = { atlas: 'korea', code: '50110', name: '제주시' } as const
+
+  it('찾은 지역을 처음 나온 순서대로 한 번씩, 좌표 수와 함께 모은다', () => {
+    expect(importCandidates([busan, null, jung, busan, jeju, null], [], 't1')).toEqual([
+      { ...busan, points: 2 },
+      { ...jung, points: 1 },
+      { ...jeju, points: 1 },
+    ])
+  })
+
+  it('이 여행으로 이미 기록한 지역은 빼고, 다른 여행의 기록은 그대로 둔다', () => {
+    const visits = [
+      visit({ atlas: 'korea', region_code: '26', trip_id: 't1' }),
+      visit({ atlas: 'seoul', region_code: '11140', trip_id: 't2' }),
+    ]
+    expect(importCandidates([busan, jung], visits, 't1').map((c) => c.name)).toEqual(['중구'])
   })
 })

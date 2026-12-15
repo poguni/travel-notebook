@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import korea from '../../../public/atlas/korea.json'
 import seoul from '../../../public/atlas/seoul.json'
-import { buildShape, type AtlasTopology } from './atlasGeo'
+import { buildShape, locateRegion, locateSpot, type AtlasTopology } from './atlasGeo'
 
 // 여행기록 지도 데이터 (scripts/build-atlas.mjs로 만든 public/atlas/*.json)
 const SEOUL_GU = [
@@ -54,5 +55,70 @@ describe('서울 지도 그리기', () => {
     expect(shape.regions.find((r) => r.name === '강남구')!.x).toBeGreaterThan(
       shape.regions.find((r) => r.name === '마포구')!.x,
     )
+  })
+})
+
+describe('우리나라 지도 데이터', () => {
+  const regions = korea.objects.regions.geometries.map((g) => g.properties)
+  const byCode = new Map(regions.map((r) => [r.code, r.name]))
+
+  it('시·군 161곳이 코드·이름 모두 겹치지 않는다', () => {
+    expect(regions).toHaveLength(161)
+    expect(new Set(regions.map((r) => r.code)).size).toBe(161)
+    expect(new Set(regions.map((r) => r.name)).size).toBe(161)
+    for (const r of regions) expect(r.code).toMatch(/^\d{2}(\d{3})?$/)
+  })
+
+  it('광역시 등은 한 곳으로 묶고 두 자리 코드를 쓴다 (광주는 옛 코드 29)', () => {
+    expect(regions.filter((r) => r.code.length === 2).map((r) => [r.code, r.name])).toEqual(
+      expect.arrayContaining([
+        ['11', '서울'],
+        ['26', '부산'],
+        ['27', '대구'],
+        ['28', '인천'],
+        ['29', '광주'],
+        ['30', '대전'],
+        ['31', '울산'],
+        ['36', '세종'],
+      ]),
+    )
+    expect(regions.filter((r) => r.code.length === 2)).toHaveLength(8)
+  })
+
+  it('일반구가 있는 시는 시 하나로 묶고, 같은 이름의 군은 도를 붙인다', () => {
+    expect(byCode.get('41110')).toBe('수원시')
+    expect(byCode.get('52110')).toBe('전주시')
+    expect(byCode.get('48120')).toBe('창원시')
+    expect([...byCode.values()].filter((n) => n.endsWith('구'))).toEqual(['대구'])
+    expect(byCode.get('51820')).toBe('고성군 (강원)')
+    expect(byCode.get('48820')).toBe('고성군 (경남)')
+  })
+})
+
+describe('좌표로 지역 찾기', () => {
+  const seoulShape = buildShape('seoul', seoul as unknown as AtlasTopology)
+  const koreaShape = buildShape('korea', korea as unknown as AtlasTopology)
+  const at = (lng: number, lat: number) => locateSpot(seoulShape, koreaShape, lng, lat)
+
+  it('서울 안이면 서울 지도의 구를 찾는다', () => {
+    expect(at(126.978, 37.5665)).toEqual({ atlas: 'seoul', code: '11140', name: '중구' }) // 서울시청
+    expect(at(127.059, 37.5125)?.name).toBe('강남구') // 코엑스
+  })
+
+  it('서울 밖이면 우리나라 지도의 시·군을 찾는다', () => {
+    expect(at(129.1604, 35.1587)).toEqual({ atlas: 'korea', code: '26', name: '부산' }) // 해운대
+    expect(at(127.1533, 35.8151)?.name).toBe('전주시') // 전주 한옥마을
+    expect(at(126.9425, 33.4588)?.name).toBe('서귀포시') // 성산일출봉
+    expect(at(127.0286, 37.2636)?.name).toBe('수원시') // 수원 화성행궁
+    expect(at(128.391, 38.38)?.name).toBe('고성군 (강원)')
+  })
+
+  it('바닷가 바로 앞 점도 가까운 지역으로 찾는다', () => {
+    expect(at(129.1612, 35.158)?.name).toBe('부산') // 해운대 해수욕장 물가
+  })
+
+  it('우리나라 밖이면 찾지 않는다', () => {
+    expect(at(135.5023, 34.6937)).toBeNull() // 오사카
+    expect(locateRegion(koreaShape, 139.6917, 35.6895)).toBeNull() // 도쿄
   })
 })

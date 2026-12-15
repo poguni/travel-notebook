@@ -18,6 +18,7 @@ import {
 
 export const recordKeys = {
   visits: ['visits'] as const,
+  points: (tripId: string) => ['visits', 'points', tripId] as const,
   mark: ['settings', 'atlasMark'] as const,
   fill: ['settings', 'atlasFill'] as const,
   atlas: (name: AtlasName) => ['atlas', name] as const,
@@ -86,6 +87,31 @@ export async function saveAtlasFill(userId: string, fill: FillColor): Promise<vo
     .from('tn_settings')
     .update({ atlas_fill: fill })
     .eq('user_id', userId)
+  if (error) throw error
+}
+
+/** 여행 한 권의 장소·사진 가운데 위치가 있는 것의 좌표 (여행에서 불러오기) */
+export function useTripPoints(tripId: string | null) {
+  return useQuery({
+    queryKey: recordKeys.points(tripId ?? ''),
+    enabled: !!tripId,
+    queryFn: async (): Promise<{ lng: number; lat: number }[]> => {
+      const [places, photos] = await Promise.all([
+        supabase.from('tn_places').select('lat, lng').eq('trip_id', tripId!).order('visit_order'),
+        supabase.from('tn_photos').select('lat, lng').eq('trip_id', tripId!).order('created_at'),
+      ])
+      if (places.error) throw places.error
+      if (photos.error) throw photos.error
+      return [...places.data, ...photos.data].flatMap((p) =>
+        p.lat != null && p.lng != null ? [{ lng: p.lng, lat: p.lat }] : [],
+      )
+    },
+  })
+}
+
+/** 여러 지역을 한 번에 기록합니다 (여행에서 불러오기) */
+export async function importVisits(rows: VisitInput[]): Promise<void> {
+  const { error } = await supabase.from('tn_visits').insert(rows)
   if (error) throw error
 }
 

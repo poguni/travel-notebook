@@ -8,6 +8,30 @@
   gap: 10px 16px;
   margin-bottom: 14px;
 }
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--r-pill);
+  border: var(--border-strong);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 15px;
+  text-decoration: none;
+}
+.tab[aria-current='page'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+}
 .progress {
   margin: 0;
   font-family: var(--font-head);
@@ -137,10 +161,29 @@
 }
 
 /* ───────── 그림 지도 ───────── */
+.mapBox {
+  position: relative;
+  overflow: hidden;
+}
 .map {
   display: block;
   width: 100%;
   height: auto;
+}
+/* 확대하는 지도: 처음 크기에서는 세로로 화면을 넘길 수 있고, 확대하면 손가락 끌기를 지도가 씁니다 */
+.map[data-zoom] {
+  touch-action: pan-y;
+  user-select: none;
+}
+.map[data-zoomed] {
+  touch-action: none;
+  cursor: grab;
+}
+/* 확대해도 경계선 굵기는 그대로 */
+.regions path,
+.fillLayer path,
+.chosen {
+  vector-effect: non-scaling-stroke;
 }
 .regions path {
   fill: var(--paper-alt);
@@ -148,6 +191,32 @@
   stroke-width: 1;
   stroke-linejoin: round;
   cursor: pointer;
+}
+.fillLayer path {
+  stroke: none;
+}
+.zoomBtns {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.zoomBtns button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: var(--border-strong);
+  border-radius: var(--r);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+.zoomBtns button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 :global([data-theme='paper']) .regions path {
   stroke: var(--ink-2);
@@ -244,6 +313,7 @@
 /* ───────── 오른쪽 칸 ───────── */
 .sideTitle {
   margin: 0;
+  scroll-margin-top: 16px;
   font-family: var(--font-head);
   font-size: 20px;
   font-weight: 700;
@@ -439,4 +509,43 @@
 }
 .source a {
   color: inherit;
+}
+
+/* ───────── 여행에서 불러오기 ───────── */
+.importList {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.importList legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+.importItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border-radius: var(--r);
+  cursor: pointer;
+}
+.importItem:hover {
+  background: var(--paper-alt);
+}
+.importItem input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent-2);
+}
+.importItem span {
+  display: flex;
+  flex-direction: column;
+}
+.importItem small {
+  font-size: 12px;
+  color: var(--ink-2);
 }

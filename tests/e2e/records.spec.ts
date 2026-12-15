@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { FAKE_USER, loginAsFakeUser } from './fakeAuth'
 import { seedTrip } from './fakeDb'
 
-// 여행기록 (PRD F-20, DESIGN.md 4.9.6): 서울 25개 구 지도에 다녀온 곳 기록하기
+// 여행기록 (PRD F-20, DESIGN.md 4.9.6): 서울 25개 구·우리나라 시·군 지도에 다녀온 곳 기록하기
 
 async function hasHorizontalScroll(page: Page) {
   return page.evaluate(
@@ -28,14 +28,14 @@ async function clickRegion(page: Page, code: string) {
   const point = await page.locator(`path[data-region="${code}"]`).evaluate((el) => {
     const path = el as SVGPathElement
     const box = path.getBBox()
-    const svg = path.ownerSVGElement!
-    const pt = svg.createSVGPoint()
+    const pt = path.ownerSVGElement!.createSVGPoint()
     for (let fy = 0.5, step = 0; step < 40; step++) {
       for (let fx = 0.1; fx < 1; fx += 0.1) {
         pt.x = box.x + box.width * fx
         pt.y = box.y + box.height * fy
         if (path.isPointInFill(pt)) {
-          const s = pt.matrixTransform(svg.getScreenCTM()!)
+          // 확대한 지도에서는 경로가 옮겨진 무리 안에 있어 경로 자신의 변환을 씁니다
+          const s = pt.matrixTransform(path.getScreenCTM()!)
           return { x: s.x, y: s.y }
         }
       }
@@ -352,3 +352,194 @@ for (const theme of ['paper', 'voyage', 'mallang']) {
     }
   })
 }
+
+function seoulVisit(code: string, year: number, tripId: string | null = null) {
+  return {
+    id: `00000000-0000-4000-8000-${String(year).padStart(12, '0')}`,
+    user_id: FAKE_USER.id,
+    atlas: 'seoul',
+    region_code: code,
+    year,
+    month: null,
+    day: null,
+    memo: null,
+    companions: null,
+    trip_id: tripId,
+    photo_path: null,
+    thumb_path: null,
+    sticker: null,
+    created_at: '2026-12-15T00:00:00Z',
+    updated_at: '2026-12-15T00:00:00Z',
+  }
+}
+
+test("우리나라 지도: 서울 기록을 '서울'로 올려 세고, 시·군에 기록하고, 서울을 누르면 서울 지도로 간다", async ({
+  page,
+}) => {
+  const { db } = await loginAsFakeUser(page)
+  db.tables.tn_visits.push(seoulVisit('11680', 2019), seoulVisit('11440', 2022))
+  await page.goto('/records/seoul')
+  await page
+    .getByRole('navigation', { name: '지도 고르기' })
+    .getByRole('link', { name: '우리나라' })
+    .click()
+  await expect(page).toHaveURL(/\/records\/korea$/)
+  await expect(page.getByRole('link', { name: '우리나라' })).toHaveAttribute('aria-current', 'page')
+  await expect(page.locator('path[data-region]')).toHaveCount(161)
+  await expect(page.getByText('우리나라 161개 시·군 중 1곳')).toBeVisible()
+  await expect(page.locator('path[data-region="11"]')).toHaveAttribute('data-visited', 'true')
+  // 서울에는 서울의 구 기록 2개가 모여 핀 횟수로 보입니다
+  await page.getByRole('button', { name: '핀', exact: true }).click()
+  await expect(page.locator('[data-mark-for="11"]')).toContainText('2')
+  expect(await hasHorizontalScroll(page)).toBe(false)
+
+  // 부산을 지도에서 눌러 기록합니다
+  await clickRegion(page, '26')
+  await expect(page.getByRole('heading', { name: '부산', level: 2 })).toBeVisible()
+  await page.getByRole('button', { name: '기록 더하기' }).click()
+  await page.getByRole('spinbutton', { name: '연도' }).fill('2021')
+  await page.getByRole('button', { name: '저장', exact: true }).click()
+  await expect(
+    page.getByRole('status').filter({ hasText: '부산 기록을 저장했어요.' }),
+  ).toBeVisible()
+  expect(db.tables.tn_visits.at(-1)).toMatchObject({
+    atlas: 'korea',
+    region_code: '26',
+    year: 2021,
+  })
+  await expect(page.getByText('우리나라 161개 시·군 중 2곳')).toBeVisible()
+
+  // 목록에서 찾기: 같은 이름의 군은 도 이름으로 구분됩니다
+  await page.getByRole('button', { name: '지역 목록' }).click()
+  await page.getByRole('searchbox', { name: '지역 이름 찾기' }).fill('고성')
+  await expect(page.getByRole('button', { name: /^고성군 \((강원|경남)\)/ })).toHaveCount(2)
+
+  // 서울을 누르면 서울 지도로 넘어갑니다
+  await page.getByRole('searchbox', { name: '지역 이름 찾기' }).fill('서울')
+  await page.getByRole('button', { name: /^서울/ }).click()
+  await expect(page).toHaveURL(/\/records\/seoul$/)
+  await expect(page.getByText('서울 25개 구 중 2곳')).toBeVisible()
+  await page.goto('/records/korea?region=11')
+  await expect(page).toHaveURL(/\/records\/seoul$/)
+})
+
+test('우리나라 지도는 단추와 끌기로 확대·이동하고, 끌기는 지역 누르기로 치지 않는다', async ({
+  page,
+}) => {
+  await loginAsFakeUser(page)
+  await page.goto('/records/korea')
+  const map = page.getByRole('img', { name: /우리나라 지도/ })
+  await expect(map).toHaveAttribute('data-zoom', '1.00')
+  await expect(page.getByRole('button', { name: '축소' })).toBeDisabled()
+  await page.getByRole('button', { name: '확대' }).click()
+  await page.getByRole('button', { name: '확대' }).click()
+  await expect(map).toHaveAttribute('data-zoom', '4.00')
+
+  const before = await page.locator('path[data-region="26"]').boundingBox()
+  const box = (await map.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 40, { steps: 6 })
+  await page.mouse.up()
+  const after = await page.locator('path[data-region="26"]').boundingBox()
+  expect(after!.x - before!.x).toBeGreaterThan(30)
+  await expect(page).not.toHaveURL(/region=/)
+
+  // 확대한 채로도 지역을 누를 수 있습니다
+  const cx = box.x + box.width / 2
+  const cy = box.y + box.height / 2
+  const code = await page.evaluate(
+    ([x, y]) => document.elementFromPoint(x, y)?.getAttribute('data-region'),
+    [cx, cy],
+  )
+  expect(code).toMatch(/^\d{2,5}$/)
+  await page.mouse.click(cx, cy)
+  await expect(page).toHaveURL(new RegExp(`region=${code}$`))
+  await expect(page.locator('path[data-region]').first()).toBeAttached()
+  await expect(page.getByRole('button', { name: '기록 더하기' })).toBeVisible()
+  await page.screenshot({
+    path: `test-results/shots/records-${test.info().project.name}-korea-zoom.png`,
+    fullPage: true,
+  })
+
+  await page.getByRole('button', { name: '처음 크기로' }).click()
+  await expect(map).toHaveAttribute('data-zoom', '1.00')
+})
+
+test('여행 표지에서 여행기록에 담기: 장소·사진 위치로 찾은 지역을 골라 한 번에 기록한다', async ({
+  page,
+}) => {
+  const { db } = await loginAsFakeUser(page)
+  const trip = seedTrip(
+    db,
+    FAKE_USER.id,
+    { title: '남쪽 바다 여행', start_date: '2025-04-03', end_date: '2025-04-05' },
+    ['2025-04-03', '2025-04-04', '2025-04-05'],
+  )
+  const day = db.tables.tn_days.find((d) => d.trip_id === trip.id)!
+  const place = (name: string, lng: number | null, lat: number | null, i: number) => ({
+    id: `00000000-0000-4000-a000-00000000000${i}`,
+    user_id: FAKE_USER.id,
+    trip_id: trip.id,
+    day_id: day.id,
+    name,
+    lat,
+    lng,
+    visit_order: i,
+    visit_time: null,
+    memo: null,
+    created_at: '2026-12-15T00:00:00Z',
+  })
+  db.tables.tn_places.push(
+    place('해운대', 129.1604, 35.1587, 0),
+    place('서울시청', 126.978, 37.5665, 1),
+    place('광안리', 129.1186, 35.1532, 2),
+    place('위치 없는 곳', null, null, 3),
+    place('오사카성', 135.5262, 34.6873, 4),
+  )
+  db.tables.tn_photos.push({
+    id: '00000000-0000-4000-b000-000000000001',
+    user_id: FAKE_USER.id,
+    trip_id: trip.id,
+    day_id: day.id,
+    storage_path: 'x.jpg',
+    thumb_path: 'x_t.jpg',
+    lat: 35.8151,
+    lng: 127.1533,
+    created_at: '2026-12-15T00:00:00Z',
+  })
+
+  await page.goto(`/trips/${trip.id}`)
+  await page.getByRole('link', { name: '여행기록에 담기' }).click()
+  await expect(page).toHaveURL(new RegExp(`/records/korea\\?import=${trip.id}`))
+  const panel = page.getByRole('region', { name: '여행에서 불러오기' })
+  await expect(panel.getByRole('combobox', { name: '여행' })).toHaveValue(String(trip.id))
+  await expect(panel.getByText('기록할 지역 (3곳)')).toBeVisible()
+  await expect(panel.getByRole('checkbox')).toHaveCount(3)
+  await expect(panel.getByRole('checkbox', { name: /부산.*장소·사진 2곳/ })).toBeChecked()
+  await expect(panel.getByRole('checkbox', { name: /중구.*서울 지도/ })).toBeChecked()
+  await expect(panel.getByText('우리나라 밖 장소·사진 1곳은 아직 불러올 수 없어요.')).toBeVisible()
+  await page.screenshot({
+    path: `test-results/shots/records-${test.info().project.name}-import.png`,
+    fullPage: true,
+  })
+
+  await panel.getByRole('checkbox', { name: /전주시/ }).uncheck()
+  await panel.getByRole('button', { name: '2곳 기록하기' }).click()
+  await expect(
+    page.getByRole('status').filter({ hasText: '남쪽 바다 여행에서 2곳을 기록했어요.' }),
+  ).toBeVisible()
+  expect(db.tables.tn_visits.map((v) => [v.atlas, v.region_code])).toEqual([
+    ['korea', '26'],
+    ['seoul', '11140'],
+  ])
+  for (const v of db.tables.tn_visits)
+    expect(v).toMatchObject({ trip_id: trip.id, year: 2025, month: 4, day: 3, memo: null })
+  await expect(page.getByText('우리나라 161개 시·군 중 2곳')).toBeVisible()
+
+  // 다시 열면 이 여행으로 기록한 곳은 빠지고 전주시만 남습니다
+  await page.getByRole('button', { name: '여행에서 불러오기' }).click()
+  await page.getByRole('combobox', { name: '여행' }).selectOption(String(trip.id))
+  await expect(page.getByRole('checkbox')).toHaveCount(1)
+  await expect(page.getByRole('checkbox', { name: /전주시/ })).toBeVisible()
+})

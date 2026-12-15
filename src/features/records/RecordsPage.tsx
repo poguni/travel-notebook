@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, Navigate, useParams, useSearchParams } from 'react-router'
+import { Link, Navigate, NavLink, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Icon } from '../../components/icons/Icon'
 import { LoadError } from '../../components/LoadError'
@@ -26,22 +26,24 @@ import {
   type VisitInput,
 } from './api'
 import { AtlasMap } from './AtlasMap'
+import { ImportPanel } from './ImportPanel'
 import type { AtlasRegion } from './atlasGeo'
 import {
   ATLASES,
+  atlasVisits,
   DEFAULT_FILL,
   DEFAULT_MARK,
   FILL_COLORS,
   fillColorOf,
   MARKS,
   isAtlasName,
+  linkedAtlas,
   orderRegions,
   progressText,
   regionSummary,
   stickerOf,
   STICKERS,
   visitDateText,
-  visitsByRegion,
   type AtlasName,
   type FillColor,
   type Mark,
@@ -67,8 +69,11 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
   const mark = useAtlasMark()
   const fill = useAtlasFill()
   const shelf = useShelf()
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const selected = params.get('region')
+  /** 여행에서 불러오기 칸 (?import=여행 id 또는 'new'로 열림) */
+  const importing = params.get('import')
   const [query, setQuery] = useState('')
   /** 열린 양식: 'new'는 새 기록, 그 밖에는 고치는 기록 id */
   const [editing, setEditing] = useState<string | null>(null)
@@ -82,7 +87,7 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
     () => (visits.data ?? []).filter((v) => v.atlas === atlas),
     [visits.data, atlas],
   )
-  const byRegion = useMemo(() => visitsByRegion(mine), [mine])
+  const byRegion = useMemo(() => atlasVisits(atlas, visits.data ?? []), [visits.data, atlas])
   const regions = shape.data?.regions ?? []
   const region = regions.find((r) => r.code === selected) ?? null
   const regionVisits = (region && byRegion.get(region.code)) || []
@@ -113,12 +118,25 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
       </>
     )
 
+  // 우리나라 지도의 '서울'은 서울 지도에서 구 단위로 기록합니다
+  const linked = selected ? linkedAtlas(atlas, selected) : null
+  if (linked) return <Navigate to={`/records/${linked}`} replace />
+
   function select(code: string | null) {
+    const to = code ? linkedAtlas(atlas, code) : null
+    if (to) return void navigate(`/records/${to}`)
     setEditing(null)
     setError(null)
     setStatus('')
     setParams(code ? { region: code } : {}, { replace: true })
     if (code) requestAnimationFrame(() => panelRef.current?.focus())
+  }
+
+  function openImport(open: boolean) {
+    setError(null)
+    setStatus('')
+    setParams(open ? { import: 'new' } : {}, { replace: true })
+    requestAnimationFrame(() => panelRef.current?.focus())
   }
 
   async function pickMark(next: Mark) {
@@ -192,6 +210,13 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
   return (
     <>
       {header}
+      <nav className={styles.tabs} aria-label="지도 고르기">
+        {(Object.keys(ATLASES) as AtlasName[]).map((name) => (
+          <NavLink key={name} to={`/records/${name}`} className={styles.tab}>
+            {ATLASES[name].label}
+          </NavLink>
+        ))}
+      </nav>
       <div className={styles.toolbar}>
         <p className={styles.progress} aria-live="polite">
           {progress}
@@ -246,6 +271,8 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
             fill={fillColorOf(currentFill)}
             selected={selected}
             label={`${ATLASES[atlas].label} 지도: ${progress}`}
+            zoomable={atlas !== 'seoul'}
+            labels={atlas === 'seoul' ? 'all' : 'visited'}
             onSelect={(code) => select(code)}
           />
           {visitedCount === 0 && (
@@ -259,7 +286,9 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
           ref={panelRef}
           tabIndex={-1}
           className={styles.side}
-          aria-label={region ? `${region.name} 기록` : '지역 목록'}
+          aria-label={
+            region ? `${region.name} 기록` : importing ? '여행에서 불러오기' : '지역 목록'
+          }
         >
           {status && (
             <p className={ui.notice} role="status">
@@ -306,8 +335,20 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
                 )
               }
             />
+          ) : importing ? (
+            <ImportPanel
+              trips={trips}
+              visits={visits.data}
+              initialTrip={importing}
+              onDone={(message) => {
+                openImport(false)
+                setStatus(message)
+              }}
+              onClose={() => openImport(false)}
+            />
           ) : (
             <RegionList
+              onImport={trips.length > 0 ? () => openImport(true) : undefined}
               regions={orderRegions(regions, byRegion, query)}
               byRegion={byRegion}
               query={query}
@@ -349,15 +390,24 @@ function RegionList({
   query,
   onQuery,
   onPick,
+  onImport,
 }: {
   regions: AtlasRegion[]
   byRegion: Map<string, Visit[]>
   query: string
   onQuery: (q: string) => void
   onPick: (code: string) => void
+  /** 여행에서 불러오기 (여행이 하나도 없으면 단추를 숨김) */
+  onImport?: () => void
 }) {
   return (
     <>
+      {onImport && (
+        <button type="button" className={ui.btnGhost} onClick={onImport}>
+          <Icon name="shelf" size={18} />
+          여행에서 불러오기
+        </button>
+      )}
       <h2 className={styles.sideTitle}>지역 목록</h2>
       <label className={ui.field}>
         <span className="sr-only">지역 이름 찾기</span>

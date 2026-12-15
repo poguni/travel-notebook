@@ -95,6 +95,11 @@ export function CoverPage() {
                 : `DAY ${dayNumber(trip.start_date, openDay.date)} 펼치기`}
             </Link>
           )}
+          {/* 여행기록 지도로 이 여행의 장소·사진 위치를 불러옵니다 (PRD 4.17) */}
+          <Link to={`/records/korea?import=${trip.id}`} className={ui.btnGhost}>
+            <Icon name="records" />
+            여행기록에 담기
+          </Link>
         </div>
       </section>
 

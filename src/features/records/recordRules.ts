@@ -5,9 +5,10 @@ import type { IconName } from '../../components/icons/iconPaths'
 
 export type Visit = Tables<'tn_visits'>
 
-/** 지도 종류. 지금은 서울만 열려 있고, 우리나라·세계는 R2·R3에서 엽니다. */
+/** 지도 종류 (탭 순서). 세계는 R3에서 엽니다. */
 export const ATLASES = {
   seoul: { label: '서울', unit: '구', total: 25 },
+  korea: { label: '우리나라', unit: '시·군', total: 161 },
 } as const
 export type AtlasName = keyof typeof ATLASES
 
@@ -140,6 +141,27 @@ export function visitsByRegion(visits: Visit[]): Map<string, Visit[]> {
   return map
 }
 
+/** 우리나라 지도의 '서울' 코드. 서울은 구 단위로만 기록하고, 이 지역은 서울 지도로 넘어갑니다. */
+export const KOREA_SEOUL = '11'
+
+/**
+ * 지도에 보일 기록 (올려 세기): 그 지도의 기록에 더해,
+ * 우리나라 지도의 '서울'에는 서울 지도의 구 기록을 모두 모아 보여 줍니다.
+ */
+export function atlasVisits(atlas: AtlasName, visits: Visit[]): Map<string, Visit[]> {
+  const byRegion = visitsByRegion(visits.filter((v) => v.atlas === atlas))
+  if (atlas === 'korea') {
+    const seoul = visits.filter((v) => v.atlas === 'seoul').sort(compareVisitsDesc)
+    if (seoul.length) byRegion.set(KOREA_SEOUL, seoul)
+  }
+  return byRegion
+}
+
+/** 이 지도에서 직접 기록하지 않고 다른 지도로 넘어가는 지역 (우리나라의 서울) */
+export function linkedAtlas(atlas: AtlasName, code: string): AtlasName | null {
+  return atlas === 'korea' && code === KOREA_SEOUL ? 'seoul' : null
+}
+
 /** 색칠 진하기: 1번 45%, 2번 70%, 3번 이상 100% (파스텔 색도 바탕과 구분되도록) */
 export function fillOpacity(count: number): number {
   if (count <= 0) return 0
@@ -183,7 +205,43 @@ export function orderRegions<R extends RegionInfo>(
   })
 }
 
-/** "서울 25개 구 중 7곳" */
+/** 좌표로 찾은 지역 (여행에서 불러오기) */
+export interface Spot {
+  atlas: AtlasName
+  code: string
+  name: string
+}
+
+export interface ImportCandidate extends Spot {
+  /** 이 지역에서 찾은 장소·사진 수 */
+  points: number
+}
+
+/**
+ * 여행에서 불러올 지역 (PRD 4.17): 장소·사진 좌표로 찾은 지역을 한 번씩만, 처음 나온 순서대로.
+ * 이 여행으로 이미 기록한 지역은 뺍니다. 지역을 못 찾은 좌표(null)는 세지 않습니다.
+ */
+export function importCandidates(
+  spots: (Spot | null)[],
+  visits: Visit[],
+  tripId: string,
+): ImportCandidate[] {
+  const done = new Set(
+    visits.filter((v) => v.trip_id === tripId).map((v) => `${v.atlas}:${v.region_code}`),
+  )
+  const found = new Map<string, ImportCandidate>()
+  for (const s of spots) {
+    if (!s) continue
+    const key = `${s.atlas}:${s.code}`
+    if (done.has(key)) continue
+    const hit = found.get(key)
+    if (hit) hit.points++
+    else found.set(key, { ...s, points: 1 })
+  }
+  return [...found.values()]
+}
+
+/** "서울 25개 구 중 7곳", "우리나라 161개 시·군 중 12곳" */
 export function progressText(atlas: AtlasName, visited: number): string {
   const a = ATLASES[atlas]
   return `${a.label} ${a.total}개 ${a.unit} 중 ${visited}곳`
