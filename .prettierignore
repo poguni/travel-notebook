@@ -8,3 +8,5 @@ design
 docs
 # Supabase가 만든 타입 파일은 원본 그대로 둡니다
 src/lib/database.types.ts
+# 스크립트로 만든 지도 데이터 (npm run atlas)
+public/atlas
