@@ -34,7 +34,7 @@ export function topWeathers(stats: Stats): CountRow[] {
   return max > 0 ? rows.filter((r) => r.value === max) : []
 }
 
-/** 고른 적 있는 날씨만, 많은 순 (같으면 날씨 7종 순서) */
+/** 고른 적 있는 날씨만, 많은 순 (같으면 날씨 6종 순서) */
 export function weatherRows(stats: Stats): CountRow[] {
   return WEATHERS.map(([code, label]) => ({
     code,

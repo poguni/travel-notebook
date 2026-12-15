@@ -25,19 +25,19 @@ const base: Stats = {
 }
 
 describe('날씨', () => {
-  it('고른 날씨만 많은 순으로, 같으면 7종 순서로', () => {
+  it('고른 날씨만 많은 순으로, 같으면 6종 순서로', () => {
     const s = {
       ...base,
       weather: [
         { weather: 'rain', days: 2 },
         { weather: 'sunny', days: 2 },
-        { weather: 'fog', days: 1 },
+        { weather: 'wind', days: 1 },
       ],
     }
     expect(weatherRows(s).map((r) => [r.label, r.value])).toEqual([
       ['맑음', 2],
       ['비', 2],
-      ['안개', 1],
+      ['바람', 1],
     ])
     expect(topWeathers(s).map((r) => r.label)).toEqual(['맑음', '비'])
   })

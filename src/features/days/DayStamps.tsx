@@ -39,7 +39,8 @@ export function DayStamps({ day }: { day: Day }) {
   }
 
   return (
-    <div className={styles.picks}>
+    // data-compact-targets: 마우스 화면에서 34px로 줄이는 버튼 묶음 (접근성 화면 테스트가 24px 기준으로 봄)
+    <div className={styles.picks} data-compact-targets="">
       <div className={styles.row} role="group" aria-label="날씨">
         {WEATHERS.map(([code, label]) => (
           <button

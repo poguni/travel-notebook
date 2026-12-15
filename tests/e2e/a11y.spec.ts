@@ -52,7 +52,13 @@ async function smallTargets(page: Page): Promise<string[]> {
           el.closest('label') ?? (el.id ? document.querySelector(`label[for="${el.id}"]`) : null)
         if (label) box = label.getBoundingClientRect()
       }
-      if (box.width + 0.5 < 44 || box.height + 0.5 < 44) {
+      // 마우스로 쓰는 넓은 화면에서 일부러 줄인 버튼 묶음(날씨·기분 도장)은 웹 접근성 기준 24px로 봅니다
+      const min =
+        el.closest('[data-compact-targets]') &&
+        matchMedia('(min-width: 1024px) and (pointer: fine)').matches
+          ? 24
+          : 44
+      if (box.width + 0.5 < min || box.height + 0.5 < min) {
         const name =
           el.getAttribute('aria-label') ||
           el.textContent?.trim().slice(0, 20) ||

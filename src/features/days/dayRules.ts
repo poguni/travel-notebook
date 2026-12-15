@@ -91,7 +91,7 @@ export function osmLink(lat: number, lng: number): string {
   return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}`
 }
 
-/** 날씨 7종 (PRD 9.2의 코드와 같음) */
+/** 날씨 6종 (PRD 9.2의 코드 가운데 고를 수 있는 것. DB는 예전 코드 fog도 받지만 고르지 않음) */
 export const WEATHERS = [
   ['sunny', '맑음'],
   ['partly', '구름 조금'],
@@ -99,7 +99,6 @@ export const WEATHERS = [
   ['rain', '비'],
   ['snow', '눈'],
   ['wind', '바람'],
-  ['fog', '안개'],
 ] as const
 export type Weather = (typeof WEATHERS)[number][0]
 

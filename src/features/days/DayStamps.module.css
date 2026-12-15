@@ -1,17 +1,27 @@
 /* 날씨·기분 도장 (DESIGN.md 4.3) */
+/* 날씨와 기분을 한 줄에 놓고, 사이에 짧은 세로선을 둡니다. 좁은 화면에서는 기분을 아래 줄로 접습니다 */
 .picks {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
   min-width: 0;
 }
-/* 한 줄에 다 들어가지 않으면 두 줄로 접습니다 */
 .row {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 4px;
+  gap: 0;
+}
+.row + .row {
+  position: relative;
+}
+.row + .row::before {
+  content: '';
+  position: absolute;
+  left: -2.75px;
+  top: 10px;
+  bottom: 10px;
+  border-left: 1.5px solid var(--line);
 }
 .chip {
   width: 44px;
@@ -61,20 +71,34 @@
   color: var(--accent);
   text-align: right;
 }
+/*
+ * 마우스로 쓰는 넓은 화면(두 쪽 펼침): 왼쪽 쪽 폭(테마별 약 470~490px, 작은 노트북은 더 좁음)에
+ * 날씨·기분 11개(약 378px)가 한 줄에 들어가도록 버튼을 34px로 줄입니다(1280px 이상 화면은 모든 테마가 한 줄,
+ * 그보다 좁은 노트북은 쪽 폭이 270px 안팎이라 두 줄). 손가락으로 누르는 화면은 44px 그대로.
+ * (앱의 44px 규칙의 예외. 웹 접근성 기준 24px 이상은 지킴, DESIGN.md 4.3)
+ */
+@media (min-width: 1024px) and (pointer: fine) {
+  .chip {
+    width: 34px;
+    height: 34px;
+  }
+  .row + .row::before {
+    top: 6px;
+    bottom: 6px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .chip {
     transition: none;
   }
 }
-/* 스마트폰: 날짜 아래로 내려와 왼쪽부터. 버튼은 44px 그대로 두고 간격만 없애 날씨 7종이 한 줄에 들어가게 합니다 */
+/* 스마트폰: 날짜 아래로 내려와 왼쪽부터. 한 줄에 다 들어가지 않아 날씨 아래 줄에 기분을 둡니다(세로선 없음) */
 @media (max-width: 639px) {
   .picks {
     width: 100%;
-    align-items: flex-start;
   }
-  .row {
-    gap: 0;
-    justify-content: flex-start;
+  .row + .row::before {
+    display: none;
   }
   .error {
     text-align: left;

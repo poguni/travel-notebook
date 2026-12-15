@@ -88,7 +88,7 @@ describe('날짜 표시', () => {
 })
 
 describe('날씨·기분 도장', () => {
-  it('날씨 7종은 DB의 날씨 코드와 같고, 기분은 5단계', () => {
+  it('날씨 6종은 DB의 날씨 코드 가운데 고를 수 있는 것, 기분은 5단계', () => {
     expect(WEATHERS.map(([code]) => code)).toEqual([
       'sunny',
       'partly',
@@ -96,7 +96,6 @@ describe('날씨·기분 도장', () => {
       'rain',
       'snow',
       'wind',
-      'fog',
     ])
     expect(MOODS).toHaveLength(5)
   })

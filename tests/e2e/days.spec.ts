@@ -273,8 +273,15 @@ test('날씨·기분 도장을 하나씩 찍고, 다시 누르면 지운다', as
   const trip = seedOsaka(db)
   await page.goto(`/trips/${trip.id}/days/${DATES[0]}`)
   const weather = page.getByRole('group', { name: '날씨' }).getByRole('button')
-  await expect(weather).toHaveCount(7)
+  await expect(weather).toHaveCount(6)
   await expect(page.getByRole('group', { name: '기분' }).getByRole('button')).toHaveCount(5)
+  await page.screenshot({ path: `test-results/shots/stamps-${test.info().project.name}.png` })
+  // 태블릿·데스크톱에서는 날씨와 기분이 한 줄에 (스마트폰은 기분이 아래 줄)
+  const weatherBox = await page.getByRole('group', { name: '날씨' }).boundingBox()
+  const moodBox = await page.getByRole('group', { name: '기분' }).boundingBox()
+  if ((page.viewportSize()?.width ?? 0) >= 640)
+    expect(Math.abs(weatherBox!.y - moodBox!.y)).toBeLessThan(2)
+  else expect(moodBox!.y).toBeGreaterThan(weatherBox!.y)
 
   const pressed = page
     .locator('[role="group"][aria-label="날씨"], [role="group"][aria-label="기분"]')
@@ -303,10 +310,10 @@ test('날씨·기분 도장을 하나씩 찍고, 다시 누르면 지운다', as
 
   // 저장이 안 되면 저장된 도장으로 되돌리고 알려 준다
   db.failWrites = true
-  await page.getByRole('button', { name: '안개' }).click()
+  await page.getByRole('button', { name: '바람' }).click()
   await expect(page.getByRole('alert')).toContainText('도장을 저장하지 못했어요')
   await expect(page.getByRole('button', { name: '맑음' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('button', { name: '안개' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByRole('button', { name: '바람' })).toHaveAttribute('aria-pressed', 'false')
 })
 
 test('오늘의 티켓을 붙이고, 고치고, 뗀다', async ({ page }) => {
