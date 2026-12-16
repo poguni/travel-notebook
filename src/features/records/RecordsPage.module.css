@@ -140,12 +140,31 @@
   }
 }
 
-/* 데스크탑: 지도(최대 640px)와 오른쪽 칸(320px). 그보다 좁으면 위아래로 쌓음 */
+/*
+ * 데스크탑: 지도가 남는 너비를 모두 쓰고, 지역 목록·기록 칸(340px)은 오른쪽 끝에 붙습니다.
+ * 지도 높이는 화면 안으로 막고(세로로 긴 서울 지도), 오른쪽 칸은 화면 높이만큼 따라 내려옵니다.
+ * 그보다 좁으면 위아래로 쌓음
+ */
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 640px) 320px;
+  grid-template-columns: minmax(0, 1fr) 340px;
   gap: 20px;
   align-items: start;
+}
+@media (min-width: 1024px) {
+  .map {
+    max-height: max(380px, calc(100dvh - 380px));
+  }
+  .side {
+    position: sticky;
+    top: 16px;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+  }
+  .regionList {
+    flex: 1 1 auto;
+    min-height: 160px;
+  }
 }
 @media (max-width: 1023px) {
   .layout {
@@ -345,7 +364,6 @@
   gap: 6px;
 }
 .regionList {
-  max-height: 460px;
   overflow-y: auto;
 }
 @media (max-width: 1023px) {

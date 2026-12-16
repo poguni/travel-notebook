@@ -59,7 +59,7 @@ export function AtlasMap({
 }: AtlasMapProps) {
   const visited = shape.regions.filter((r) => byRegion.has(r.code))
   const svgRef = useRef<SVGSVGElement>(null)
-  const k = useMarkScale(svgRef, shape.width) * shape.markSize
+  const k = useMarkScale(svgRef, shape.width, shape.height) * shape.markSize
   const chosen = shape.regions.find((r) => r.code === selected)
   const { view, zoomBy, reset, handlers, dragged } = useZoom(svgRef, shape, zoomable)
   const at = (r: AtlasRegion) => ({ x: r.x * view.z + view.tx, y: r.y * view.z + view.ty })
@@ -198,10 +198,11 @@ function useZoom(ref: RefObject<SVGSVGElement | null>, shape: AtlasShape, enable
   } | null>(null)
   const wasDrag = useRef(false)
 
-  /** 화면 좌표 → 지도 좌표 (viewBox) */
+  /** 화면 좌표 → 지도 좌표 (viewBox). 지도가 칸보다 납작하거나 길면 양옆·위아래 여백을 빼고 셉니다 */
   const toMap = (cx: number, cy: number) => {
-    const rect = ref.current!.getBoundingClientRect()
-    return { x: ((cx - rect.left) * w) / rect.width, y: ((cy - rect.top) * h) / rect.height }
+    const svg = ref.current!
+    const p = new DOMPoint(cx, cy).matrixTransform(svg.getScreenCTM()!.inverse())
+    return { x: p.x, y: p.y }
   }
   /** 지도 좌표 (x, y)를 그 자리에 두고 배율을 바꿉니다 */
   const zoomAt = (from: View, z: number, x: number, y: number): View => {
@@ -281,17 +282,19 @@ function useZoom(ref: RefObject<SVGSVGElement | null>, shape: AtlasShape, enable
  * 지도가 작게 보이면(스마트폰) 지도와 함께 줄어든 표시를 키워, 화면에서 도장·핀이 너무 작지 않게 합니다.
  * 지도 한 칸이 화면 0.7px보다 작으면 1.5배로 그립니다.
  */
-function useMarkScale(ref: RefObject<SVGSVGElement | null>, width: number): number {
+function useMarkScale(ref: RefObject<SVGSVGElement | null>, width: number, height: number): number {
   const [k, setK] = useState(1)
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const update = () => setK(el.clientWidth / width < 0.7 ? 1.5 : 1)
+    // 높이를 막아 지도가 칸보다 작게 그려질 수 있어, 가로·세로 가운데 작은 배율을 씁니다
+    const update = () =>
+      setK(Math.min(el.clientWidth / width, el.clientHeight / height) < 0.7 ? 1.5 : 1)
     update()
     const ro = new ResizeObserver(update)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [ref, width])
+  }, [ref, width, height])
   return k
 }
 
