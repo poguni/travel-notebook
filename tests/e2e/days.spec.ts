@@ -852,7 +852,11 @@ test('사진 순서를 앞으로·뒤로 버튼과 끌기로 바꾼다', async (
   const handles = page.locator('[title="끌어서 옮기기"]')
   // 두 사진이 모두 화면 안에 보이게 한 뒤 끕니다 (마우스는 화면 밖을 누를 수 없음)
   await page.setViewportSize({ width: page.viewportSize()!.width, height: 1400 })
-  await page.getByRole('img', { name: '1번째 사진' }).scrollIntoViewIfNeeded()
+  // 첫 사진을 화면 가운데로 둡니다. 화면 맨 위(붙어 있는 날짜 탭 아래)에 두면
+  // 끄는 동안 가장자리 자동 스크롤로 화면이 움직여 놓는 자리가 어긋납니다
+  await page
+    .getByRole('img', { name: '1번째 사진' })
+    .evaluate((el) => el.scrollIntoView({ block: 'center' }))
   const from = (await handles.nth(1).boundingBox())!
   const to = (await page.getByRole('img', { name: '1번째 사진' }).boundingBox())!
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
