@@ -16,6 +16,12 @@ interface Placed {
   /** 쪽 너비·높이에 대한 비율 0~1 (요소의 가운데) */
   x: number
   y: number
+  /**
+   * 쪽 위에서 요소 가운데까지의 거리를 쪽 너비로 나눈 값.
+   * 있으면 y 대신 씁니다. 쪽 높이는 고르기 칸을 펼치거나 접으면 바뀌므로
+   * 높이 비율(y)로는 자리가 흔들려, 한 번이라도 옮긴 요소는 이 값으로 저장합니다.
+   */
+  top?: number
   /** 기울기 (도) */
   rot: number
 }
@@ -48,6 +54,7 @@ export function readItems(decorations: unknown): DecorItem[] {
       y: ratio(raw.y),
       rot: typeof raw.rot === 'number' && Number.isFinite(raw.rot) ? raw.rot : 0,
     }
+    if (typeof raw.top === 'number' && Number.isFinite(raw.top)) base.top = Math.max(0, raw.top)
     if (raw.type === 'stamp' && typeof raw.stamp === 'string' && findStamp(raw.stamp))
       out.push({ ...base, type: 'stamp', stamp: raw.stamp })
     else if (
@@ -122,14 +129,15 @@ export function clampRatio(v: number, half: number): number {
 }
 
 /**
- * 키보드로 옮기기·돌리기 (DESIGN.md 4.13): 화살표 1%(Shift 5%), [ ] 5도(Shift 15도).
+ * 키보드로 옮기기·돌리기 (DESIGN.md 4.13): 화살표는 쪽 너비의 1%(Shift 5%), [ ] 5도(Shift 15도).
+ * 위아래는 top(쪽 너비 단위)을 바꿉니다. 아래쪽 끝은 쪽 높이를 아는 화면에서 맞춥니다.
  * 이 키가 아니면 null
  */
 export function nudge(
-  item: Pick<Placed, 'x' | 'y' | 'rot'>,
+  item: Required<Pick<Placed, 'x' | 'top' | 'rot'>>,
   key: string,
   shift: boolean,
-): Partial<Pick<Placed, 'x' | 'y' | 'rot'>> | null {
+): Partial<Pick<Placed, 'x' | 'top' | 'rot'>> | null {
   const step = shift ? 0.05 : 0.01
   const turn = shift ? 15 : 5
   switch (key) {
@@ -138,9 +146,9 @@ export function nudge(
     case 'ArrowRight':
       return { x: clampRatio(item.x + step, 0) }
     case 'ArrowUp':
-      return { y: clampRatio(item.y - step, 0) }
+      return { top: Math.max(0, item.top - step) }
     case 'ArrowDown':
-      return { y: clampRatio(item.y + step, 0) }
+      return { top: item.top + step }
     case '[':
     case '{':
       return { rot: normalizeRot(item.rot - turn) }

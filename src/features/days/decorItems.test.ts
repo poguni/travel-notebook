@@ -61,6 +61,12 @@ describe('놓인 꾸미기 읽기·쓰기', () => {
     expect(readItems({ items: [{ ...stamp, x: 1.7, y: -2 }] })[0]).toMatchObject({ x: 1, y: 0 })
   })
 
+  it('위에서부터의 거리(top)는 있을 때만 읽고, 음수는 0으로', () => {
+    expect(readItems({ items: [stamp] })[0]).not.toHaveProperty('top')
+    expect(readItems({ items: [{ ...stamp, top: 0.8 }] })[0].top).toBe(0.8)
+    expect(readItems({ items: [{ ...stamp, top: -1 }] })[0].top).toBe(0)
+  })
+
   it('요소를 바꿔도 티켓은 그대로', () => {
     expect(withItems({ ticket, items: [stamp] }, [tape])).toEqual({ ticket, items: [tape] })
   })
@@ -91,17 +97,17 @@ describe('옮기기·돌리기', () => {
   })
 
   it('화살표는 1%(Shift 5%), [ ]는 5도(Shift 15도)', () => {
-    const at = { x: 0.5, y: 0.5, rot: 0 }
+    const at = { x: 0.5, top: 0.5, rot: 0 }
     expect(nudge(at, 'ArrowLeft', false)).toEqual({ x: 0.49 })
-    expect(nudge(at, 'ArrowDown', true)).toEqual({ y: 0.55 })
+    expect(nudge(at, 'ArrowDown', true)).toEqual({ top: 0.55 })
     expect(nudge(at, ']', false)).toEqual({ rot: 5 })
     expect(nudge(at, '[', true)).toEqual({ rot: -15 })
     expect(nudge(at, 'Enter', false)).toBeNull()
   })
 
   it('쪽 끝에서는 더 나가지 않고, 기울기는 -180~180도', () => {
-    expect(nudge({ x: 0.995, y: 0, rot: 0 }, 'ArrowRight', false)).toEqual({ x: 1 })
-    expect(nudge({ x: 0, y: 0.004, rot: 0 }, 'ArrowUp', false)).toEqual({ y: 0 })
+    expect(nudge({ x: 0.995, top: 0, rot: 0 }, 'ArrowRight', false)).toEqual({ x: 1 })
+    expect(nudge({ x: 0, top: 0.004, rot: 0 }, 'ArrowUp', false)).toEqual({ top: 0 })
     expect(normalizeRot(190)).toBe(-170)
     expect(normalizeRot(-185)).toBe(175)
     expect(clampRatio(0.98, 0.1)).toBe(0.9)

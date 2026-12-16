@@ -502,7 +502,15 @@ test('자리 옮기기: 끌어서 옮기고, 손잡이로 돌리고, 키보드�
   db.tables.tn_days[0].decorations = {
     items: [{ id: 's1', type: 'stamp', stamp: 'castle', page: 'photo', x: 0.5, y: 0.5, rot: 0 }],
   }
-  type Item = { id: string; x: number; y: number; rot: number; page: string; stamp?: string }
+  type Item = {
+    id: string
+    x: number
+    y: number
+    top?: number
+    rot: number
+    page: string
+    stamp?: string
+  }
   const items = () => (db.tables.tn_days[0].decorations as { items: Item[] }).items
   await page.goto(`/trips/${trip.id}/days/${DATES[0]}`)
   const photoPage = page.getByRole('article', { name: '사진 쪽' })
@@ -526,7 +534,8 @@ test('자리 옮기기: 끌어서 옮기고, 손잡이로 돌리고, 키보드�
   await page.mouse.up()
   await expect(stamp).toHaveAttribute('aria-pressed', 'true')
   await expect.poll(() => items()[0].x).toBeCloseTo(0.5 + 80 / pageBox.width, 1)
-  expect(items()[0].y).toBeCloseTo(0.5 + 60 / pageBox.height, 1)
+  // 세로 자리는 쪽 위에서부터의 거리를 쪽 너비로 나눈 값(top)으로 저장한다
+  expect(items()[0].top).toBeCloseTo((pageBox.height / 2 + 60) / pageBox.width, 1)
 
   await photoPage.screenshot({
     path: `test-results/shots/m2-${test.info().project.name}-arrange.png`,
@@ -556,7 +565,7 @@ test('자리 옮기기: 끌어서 옮기고, 손잡이로 돌리고, 키보드�
   await expect(page).toHaveURL(new RegExp(`/days/${DATES[0]}$`))
   await expect.poll(() => items()[0].rot).toBe(before.rot + 5)
   expect(items()[0].x).toBeCloseTo(before.x - 0.02, 3)
-  expect(items()[0].y).toBeCloseTo(before.y - 0.05, 3)
+  expect(items()[0].top).toBeCloseTo(before.top! - 0.05, 3)
 
   // 기록 쪽에도 붙일 수 있다
   await section.getByRole('button', { name: '스탬프·테이프 고르기' }).click()
@@ -576,6 +585,53 @@ test('자리 옮기기: 끌어서 옮기고, 손잡이로 돌리고, 키보드�
   await section.getByRole('button', { name: '다 옮겼어요' }).click()
   await expect(photoPage.getByRole('img', { name: '성 스탬프' })).toBeVisible()
   expect(await hasHorizontalScroll(page)).toBe(false)
+})
+
+test('고르기 칸을 펼쳤다 접어도 옮긴 꾸미기는 제자리에 있다', async ({ page }) => {
+  const { db } = await loginAsFakeUser(page)
+  const trip = seedOsaka(db)
+  db.tables.tn_days[0].decorations = {
+    items: [{ id: 's1', type: 'stamp', stamp: 'castle', page: 'photo', x: 0.5, y: 0.5, rot: 0 }],
+  }
+  await page.goto(`/trips/${trip.id}/days/${DATES[0]}`)
+  const photoPage = page.getByRole('article', { name: '사진 쪽' })
+  const section = page.getByRole('region', { name: '꾸미기' })
+  const stampTop = async () => {
+    const pageBox = (await photoPage.boundingBox())!
+    const box = (await photoPage.getByRole('button', { name: '성 스탬프' }).boundingBox())!
+    return box.y - pageBox.y
+  }
+
+  // 고르기 칸을 펼친 채(데스크톱은 두 쪽이 함께 길어짐) 옮긴다
+  await section.getByRole('button', { name: '스탬프·테이프 고르기' }).click()
+  await section.getByRole('button', { name: '자리 옮기기' }).click()
+  const stamp = photoPage.getByRole('button', { name: '성 스탬프', exact: true })
+  await stamp.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  const b = (await stamp.boundingBox())!
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+  await page.mouse.down()
+  // 위로 옮깁니다 (펼쳤을 때만 생기는 아래쪽 빈 곳에 두면 접을 때 쪽 안으로 맞춰지므로)
+  await page.mouse.move(b.x + b.width / 2 + 20, b.y + b.height / 2 - 30, { steps: 5 })
+  await page.mouse.move(b.x + b.width / 2 + 40, b.y + b.height / 2 - 60, { steps: 5 })
+  await page.mouse.up()
+  await expect
+    .poll(() => (db.tables.tn_days[0].decorations as { items: { top?: number }[] }).items[0].top)
+    .toBeDefined()
+  const placed = await stampTop()
+
+  // 접으면 쪽 높이가 바뀌어도 쪽 위에서부터의 거리는 그대로
+  await section.getByRole('button', { name: '고르기 닫기' }).click()
+  await expect.poll(stampTop).toBeCloseTo(placed, -1)
+  await section.getByRole('button', { name: '다 옮겼어요' }).click()
+  await page.reload()
+  await expect(photoPage.getByRole('img', { name: '성 스탬프' })).toBeVisible()
+  await expect
+    .poll(async () => {
+      const pageBox = (await photoPage.boundingBox())!
+      const box = (await photoPage.getByRole('img', { name: '성 스탬프' }).boundingBox())!
+      return box.y - pageBox.y
+    })
+    .toBeCloseTo(placed, -1)
 })
 
 test('저장이 안 되면 입력을 잃지 않고, 연결되면 다시 저장한다', async ({ page }) => {

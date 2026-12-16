@@ -34,7 +34,7 @@ interface DecorLayerProps {
 
 /** 끄는 중인 상태: 눌렀을 때의 손가락 자리와 요소 자리 */
 type Drag =
-  | { kind: 'move'; id: string; px: number; py: number; x: number; y: number; moved: boolean }
+  | { kind: 'move'; id: string; px: number; py: number; x: number; top: number; moved: boolean }
   | { kind: 'turn'; id: string; cx: number; cy: number }
 
 const KEY_SAVE_DELAY = 500
@@ -83,10 +83,21 @@ export function DecorLayer({
 
   const shown = (item: DecorItem) => ({ ...item, ...draft[item.id] })
 
-  /** 요소 절반 크기를 쪽 크기 비율로 (쪽 밖으로 나가지 않게) */
-  function halfRatio(el: HTMLElement) {
-    const rect = layerRef.current!.getBoundingClientRect()
-    return { hx: el.offsetWidth / 2 / rect.width, hy: el.offsetHeight / 2 / rect.height, rect }
+  /**
+   * 요소가 쪽 밖으로 나가지 않는 범위.
+   * 가로는 쪽 너비 비율, 세로는 쪽 위에서부터의 거리를 쪽 너비로 나눈 값(top)입니다.
+   */
+  function bounds(el: HTMLElement) {
+    const layer = layerRef.current!
+    const w = layer.offsetWidth
+    const hh = el.offsetHeight / 2
+    return {
+      w,
+      hx: el.offsetWidth / 2 / w,
+      clampTop: (v: number) => Math.min((layer.offsetHeight - hh) / w, Math.max(hh / w, v)),
+      // 지금 보이는 자리 (CSS로 쪽 안에 맞춘 뒤의 가운데). 높이 비율(y)로 저장된 요소도 이 값으로 옮깁니다
+      top: el.offsetTop / w,
+    }
   }
 
   function onPointerDown(e: PointerEvent<HTMLElement>, item: DecorItem) {
@@ -102,7 +113,7 @@ export function DecorLayer({
       px: e.clientX,
       py: e.clientY,
       x: s.x,
-      y: s.y,
+      top: bounds(e.currentTarget).top,
       moved: false,
     }
   }
@@ -121,17 +132,14 @@ export function DecorLayer({
     if (!d) return
     if (d.kind === 'move') {
       const el = e.currentTarget.closest<HTMLElement>('[data-decor-item]')!
-      const { hx, hy, rect } = halfRatio(el)
+      const { w, hx, clampTop } = bounds(el)
       const dx = e.clientX - d.px
       const dy = e.clientY - d.py
       if (!d.moved && Math.hypot(dx, dy) < 3) return
       d.moved = true
       setDraft((prev) => ({
         ...prev,
-        [d.id]: {
-          x: clampRatio(d.x + dx / rect.width, hx),
-          y: clampRatio(d.y + dy / rect.height, hy),
-        },
+        [d.id]: { x: clampRatio(d.x + dx / w, hx), top: clampTop(d.top + dy / w) },
       }))
     } else {
       // 손잡이는 요소 위쪽에 있으므로 위쪽을 0도로 셉니다
@@ -168,14 +176,14 @@ export function DecorLayer({
       return
     }
     const s = shown(item)
-    const patch = nudge(s, e.key, e.shiftKey)
+    const b = bounds(e.currentTarget)
+    const patch = nudge({ x: s.x, top: s.top ?? b.top, rot: s.rot }, e.key, e.shiftKey)
     if (!patch) return
     e.preventDefault()
     onSelect?.(item.id)
     // 쪽 밖으로 나가지 않게 요소 크기만큼 안쪽으로
-    const { hx, hy } = halfRatio(e.currentTarget)
-    if (patch.x !== undefined) patch.x = clampRatio(patch.x, hx)
-    if (patch.y !== undefined) patch.y = clampRatio(patch.y, hy)
+    if (patch.x !== undefined) patch.x = clampRatio(patch.x, b.hx)
+    if (patch.top !== undefined) patch.top = b.clampTop(patch.top)
     const merged = { ...draft[item.id], ...patch }
     setDraft((prev) => ({ ...prev, [item.id]: merged }))
     pendingKey.current = { id: item.id, patch: merged }
@@ -195,7 +203,8 @@ export function DecorLayer({
         const selected = arranging && selectedId === item.id
         const style = {
           '--x': `${s.x * 100}%`,
-          '--y': `${s.y * 100}%`,
+          // top이 있으면 쪽 너비 기준이라 쪽 높이가 바뀌어도 자리가 그대로입니다
+          '--y': s.top === undefined ? `${s.y * 100}%` : `calc(${s.top} * 100cqw)`,
           '--rot': `${s.rot}deg`,
         } as CSSProperties
         const art =

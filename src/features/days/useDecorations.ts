@@ -4,7 +4,7 @@ import type { Json } from '../../lib/database.types'
 import { dayKeys, saveDecorations, type Day, type DayDetail } from './api'
 import { readItems, withItems, type DecorItem } from './decorItems'
 
-export type PlacePatch = Partial<Pick<DecorItem, 'x' | 'y' | 'rot' | 'page'>>
+export type PlacePatch = Partial<Pick<DecorItem, 'x' | 'y' | 'top' | 'rot' | 'page'>>
 
 /**
  * 꾸미기(스탬프·테이프) 바꾸기: 화면에는 바로 보이고(캐시를 먼저 고침), 저장은 바꾼 순서대로 합니다.

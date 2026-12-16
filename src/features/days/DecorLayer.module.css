@@ -4,6 +4,8 @@
   inset: 0;
   pointer-events: none;
   z-index: 3;
+  /* 요소의 세로 자리(top)를 쪽 너비 단위(cqw)로 놓기 위한 기준 */
+  container-type: inline-size;
 }
 .item {
   position: absolute;
