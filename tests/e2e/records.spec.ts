@@ -239,7 +239,7 @@ test('색칠을 고르면 색상표가 나오고, 고른 색으로 칠하고 계
   await expect(colors.getByRole('radio', { name: '파스텔 분홍' })).toBeEnabled()
   await colors.getByTitle('파스텔 분홍').click()
   await expect(colors.getByRole('radio', { name: '파스텔 분홍' })).toBeChecked()
-  const layer = page.locator('svg[data-mark="fill"] g[style]')
+  const layer = page.locator('svg[data-mark="fill"] [data-fill-for="11440"]')
   await expect(layer).toHaveCSS('fill', 'rgb(245, 179, 207)')
   await expect
     .poll(() => server.settingsWrites.at(-1)?.body)
@@ -256,6 +256,43 @@ test('색칠을 고르면 색상표가 나오고, 고른 색으로 칠하고 계
   await expect(layer).toHaveCSS('fill', 'rgb(30, 136, 229)')
   await page.screenshot({
     path: `test-results/shots/records-${test.info().project.name}-fill-colors.png`,
+  })
+})
+
+test('기록마다 색칠 색을 고르면 그 지역은 최근 기록의 색으로, 고르지 않은 지역은 지도 색으로 칠한다', async ({
+  page,
+}) => {
+  const { db } = await loginAsFakeUser(page)
+  db.tables.tn_visits.push(seoulVisit('11440', 2020))
+  await page.goto('/records/seoul?region=11680')
+  await page.getByRole('button', { name: '기록 더하기' }).click()
+  const own = page.getByRole('group', { name: /이 기록의 색/ })
+  await expect(own.getByRole('radio')).toHaveCount(17)
+  await expect(own.getByRole('radio', { name: '지도 색 따르기' })).toBeChecked()
+  await own.getByTitle('초록', { exact: true }).click()
+  await page.getByRole('button', { name: '저장', exact: true }).click()
+  await expect(
+    page.getByRole('status').filter({ hasText: '강남구 기록을 저장했어요.' }),
+  ).toBeVisible()
+  expect(db.tables.tn_visits.at(-1)).toMatchObject({ region_code: '11680', fill_color: 'green' })
+  await expect(page.getByText('색칠 색 초록').first()).toBeAttached()
+
+  await page.getByRole('button', { name: '색칠', exact: true }).click()
+  const mapColors = page.getByRole('group', { name: '색칠 색' })
+  await expect(mapColors.getByRole('radio', { name: '파랑', exact: true })).toBeEnabled()
+  await mapColors.getByTitle('파랑', { exact: true }).click()
+  // 강남구는 기록의 초록, 마포구는 색을 고르지 않아 지도 색(파랑)
+  await expect(page.locator('[data-fill-for="11680"]')).toHaveCSS('fill', 'rgb(67, 160, 71)')
+  await expect(page.locator('[data-fill-for="11440"]')).toHaveCSS('fill', 'rgb(30, 136, 229)')
+
+  // 강남구에 색을 고르지 않은 새 기록을 더하면 가장 최근 기록을 따라 지도 색이 됩니다
+  await page.getByRole('button', { name: '기록 더하기' }).click()
+  await page.getByRole('spinbutton', { name: '연도' }).fill('2099')
+  await page.getByRole('button', { name: '저장', exact: true }).click()
+  await expect(page.locator('[data-fill-for="11680"]')).toHaveCSS('fill', 'rgb(30, 136, 229)')
+  await page.screenshot({
+    path: `test-results/shots/records-${test.info().project.name}-region-colors.png`,
+    fullPage: true,
   })
 })
 

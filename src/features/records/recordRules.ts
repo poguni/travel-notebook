@@ -64,6 +64,15 @@ export function fillColorOf(value: FillColor): string {
   return FILL_COLORS.find((c) => c.value === value)?.color ?? 'var(--accent-2)'
 }
 
+/**
+ * 한 지역을 칠할 색: 가장 최근 기록에서 고른 색. 그 기록이 색을 고르지 않았으면 지도 전체의 색칠 색.
+ * (기록마다 고르는 색에는 '테마 색'이 없고, null이 "지도 색 따르기"입니다)
+ */
+export function regionFill(visits: Pick<Visit, 'fill_color'>[], mapFill: FillColor): string {
+  const own = visits[0]?.fill_color
+  return fillColorOf(isFillColor(own) && own !== 'theme' ? own : mapFill)
+}
+
 export const STICKERS = [
   { value: 'plane', label: '비행기' },
   { value: 'heart', label: '하트' },

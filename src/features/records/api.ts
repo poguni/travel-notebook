@@ -126,6 +126,7 @@ export interface VisitInput {
   companions: string | null
   trip_id: string | null
   sticker: string | null
+  fill_color: string | null
 }
 
 /** 사진 바꾸기: 그대로 두기, 빼기, 새 파일로 바꾸기(처음 올리기 포함) */

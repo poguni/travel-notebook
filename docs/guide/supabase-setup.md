@@ -77,6 +77,7 @@ DB 구조는 `supabase/migrations/`의 SQL 파일로 관리합니다. 파일 이
 | `20261214114629_tn_photos_exif.sql` | 사진 촬영 정보 칸 (카메라·조리개·셔터 속도·ISO·촬영 위치) |
 | `20261215132203_tn_visits.sql` | 여행기록 방문 테이블 `tn_visits`와 표시 방식 `tn_settings.atlas_mark` |
 | `20261215135402_tn_settings_atlas_fill.sql` | 여행기록 색칠 색 `tn_settings.atlas_fill` |
+| `20261216101227_tn_visits_fill_color.sql` | 여행기록 기록마다 색칠 색 `tn_visits.fill_color` |
 
 바꿀 때 순서
 

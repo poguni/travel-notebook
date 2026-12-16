@@ -133,6 +133,7 @@ function ImportList({
       companions: null,
       trip_id: trip.id,
       sticker: null,
+      fill_color: null,
     }))
     setBusy(true)
     setError(null)

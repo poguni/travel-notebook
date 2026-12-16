@@ -4,9 +4,11 @@ import { ICON_PATHS } from '../../components/icons/iconPaths'
 import type { AtlasRegion, AtlasShape } from './atlasGeo'
 import {
   fillOpacity,
+  regionFill,
   stampJitter,
   stampYear,
   stickerOf,
+  type FillColor,
   type Mark,
   type Visit,
 } from './recordRules'
@@ -17,8 +19,8 @@ interface AtlasMapProps {
   /** 지역 코드 → 방문 기록 (최근순) */
   byRegion: Map<string, Visit[]>
   mark: Mark
-  /** 색칠 색 (CSS 색 값) */
-  fill: string
+  /** 지도 전체의 색칠 색 (기록에서 색을 고르지 않은 지역) */
+  fill: FillColor
   selected: string | null
   label: string
   /** 손가락으로 벌려 확대하고 끌어 옮기기, 확대 단추 (우리나라·세계 지도) */
@@ -95,14 +97,19 @@ export function AtlasMap({
             ))}
           </g>
           {mark === 'fill' && (
-            <g className={styles.fillLayer} style={{ fill }}>
-              {visited.map((r) => (
-                <path
-                  key={r.code}
-                  d={r.d}
-                  fillOpacity={fillOpacity(byRegion.get(r.code)!.length)}
-                />
-              ))}
+            <g className={styles.fillLayer}>
+              {visited.map((r) => {
+                const list = byRegion.get(r.code)!
+                return (
+                  <path
+                    key={r.code}
+                    d={r.d}
+                    data-fill-for={r.code}
+                    style={{ fill: regionFill(list, fill) }}
+                    fillOpacity={fillOpacity(list.length)}
+                  />
+                )
+              })}
             </g>
           )}
           {chosen && <path className={styles.chosen} d={chosen.d} />}

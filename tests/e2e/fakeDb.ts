@@ -48,6 +48,7 @@ const DEFAULTS: Record<string, Row> = {
     photo_path: null,
     thumb_path: null,
     sticker: null,
+    fill_color: null,
   },
 }
 

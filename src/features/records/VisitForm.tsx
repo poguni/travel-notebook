@@ -5,6 +5,7 @@ import type { ShelfTrip } from '../trips/api'
 import type { PhotoChange, VisitInput } from './api'
 import {
   COMPANIONS_MAX,
+  FILL_COLORS,
   MEMO_MAX,
   STICKERS,
   dateError,
@@ -33,7 +34,7 @@ interface VisitFormProps {
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1)
 
-/** 방문 기록 양식 (DESIGN.md 4.9.6): 날짜(연도 필수), 메모, 함께 간 사람, 여행 연결, 사진 1장, 스티커 */
+/** 방문 기록 양식 (DESIGN.md 4.9.6): 날짜(연도 필수), 메모, 함께 간 사람, 여행 연결, 사진 1장, 스티커, 색칠 색 */
 export function VisitForm(props: VisitFormProps) {
   const { atlas, regionCode, regionName, visit, photoUrl, trips, busy } = props
   const id = useId()
@@ -47,6 +48,8 @@ export function VisitForm(props: VisitFormProps) {
   const [companions, setCompanions] = useState(visit?.companions ?? '')
   const [tripId, setTripId] = useState(visit?.trip_id ?? '')
   const [sticker, setSticker] = useState(visit?.sticker ?? '')
+  /** 색칠 색 ('' = 지도 색 따르기) */
+  const [fillColor, setFillColor] = useState(visit?.fill_color ?? '')
   const [photo, setPhoto] = useState<PhotoChange>({ kind: 'keep' })
   const [preview, setPreview] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -85,6 +88,7 @@ export function VisitForm(props: VisitFormProps) {
         companions: companions.trim() || null,
         trip_id: tripId || null,
         sticker: sticker || null,
+        fill_color: fillColor || null,
       },
       photo,
     )
@@ -260,6 +264,29 @@ export function VisitForm(props: VisitFormProps) {
             />
             <Icon name={s.value} size={22} />
             <span className="sr-only">{s.label}</span>
+          </label>
+        ))}
+      </fieldset>
+
+      {/* 색칠로 보기에서 이 기록의 지역을 칠할 색. 가장 최근 기록의 색으로 칠해집니다 */}
+      <fieldset className={styles.formColors} data-compact-targets="">
+        <legend className={ui.label}>이 기록의 색 (색칠로 보기에서 칠해져요)</legend>
+        {[{ value: '', label: '지도 색 따르기', color: null }, ...FILL_COLORS.slice(1)].map((c) => (
+          <label key={c.value || 'map'} className={styles.swatch} title={c.label}>
+            <input
+              type="radio"
+              className="sr-only"
+              name={`${id}-fill`}
+              value={c.value}
+              checked={fillColor === c.value}
+              onChange={() => setFillColor(c.value)}
+            />
+            <span
+              className={styles.chip}
+              data-follow={c.color ? undefined : ''}
+              style={c.color ? { background: c.color } : undefined}
+            />
+            <span className="sr-only">{c.label}</span>
           </label>
         ))}
       </fieldset>

@@ -466,6 +466,7 @@ export type Database = {
           atlas: string
           companions: string | null
           created_at: string
+          fill_color: string | null
           day: number | null
           id: string
           memo: string | null
@@ -484,6 +485,7 @@ export type Database = {
           atlas: string
           companions?: string | null
           created_at?: string
+          fill_color?: string | null
           day?: number | null
           id?: string
           memo?: string | null
@@ -501,6 +503,7 @@ export type Database = {
           atlas?: string
           companions?: string | null
           created_at?: string
+          fill_color?: string | null
           day?: number | null
           id?: string
           memo?: string | null

@@ -11,6 +11,7 @@ import {
   dateFromIso,
   fillOpacity,
   orderRegions,
+  regionFill,
   progressText,
   regionSummary,
   stampJitter,
@@ -38,6 +39,7 @@ function visit(over: Partial<Visit>): Visit {
     photo_path: null,
     thumb_path: null,
     sticker: null,
+    fill_color: null,
     created_at: `2026-12-15T00:00:${String(n).padStart(2, '0')}Z`,
     updated_at: '2026-12-15T00:00:00Z',
     ...over,
@@ -199,5 +201,17 @@ describe('여행에서 불러오기', () => {
       visit({ atlas: 'seoul', region_code: '11140', trip_id: 't2' }),
     ]
     expect(importCandidates([busan, jung], visits, 't1').map((c) => c.name)).toEqual(['중구'])
+  })
+})
+
+describe('기록마다 색칠 색', () => {
+  it('가장 최근 기록에서 고른 색으로 칠한다', () => {
+    expect(regionFill([{ fill_color: 'green' }, { fill_color: 'red' }], 'blue')).toBe('#43A047')
+  })
+
+  it('최근 기록이 색을 고르지 않았거나 모르는 값이면 지도 색을 따른다', () => {
+    expect(regionFill([{ fill_color: null }, { fill_color: 'red' }], 'blue')).toBe('#1E88E5')
+    expect(regionFill([{ fill_color: 'gray' }], 'theme')).toBe('var(--accent-2)')
+    expect(regionFill([{ fill_color: 'theme' }], 'pink')).toBe('#D81B60')
   })
 })

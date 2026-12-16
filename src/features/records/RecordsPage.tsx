@@ -35,6 +35,7 @@ import {
   DEFAULT_MARK,
   FILL_COLORS,
   fillColorOf,
+  isFillColor,
   MARKS,
   isAtlasName,
   linkedAtlas,
@@ -268,7 +269,7 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
             shape={shape.data}
             byRegion={byRegion}
             mark={currentMark}
-            fill={fillColorOf(currentFill)}
+            fill={currentFill}
             selected={selected}
             label={`${ATLASES[atlas].label} 지도: ${progress}`}
             zoomable={atlas !== 'seoul'}
@@ -486,7 +487,20 @@ function RegionPanel({
                   </span>
                 )}
                 <div className={styles.visitBody}>
-                  <b>{visitDateText(v)}</b>
+                  <b className={styles.visitDate}>
+                    {visitDateText(v)}
+                    {isFillColor(v.fill_color) && (
+                      <span
+                        className={styles.visitColor}
+                        style={{ background: fillColorOf(v.fill_color) }}
+                        title={`색칠 색 ${FILL_COLORS.find((c) => c.value === v.fill_color)?.label}`}
+                      >
+                        <span className="sr-only">
+                          색칠 색 {FILL_COLORS.find((c) => c.value === v.fill_color)?.label}
+                        </span>
+                      </span>
+                    )}
+                  </b>
                   {v.memo && <p>{v.memo}</p>}
                   {v.companions && <p className={ui.hint}>함께: {v.companions}</p>}
                   {v.trip_id && title && (
