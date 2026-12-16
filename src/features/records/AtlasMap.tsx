@@ -69,6 +69,30 @@ export function AtlasMap({
       : shape.regions.filter((r) => byRegion.has(r.code) || r === chosen)
   return (
     <div className={styles.mapBox}>
+      {/* 확대 단추는 지도를 가리지 않도록 지도 위 따로 한 줄에 둡니다 (스마트폰의 납작한 세계 지도) */}
+      {zoomable && (
+        <div className={styles.zoomBtns} role="group" aria-label="지도 확대">
+          <button
+            type="button"
+            aria-label="확대"
+            disabled={view.z >= Z_MAX}
+            onClick={() => zoomBy(2)}
+          >
+            <Icon name="plus" size={18} />
+          </button>
+          <button
+            type="button"
+            aria-label="축소"
+            disabled={view.z <= 1}
+            onClick={() => zoomBy(0.5)}
+          >
+            <Icon name="minus" size={18} />
+          </button>
+          <button type="button" aria-label="처음 크기로" disabled={view.z <= 1} onClick={reset}>
+            <Icon name="fit" size={18} />
+          </button>
+        </div>
+      )}
       <svg
         ref={svgRef}
         className={styles.map}
@@ -142,29 +166,6 @@ export function AtlasMap({
           </g>
         )}
       </svg>
-      {zoomable && (
-        <div className={styles.zoomBtns} role="group" aria-label="지도 확대">
-          <button
-            type="button"
-            aria-label="확대"
-            disabled={view.z >= Z_MAX}
-            onClick={() => zoomBy(2)}
-          >
-            <Icon name="plus" size={18} />
-          </button>
-          <button
-            type="button"
-            aria-label="축소"
-            disabled={view.z <= 1}
-            onClick={() => zoomBy(0.5)}
-          >
-            <Icon name="minus" size={18} />
-          </button>
-          <button type="button" aria-label="처음 크기로" disabled={view.z <= 1} onClick={reset}>
-            <Icon name="fit" size={18} />
-          </button>
-        </div>
-      )}
     </div>
   )
 }

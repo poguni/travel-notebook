@@ -360,13 +360,23 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
         </section>
       </div>
 
-      <p className={styles.source}>
-        지도 경계: 통계청 SGIS 행정동 경계(공공누리 제1유형)를 가공한{' '}
-        <a href="https://github.com/vuski/admdongkor" target="_blank" rel="noreferrer">
-          vuski/admdongkor
-        </a>{' '}
-        (CC BY 4.0)
-      </p>
+      {atlas === 'world' ? (
+        <p className={styles.source}>
+          지도 경계:{' '}
+          <a href="https://www.naturalearthdata.com" target="_blank" rel="noreferrer">
+            Natural Earth
+          </a>{' '}
+          대한민국 관점 지도(퍼블릭 도메인). 분쟁 지역의 경계는 대한민국 정부 관점을 따랐어요.
+        </p>
+      ) : (
+        <p className={styles.source}>
+          지도 경계: 통계청 SGIS 행정동 경계(공공누리 제1유형)를 가공한{' '}
+          <a href="https://github.com/vuski/admdongkor" target="_blank" rel="noreferrer">
+            vuski/admdongkor
+          </a>{' '}
+          (CC BY 4.0)
+        </p>
+      )}
 
       <ConfirmDialog
         open={!!confirm}

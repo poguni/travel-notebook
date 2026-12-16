@@ -95,22 +95,24 @@ function ImportList({
   const queryClient = useQueryClient()
   const seoul = useAtlas('seoul')
   const korea = useAtlas('korea')
+  const world = useAtlas('world')
   const points = useTripPoints(trip.id)
   const [unchecked, setUnchecked] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const found = useMemo(() => {
-    if (!seoul.data || !korea.data || !points.data) return null
-    const spots = points.data.map((p) => locateSpot(seoul.data, korea.data, p.lng, p.lat))
+    if (!seoul.data || !korea.data || !world.data || !points.data) return null
+    const shapes = { seoul: seoul.data, korea: korea.data, world: world.data }
+    const spots = points.data.map((p) => locateSpot(shapes, p.lng, p.lat))
     return {
       candidates: importCandidates(spots, visits, trip.id),
       outside: spots.filter((s) => !s).length,
       total: points.data.length,
     }
-  }, [seoul.data, korea.data, points.data, visits, trip.id])
+  }, [seoul.data, korea.data, world.data, points.data, visits, trip.id])
 
-  if (seoul.isError || korea.isError || points.isError)
+  if (seoul.isError || korea.isError || world.isError || points.isError)
     return (
       <p className={ui.alert} role="alert">
         여행의 장소를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.
@@ -153,7 +155,7 @@ function ImportList({
       : found.candidates.length === 0 && found.outside < found.total
         ? '찾은 지역을 이 여행으로 모두 기록했어요.'
         : found.candidates.length === 0
-          ? '우리나라 안에서 다녀온 지역을 찾지 못했어요.'
+          ? '지도에서 다녀온 지역을 찾지 못했어요.'
           : null
 
   return (
@@ -194,7 +196,9 @@ function ImportList({
         </fieldset>
       )}
       {found.outside > 0 && (
-        <p className={ui.hint}>우리나라 밖 장소·사진 {found.outside}곳은 아직 불러올 수 없어요.</p>
+        <p className={ui.hint}>
+          바다 위처럼 지도에서 찾지 못한 장소·사진 {found.outside}곳은 뺐어요.
+        </p>
       )}
       <div className={styles.formActions}>
         {!empty && (

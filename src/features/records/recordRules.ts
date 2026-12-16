@@ -5,10 +5,11 @@ import type { IconName } from '../../components/icons/iconPaths'
 
 export type Visit = Tables<'tn_visits'>
 
-/** 지도 종류 (탭 순서). 세계는 R3에서 엽니다. */
+/** 지도 종류 (탭 순서) */
 export const ATLASES = {
   seoul: { label: '서울', unit: '구', total: 25 },
   korea: { label: '우리나라', unit: '시·군', total: 161 },
+  world: { label: '세계', unit: '나라·지역', total: 234 },
 } as const
 export type AtlasName = keyof typeof ATLASES
 
@@ -152,23 +153,35 @@ export function visitsByRegion(visits: Visit[]): Map<string, Visit[]> {
 
 /** 우리나라 지도의 '서울' 코드. 서울은 구 단위로만 기록하고, 이 지역은 서울 지도로 넘어갑니다. */
 export const KOREA_SEOUL = '11'
+/** 세계 지도의 '대한민국' 코드. 우리나라는 시·군 단위로 기록하고, 이 지역은 우리나라 지도로 넘어갑니다. */
+export const WORLD_KOREA = 'KR'
+
+/** 올려 세기: 지도마다 아래 지도의 기록을 모아 보여 주는 지역 */
+const ROLLUPS: Partial<Record<AtlasName, { code: string; from: AtlasName[]; to: AtlasName }>> = {
+  korea: { code: KOREA_SEOUL, from: ['seoul'], to: 'seoul' },
+  world: { code: WORLD_KOREA, from: ['korea', 'seoul'], to: 'korea' },
+}
 
 /**
  * 지도에 보일 기록 (올려 세기): 그 지도의 기록에 더해,
- * 우리나라 지도의 '서울'에는 서울 지도의 구 기록을 모두 모아 보여 줍니다.
+ * 우리나라 지도의 '서울'에는 서울 구 기록을, 세계 지도의 '대한민국'에는 우리나라·서울 기록을 모아 보여 줍니다.
  */
 export function atlasVisits(atlas: AtlasName, visits: Visit[]): Map<string, Visit[]> {
   const byRegion = visitsByRegion(visits.filter((v) => v.atlas === atlas))
-  if (atlas === 'korea') {
-    const seoul = visits.filter((v) => v.atlas === 'seoul').sort(compareVisitsDesc)
-    if (seoul.length) byRegion.set(KOREA_SEOUL, seoul)
+  const up = ROLLUPS[atlas]
+  if (up) {
+    const below = visits
+      .filter((v) => up.from.includes(v.atlas as AtlasName))
+      .sort(compareVisitsDesc)
+    if (below.length) byRegion.set(up.code, below)
   }
   return byRegion
 }
 
-/** 이 지도에서 직접 기록하지 않고 다른 지도로 넘어가는 지역 (우리나라의 서울) */
+/** 이 지도에서 직접 기록하지 않고 다른 지도로 넘어가는 지역 (우리나라의 서울, 세계의 대한민국) */
 export function linkedAtlas(atlas: AtlasName, code: string): AtlasName | null {
-  return atlas === 'korea' && code === KOREA_SEOUL ? 'seoul' : null
+  const up = ROLLUPS[atlas]
+  return up && up.code === code ? up.to : null
 }
 
 /** 색칠 진하기: 1번 45%, 2번 70%, 3번 이상 100% (파스텔 색도 바탕과 구분되도록) */

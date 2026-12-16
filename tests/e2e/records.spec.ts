@@ -551,24 +551,26 @@ test('여행 표지에서 여행기록에 담기: 장소·사진 위치로 찾�
   await expect(page).toHaveURL(new RegExp(`/records/korea\\?import=${trip.id}`))
   const panel = page.getByRole('region', { name: '여행에서 불러오기' })
   await expect(panel.getByRole('combobox', { name: '여행' })).toHaveValue(String(trip.id))
-  await expect(panel.getByText('기록할 지역 (3곳)')).toBeVisible()
-  await expect(panel.getByRole('checkbox')).toHaveCount(3)
+  await expect(panel.getByText('기록할 지역 (4곳)')).toBeVisible()
+  await expect(panel.getByRole('checkbox')).toHaveCount(4)
   await expect(panel.getByRole('checkbox', { name: /부산.*장소·사진 2곳/ })).toBeChecked()
   await expect(panel.getByRole('checkbox', { name: /중구.*서울 지도/ })).toBeChecked()
-  await expect(panel.getByText('우리나라 밖 장소·사진 1곳은 아직 불러올 수 없어요.')).toBeVisible()
+  // 해외 장소는 세계 지도의 나라로 찾습니다
+  await expect(panel.getByRole('checkbox', { name: /일본.*세계 지도/ })).toBeChecked()
   await page.screenshot({
     path: `test-results/shots/records-${test.info().project.name}-import.png`,
     fullPage: true,
   })
 
   await panel.getByRole('checkbox', { name: /전주시/ }).uncheck()
-  await panel.getByRole('button', { name: '2곳 기록하기' }).click()
+  await panel.getByRole('button', { name: '3곳 기록하기' }).click()
   await expect(
-    page.getByRole('status').filter({ hasText: '남쪽 바다 여행에서 2곳을 기록했어요.' }),
+    page.getByRole('status').filter({ hasText: '남쪽 바다 여행에서 3곳을 기록했어요.' }),
   ).toBeVisible()
   expect(db.tables.tn_visits.map((v) => [v.atlas, v.region_code])).toEqual([
     ['korea', '26'],
     ['seoul', '11140'],
+    ['world', 'JP'],
   ])
   for (const v of db.tables.tn_visits)
     expect(v).toMatchObject({ trip_id: trip.id, year: 2025, month: 4, day: 3, memo: null })
@@ -579,4 +581,49 @@ test('여행 표지에서 여행기록에 담기: 장소·사진 위치로 찾�
   await page.getByRole('combobox', { name: '여행' }).selectOption(String(trip.id))
   await expect(page.getByRole('checkbox')).toHaveCount(1)
   await expect(page.getByRole('checkbox', { name: /전주시/ })).toBeVisible()
+})
+
+test("세계 지도: 우리나라 기록을 '대한민국'으로 올려 세고, 나라에 기록하고, 대한민국을 누르면 우리나라 지도로 간다", async ({
+  page,
+}) => {
+  const { db } = await loginAsFakeUser(page)
+  db.tables.tn_visits.push(seoulVisit('11680', 2019))
+  await page.goto('/records/korea')
+  await page
+    .getByRole('navigation', { name: '지도 고르기' })
+    .getByRole('link', { name: '세계' })
+    .click()
+  await expect(page).toHaveURL(/\/records\/world$/)
+  await expect(page.locator('path[data-region]')).toHaveCount(234)
+  await expect(page.getByText('세계 234개 나라·지역 중 1곳')).toBeVisible()
+  await expect(page.locator('path[data-region="KR"]')).toHaveAttribute('data-visited', 'true')
+  await expect(page.getByText('Natural Earth')).toBeVisible()
+  await expect(page.getByRole('button', { name: '확대' })).toBeVisible()
+  expect(await hasHorizontalScroll(page)).toBe(false)
+
+  // 작은 나라는 목록에서 찾아 기록합니다
+  await page.getByRole('searchbox', { name: '지역 이름 찾기' }).fill('싱가')
+  await page.getByRole('button', { name: /^싱가포르/ }).click()
+  await expect(page.getByRole('heading', { name: '싱가포르', level: 2 })).toBeVisible()
+  await page.getByRole('button', { name: '기록 더하기' }).click()
+  await page.getByRole('spinbutton', { name: '연도' }).fill('2018')
+  await page.getByRole('button', { name: '저장', exact: true }).click()
+  await expect(
+    page.getByRole('status').filter({ hasText: '싱가포르 기록을 저장했어요.' }),
+  ).toBeVisible()
+  expect(db.tables.tn_visits.at(-1)).toMatchObject({ atlas: 'world', region_code: 'SG' })
+  await expect(page.getByText('세계 234개 나라·지역 중 2곳')).toBeVisible()
+
+  // 지도에서 일본을 누르면 일본 기록 칸
+  await clickRegion(page, 'JP')
+  await expect(page.getByRole('heading', { name: '일본', level: 2 })).toBeVisible()
+  await page.getByRole('button', { name: '핀', exact: true }).click()
+  await page.screenshot({
+    path: `test-results/shots/records-${test.info().project.name}-world.png`,
+    fullPage: true,
+  })
+
+  // 대한민국을 누르면 우리나라 지도로
+  await clickRegion(page, 'KR')
+  await expect(page).toHaveURL(/\/records\/korea$/)
 })

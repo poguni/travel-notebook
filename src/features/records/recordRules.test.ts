@@ -175,6 +175,16 @@ describe('우리나라 지도 올려 세기', () => {
     expect(atlasVisits('korea', [busan]).has('11')).toBe(false)
   })
 
+  it("세계 지도의 '대한민국'에는 우리나라·서울 기록을 모두 모은다", () => {
+    const osaka = visit({ atlas: 'world', region_code: 'JP', year: 2024 })
+    const worldMap = atlasVisits('world', [seoulA, busan, osaka, seoulB])
+    expect(worldMap.get('KR')).toEqual([seoulB, busan, seoulA])
+    expect(worldMap.get('JP')).toEqual([osaka])
+    expect(progressText('world', worldMap.size)).toBe('세계 234개 나라·지역 중 2곳')
+    expect(linkedAtlas('world', 'KR')).toBe('korea')
+    expect(linkedAtlas('world', 'JP')).toBeNull()
+  })
+
   it("우리나라 지도의 '서울'만 서울 지도로 넘어간다", () => {
     expect(linkedAtlas('korea', '11')).toBe('seoul')
     expect(linkedAtlas('korea', '26')).toBeNull()
