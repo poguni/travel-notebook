@@ -41,6 +41,9 @@ test('여행 중이 아니면 마지막으로 연 여행의 마지막으로 연 
   await page.goto('/')
   await page.goto('/today')
   await expect(page).toHaveURL(`/trips/${jeju.id}/days/2026-05-03`)
+  // 주소는 쪽 화면이 그려지기 전에 바뀌고, 쪽 화면이 그려진 뒤에 "마지막으로 연 쪽"을 다시 적습니다.
+  // 화면이 다 나온 뒤에 지워야 지운 뒤에 다시 적히지 않습니다.
+  await expect(page.getByRole('tab', { name: /DAY 2/ })).toHaveAttribute('aria-selected', 'true')
 
   // 다른 기기(쪽 기록이 없음)에서는 같은 여행의 DAY 1
   await page.evaluate(() => localStorage.clear())
