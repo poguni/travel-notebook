@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
+import { unzipSync } from 'fflate'
 import { FAKE_USER, loginAsFakeUser } from './fakeAuth'
 import { seedTrip } from './fakeDb'
 
@@ -145,4 +146,93 @@ test('데이터를 모으지 못하면 알리고, 다시 누르면 내려받는�
   await expect(
     page.getByRole('region', { name: '데이터 내보내기' }).getByRole('status'),
   ).toContainText('여행 1개, 쪽 1개')
+})
+
+test('설정에서 쪽 사진과 여행기록 사진을 여행별 폴더로 묶은 ZIP 파일로 내려받는다', async ({
+  page,
+}) => {
+  const { db } = await loginAsFakeUser(page)
+  const trip = seedTrip(
+    db,
+    FAKE_USER.id,
+    { title: '오사카', start_date: '2026-10-14', end_date: '2026-10-15' },
+    ['2026-10-14', '2026-10-15'],
+  )
+  const [day1, day2] = db.tables.tn_days.filter((d) => d.trip_id === trip.id)
+  const now = new Date().toISOString()
+  const addPhoto = (id: string, dayId: unknown, position: number, missing = false) => {
+    const path = `${FAKE_USER.id}/${trip.id}/${id}.webp`
+    db.tables.tn_photos.push({
+      id,
+      user_id: FAKE_USER.id,
+      trip_id: trip.id,
+      day_id: dayId,
+      storage_path: path,
+      thumb_path: `${FAKE_USER.id}/${trip.id}/${id}-thumb.webp`,
+      position,
+      created_at: now,
+      updated_at: now,
+    })
+    if (!missing)
+      db.files.set(path, { body: Buffer.from(`photo-${id}`), contentType: 'image/webp' })
+  }
+  addPhoto('b', day1.id, 1)
+  addPhoto('a', day1.id, 0)
+  addPhoto('c', day2.id, 0)
+  // Storage에 파일이 없는 사진: 빼고 개수만 알린다
+  addPhoto('lost', day2.id, 1, true)
+  const visitPath = `${FAKE_USER.id}/visits/v1.webp`
+  db.files.set(visitPath, { body: Buffer.from('photo-visit'), contentType: 'image/webp' })
+  db.tables.tn_visits.push({
+    id: 'visit-1',
+    user_id: FAKE_USER.id,
+    atlas: 'seoul',
+    region_code: '11110',
+    year: 2026,
+    month: 5,
+    day: null,
+    memo: null,
+    companions: null,
+    trip_id: null,
+    photo_path: visitPath,
+    thumb_path: null,
+    sticker: null,
+    fill_color: null,
+    created_at: now,
+    updated_at: now,
+  })
+
+  await page.goto('/settings')
+  const section = page.getByRole('region', { name: '사진 내려받기' })
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    section.getByRole('button', { name: '사진 ZIP으로 내려받기' }).click(),
+  ])
+  expect(download.suggestedFilename()).toMatch(/^travel-notebook-photos-\d{4}-\d{2}-\d{2}\.zip$/)
+  await expect(section.getByRole('status')).toHaveText(
+    '내려받았어요: 사진 4장. 1장은 받지 못했어요.',
+  )
+  await expect(section.getByRole('alert')).toContainText('받지 못한 사진은')
+
+  const files = unzipSync(await readFile(await download.path()))
+  expect(Object.keys(files)).toEqual([
+    '2026-10-14 오사카/2026-10-14_01.webp',
+    '2026-10-14 오사카/2026-10-14_02.webp',
+    '2026-10-14 오사카/2026-10-15_01.webp',
+    '여행기록/서울 종로구 2026-05.webp',
+  ])
+  const text = (name: string) => new TextDecoder().decode(files[name])
+  expect(text('2026-10-14 오사카/2026-10-14_01.webp')).toBe('photo-a')
+  expect(text('여행기록/서울 종로구 2026-05.webp')).toBe('photo-visit')
+})
+
+test('사진이 없으면 ZIP을 만들지 않고 알린다', async ({ page }) => {
+  await loginAsFakeUser(page)
+  await page.goto('/settings')
+  const section = page.getByRole('region', { name: '사진 내려받기' })
+  let downloaded = false
+  page.on('download', () => (downloaded = true))
+  await section.getByRole('button', { name: '사진 ZIP으로 내려받기' }).click()
+  await expect(section.getByRole('status')).toHaveText('내려받을 사진이 없어요.')
+  expect(downloaded).toBe(false)
 })

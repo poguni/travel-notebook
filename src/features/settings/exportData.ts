@@ -34,7 +34,7 @@ export interface ExportFile {
 /** 데이터 API가 한 번에 돌려주는 행 수의 한도보다 작게 나눠 받습니다 */
 const PAGE = 500
 
-async function fetchAll(table: ExportTable, userId: string): Promise<unknown[]> {
+export async function fetchAll(table: ExportTable, userId: string): Promise<unknown[]> {
   const rows: unknown[] = []
   for (let from = 0; ; from += PAGE) {
     // RLS가 자기 행만 주지만, 다른 사용자 행이 섞이지 않도록 한 번 더 거릅니다
@@ -55,7 +55,7 @@ async function fetchAll(table: ExportTable, userId: string): Promise<unknown[]> 
 export type RegionNames = Partial<Record<AtlasName, Map<string, string>>>
 
 /** 기록이 있는 지도만 받아 이름표를 만듭니다 */
-async function fetchRegionNames(visits: Tables<'tn_visits'>[]): Promise<RegionNames> {
+export async function fetchRegionNames(visits: Tables<'tn_visits'>[]): Promise<RegionNames> {
   const atlases = [...new Set(visits.map((v) => v.atlas))].filter(isAtlasName)
   const entries = await Promise.all(
     atlases.map(async (name) => {
@@ -113,10 +113,15 @@ export async function collectExport(userId: string, now = new Date()): Promise<E
   }
 }
 
-/** travel-notebook-2026-12-11.json (기기 시간 기준 날짜) */
-export function exportFileName(now = new Date()): string {
+/** 2026-12-11 (기기 시간 기준 날짜) */
+export function dateStamp(now = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0')
-  return `travel-notebook-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}
+
+/** travel-notebook-2026-12-11.json */
+export function exportFileName(now = new Date()): string {
+  return `travel-notebook-${dateStamp(now)}.json`
 }
 
 /** 여행 n개 · 쪽 n개 … 요약 (내려받은 뒤 알려 줄 때) */
@@ -127,7 +132,11 @@ export function exportSummary(file: ExportFile): string {
 
 /** 브라우저에서 파일로 내려받게 합니다 */
 export function downloadJson(file: ExportFile, name: string): void {
-  const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' })
+  downloadBlob(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }), name)
+}
+
+/** 파일 내용(Blob)을 이름 붙여 내려받게 합니다 */
+export function downloadBlob(blob: Blob, name: string): void {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
