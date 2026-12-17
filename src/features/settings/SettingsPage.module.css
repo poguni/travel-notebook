@@ -96,3 +96,30 @@
 .choices:disabled .choice {
   cursor: wait;
 }
+
+/* 데이터 가져오기 미리 보기: 파일 이름과 표마다 개수 */
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: var(--border-strong);
+  border-radius: var(--r);
+  background: var(--paper-alt);
+}
+.counts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 14px;
+}
+.counts small {
+  color: var(--ink-2);
+}
+.choices legend {
+  padding: 0;
+  margin-bottom: 8px;
+}

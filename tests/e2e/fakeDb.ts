@@ -1,7 +1,7 @@
 import type { Page, Route } from '@playwright/test'
 
 // 화면 테스트용 가짜 데이터 서버: Supabase 데이터 API(PostgREST)와 Storage 요청 가운데
-// 이 앱이 쓰는 모양(eq·in 필터, order, 한 행 받기, 겹치면 무시하는 upsert)만 흉내 냅니다.
+// 이 앱이 쓰는 모양(eq·in 필터, order, 한 행 받기, 겹치면 무시하거나 덮어쓰는 upsert)만 흉내 냅니다.
 // 실제 서버의 보안 규칙은 0-6에서 SQL로 따로 확인했습니다.
 
 type Row = Record<string, unknown>
@@ -169,16 +169,24 @@ export async function installFakeDb(page: Page, userId: string): Promise<FakeDb>
         )
       case 'POST': {
         const body = req.postDataJSON() as Row | Row[]
-        const ignoreDup = (req.headers()['prefer'] ?? '').includes('ignore-duplicates')
+        const prefer = req.headers()['prefer'] ?? ''
+        const ignoreDup = prefer.includes('ignore-duplicates')
+        const mergeDup = prefer.includes('merge-duplicates')
         const conflict = params.get('on_conflict')?.split(',') ?? []
         const now = new Date().toISOString()
         const added: Row[] = []
         for (const input of Array.isArray(body) ? body : [body]) {
-          if (
-            ignoreDup &&
-            rows.some((r) => conflict.every((c) => String(r[c]) === String(input[c])))
-          )
+          const same =
+            conflict.length > 0
+              ? rows.find((r) => conflict.every((c) => String(r[c]) === String(input[c])))
+              : undefined
+          if (same && ignoreDup) continue
+          // 덮어쓰기(upsert): 같은 행을 고칩니다
+          if (same && mergeDup) {
+            Object.assign(same, input, { updated_at: now })
+            added.push(same)
             continue
+          }
           const row = {
             ...DEFAULTS[table],
             id: uuid(),
