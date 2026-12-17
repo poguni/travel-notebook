@@ -43,6 +43,29 @@ test('설정에서 내 여행 수첩 데이터를 JSON 파일 하나로 내려�
     created_at: now,
     updated_at: now,
   })
+  const visit = (id: string, atlas: string, region_code: string) => ({
+    id,
+    user_id: FAKE_USER.id,
+    atlas,
+    region_code,
+    year: 2026,
+    month: null,
+    day: null,
+    memo: null,
+    companions: null,
+    trip_id: null,
+    photo_path: null,
+    thumb_path: null,
+    sticker: null,
+    fill_color: null,
+    created_at: now,
+    updated_at: now,
+  })
+  db.tables.tn_visits.push(
+    visit('visit-1', 'seoul', '11110'),
+    visit('visit-2', 'korea', '11'),
+    visit('visit-3', 'world', 'JP'),
+  )
   // 다른 사용자의 여행: 실제 서버에서는 RLS가 막고, 앱도 user_id로 한 번 더 거릅니다
   seedTrip(
     db,
@@ -60,11 +83,11 @@ test('설정에서 내 여행 수첩 데이터를 JSON 파일 하나로 내려�
   ])
   expect(download.suggestedFilename()).toMatch(/^travel-notebook-\d{4}-\d{2}-\d{2}\.json$/)
   await expect(section.getByRole('status')).toHaveText(
-    '내려받았어요: 여행 1개, 쪽 2개, 사진 1장, 장소 0곳, 지출 0건, 준비물 0개, 일정 1개, 여행기록 0개',
+    '내려받았어요: 여행 1개, 쪽 2개, 사진 1장, 장소 0곳, 지출 0건, 준비물 0개, 일정 1개, 여행기록 3개',
   )
 
   const file = JSON.parse(await readFile(await download.path(), 'utf8'))
-  expect(file).toMatchObject({ app: 'travel-notebook', format: 1, user_id: FAKE_USER.id })
+  expect(file).toMatchObject({ app: 'travel-notebook', format: 2, user_id: FAKE_USER.id })
   expect(file.settings).toMatchObject({ theme: 'voyage' })
   expect(Object.keys(file.tables)).toEqual([
     'tn_trips',
@@ -80,6 +103,21 @@ test('설정에서 내 여행 수첩 데이터를 JSON 파일 하나로 내려�
   expect(file.tables.tn_trips[0].cover_photo_path).toBe(`${FAKE_USER.id}/t/cover.webp`)
   expect(file.tables.tn_days.map((d: { lines: string[] }) => d.lines)).toContainEqual(['타코야키'])
   expect(file.tables.tn_photos[0]).toMatchObject({ storage_path: `${FAKE_USER.id}/t/a.webp` })
+  // 여행기록에는 지역 코드 바로 뒤에 한글 이름이 붙는다
+  expect(
+    file.tables.tn_visits.map((v: Record<string, unknown>) => [
+      v.atlas,
+      v.region_code,
+      v.region_name,
+    ]),
+  ).toEqual([
+    ['seoul', '11110', '종로구'],
+    ['korea', '11', '서울'],
+    ['world', 'JP', '일본'],
+  ])
+  expect(Object.keys(file.tables.tn_visits[0]).indexOf('region_name')).toBe(
+    Object.keys(file.tables.tn_visits[0]).indexOf('region_code') + 1,
+  )
   // 다른 사용자 행은 하나도 없다
   const text = JSON.stringify(file)
   expect(text).not.toContain('someone-else')
