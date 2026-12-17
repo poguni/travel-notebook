@@ -204,7 +204,8 @@ test('사진 화질을 고르면 바로 저장되고, 저장에 실패하면 되
   await page.route('**/rest/v1/tn_settings**', (route, req) =>
     req.method() === 'PATCH' ? route.fulfill({ status: 500, body: '{}' }) : route.fallback(),
   )
-  await standard.check()
+  // 저장 실패가 빨리 오면 고른 칸이 곧바로 되돌아가 check()의 상태 확인과 겹치므로 click()으로 누릅니다
+  await standard.click()
   await expect(page.getByRole('alert')).toContainText('화질을 저장하지 못했어요.')
   await expect(high).toBeChecked()
   expect(server.settings).toMatchObject({ photo_quality: 'high' })
