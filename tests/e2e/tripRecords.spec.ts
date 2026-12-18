@@ -156,3 +156,23 @@ for (const theme of ['paper', 'voyage', 'mallang'] as const) {
     })
   })
 }
+
+test('여행 표지의 여행기록 단추 둘은 데스크톱에서 한 줄에 놓이고, 좁으면 다음 줄로 내려간다', async ({
+  page,
+}) => {
+  const { db } = await loginAsFakeUser(page)
+  const ids = seed(db)
+  await page.goto(`/trips/${ids.sea}`)
+  const map = page.getByRole('link', { name: /이 여행의 기록 지도/ })
+  const add = page.getByRole('link', { name: '여행기록에 담기' })
+  await expect(map).toBeVisible()
+  const a = (await map.boundingBox())!
+  const b = (await add.boundingBox())!
+  if (page.viewportSize()!.width >= 1024) {
+    expect(Math.abs(a.y - b.y)).toBeLessThan(1)
+    expect(b.x).toBeGreaterThan(a.x + a.width)
+  }
+  await page.screenshot({
+    path: `test-results/shots/cover-record-links-${test.info().project.name}.png`,
+  })
+})

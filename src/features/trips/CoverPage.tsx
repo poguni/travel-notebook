@@ -100,16 +100,22 @@ export function CoverPage() {
                 : `DAY ${dayNumber(trip.start_date, openDay.date)} 펼치기`}
             </Link>
           )}
-          {tripVisits.length > 0 && (
-            <Link to={`/records/${tripAtlas(tripVisits)}?trip=${trip.id}`} className={ui.btnGhost}>
-              <Icon name="records" />이 여행의 기록 지도 (기록 {tripVisits.length}개)
+          {/* 여행기록 단추 둘은 한 줄에 (좁으면 다음 줄로) */}
+          <div className={styles.recordLinks}>
+            {tripVisits.length > 0 && (
+              <Link
+                to={`/records/${tripAtlas(tripVisits)}?trip=${trip.id}`}
+                className={ui.btnGhost}
+              >
+                <Icon name="records" />이 여행의 기록 지도 (기록 {tripVisits.length}개)
+              </Link>
+            )}
+            {/* 여행기록 지도로 이 여행의 장소·사진 위치를 불러옵니다 (PRD 4.17) */}
+            <Link to={`/records/korea?import=${trip.id}`} className={ui.btnGhost}>
+              <Icon name="records" />
+              여행기록에 담기
             </Link>
-          )}
-          {/* 여행기록 지도로 이 여행의 장소·사진 위치를 불러옵니다 (PRD 4.17) */}
-          <Link to={`/records/korea?import=${trip.id}`} className={ui.btnGhost}>
-            <Icon name="records" />
-            여행기록에 담기
-          </Link>
+          </div>
         </div>
       </section>
 
