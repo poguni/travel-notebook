@@ -1,9 +1,12 @@
-import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router'
 import { PageHeader } from '../../components/PageHeader'
 import { ThemePicker } from '../../components/ThemePicker'
 import ui from '../../components/ui.module.css'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
+import { profileKeys, saveLastExportAt, useBackupInfo } from './api'
 import { authErrorMessage } from '../auth/authErrors'
 import { DeleteAllSection } from './DeleteAllSection'
 import { DisplayNameSection } from './DisplayNameSection'
@@ -73,8 +76,19 @@ export function SettingsPage() {
   )
 }
 
-/** 데이터 내보내기 (PRD F-14): 이 계정의 여행 수첩 데이터를 JSON 파일 하나로 */
+/**
+ * 데이터 내보내기 (PRD F-14): 이 계정의 여행 수첩 데이터를 JSON 파일 하나로.
+ * 내려받은 때를 계정에 적어 두고, 30일이 지나면 책장에서 백업을 안내합니다.
+ */
 function ExportSection({ userId }: { userId: string | undefined }) {
+  const queryClient = useQueryClient()
+  const lastExportAt = useBackupInfo().data?.lastExportAt
+  // 책장의 백업 안내에서 왔으면(#export-heading) 이 칸이 보이게 내립니다
+  const { hash } = useLocation()
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (hash === '#export-heading') headingRef.current?.scrollIntoView({ block: 'start' })
+  }, [hash])
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -88,6 +102,11 @@ function ExportSection({ userId }: { userId: string | undefined }) {
       const file = await collectExport(userId)
       downloadJson(file, exportFileName())
       setDone(`내려받았어요: ${exportSummary(file)}`)
+      // 날짜를 못 적어도 파일은 이미 받았으니 알리지 않고, 다음 내보내기 때 다시 적습니다
+      const at = new Date()
+      saveLastExportAt(userId, at)
+        .then(() => queryClient.invalidateQueries({ queryKey: profileKeys.backup }))
+        .catch((e) => console.warn('내보낸 날짜를 저장하지 못했어요', e))
     } catch {
       setError('데이터를 모으지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.')
     } finally {
@@ -97,12 +116,17 @@ function ExportSection({ userId }: { userId: string | undefined }) {
 
   return (
     <section className={styles.card} aria-labelledby="export-heading">
-      <h2 id="export-heading" className={styles.sec}>
+      <h2 id="export-heading" ref={headingRef} className={styles.sec}>
         데이터 내보내기
       </h2>
       <p className={styles.help}>
         모든 여행의 기록·장소·경비·준비물·일정을 JSON 파일 하나로 내려받아요. 사진 파일은 들어가지
         않고 저장 위치(경로)만 들어가요.
+      </p>
+      <p className={`${styles.help} num`}>
+        {lastExportAt
+          ? `마지막으로 내보낸 날: ${new Date(lastExportAt).toLocaleDateString('ko-KR')}`
+          : '아직 내보낸 적이 없어요.'}
       </p>
       {error && (
         <p className={ui.alert} role="alert">

@@ -3,6 +3,7 @@ import { DEFAULT_PHOTO_QUALITY, isPhotoQuality, type PhotoQuality } from '../../
 import { supabase } from '../../lib/supabase'
 import { BUCKET, removeFolderFiles } from '../trips/api'
 import { isTheme, type Theme } from '../../theme/themes'
+import type { BackupInfo } from './backup'
 
 /**
  * 이 사용자의 설정 행을 읽습니다. 처음 로그인했다면 지금 쓰는 테마로 행을 만듭니다.
@@ -48,6 +49,7 @@ export const DISPLAY_NAME_MAX = 40
 export const profileKeys = {
   name: ['settings', 'displayName'] as const,
   photoQuality: ['settings', 'photoQuality'] as const,
+  backup: ['settings', 'backup'] as const,
 }
 
 /** 표시 이름 (설정 행이 아직 없거나 비었으면 null) */
@@ -97,6 +99,29 @@ export async function savePhotoQuality(userId: string, quality: PhotoQuality): P
   const { error } = await supabase
     .from('tn_settings')
     .update({ photo_quality: quality })
+    .eq('user_id', userId)
+  if (error) throw error
+}
+
+/** 마지막 JSON 내보내기 때 (백업 알림). 설정 행이 아직 없으면 null */
+export function useBackupInfo() {
+  return useQuery({
+    queryKey: profileKeys.backup,
+    queryFn: async (): Promise<BackupInfo | null> => {
+      const { data, error } = await supabase
+        .from('tn_settings')
+        .select('last_export_at, created_at')
+        .maybeSingle()
+      if (error) throw error
+      return data ? { lastExportAt: data.last_export_at, createdAt: data.created_at } : null
+    },
+  })
+}
+
+export async function saveLastExportAt(userId: string, at: Date): Promise<void> {
+  const { error } = await supabase
+    .from('tn_settings')
+    .update({ last_export_at: at.toISOString() })
     .eq('user_id', userId)
   if (error) throw error
 }

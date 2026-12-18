@@ -141,6 +141,15 @@
   background: var(--paper-alt);
 }
 
+/* 백업 안내 (30일 넘게 내보내지 않았을 때) */
+.backup {
+  margin-bottom: 14px;
+}
+.backup a {
+  font-weight: 700;
+  color: inherit;
+}
+
 /* 빈 책장 */
 .empty {
   display: flex;

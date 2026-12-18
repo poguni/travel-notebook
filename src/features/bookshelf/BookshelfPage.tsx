@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
+import ui from '../../components/ui.module.css'
 import { BookCover } from '../../components/BookCover'
 import { Icon } from '../../components/icons/Icon'
 import { PageHeader } from '../../components/PageHeader'
 import { LoadError } from '../../components/LoadError'
 import { periodLabel, today } from '../../lib/dates'
 import { useSignedUrls } from '../days/api'
-import { useDisplayName } from '../settings/api'
+import { useBackupInfo, useDisplayName } from '../settings/api'
+import { backupReminder, backupReminderText } from '../settings/backup'
 import { useShelf } from '../trips/api'
 import {
   SORT_LABELS,
@@ -26,6 +28,7 @@ export function BookshelfPage() {
   // 표시 이름이 있으면 "○○의 책장" (설정에서 정함)
   const name = useDisplayName().data
   const title = name ? `${name}의 책장` : '내 책장'
+  const backup = useBackupInfo().data
   const [filter, setFilter] = useState<ShelfFilter>({ kind: 'all' })
   const [sort, setSort] = useState<ShelfSort>('recent')
   const coverPaths = useMemo(
@@ -78,10 +81,17 @@ export function BookshelfPage() {
   // 고른 태그가 더는 없으면(여행을 지웠거나 태그를 뺐으면) 전체를 보여 줍니다
   const current = options.some((o) => sameFilter(o, filter)) ? filter : options[0]
   const visible = sortTrips(applyFilter(trips, current), sort)
+  const reminder = backup ? backupReminder(backup) : null
 
   return (
     <>
       <PageHeader crumb="여행 수첩" title={title} />
+      {reminder && (
+        <p className={`${ui.notice} ${styles.backup}`} role="status">
+          <strong>백업 안내</strong> {backupReminderText(reminder)} 기록을 잃지 않도록 JSON 파일로
+          내려받아 두세요. <Link to="/settings#export-heading">설정에서 내려받기</Link>
+        </p>
+      )}
       <dl className={styles.stats}>
         {stats.map(([label, value, unit]) => (
           <div key={label} className={styles.stat}>

@@ -355,6 +355,7 @@ export type Database = {
           atlas_mark: string
           created_at: string
           display_name: string | null
+          last_export_at: string | null
           last_trip_id: string | null
           photo_quality: string
           theme: string
@@ -367,6 +368,7 @@ export type Database = {
           atlas_mark?: string
           created_at?: string
           display_name?: string | null
+          last_export_at?: string | null
           last_trip_id?: string | null
           photo_quality?: string
           theme?: string
@@ -378,6 +380,7 @@ export type Database = {
           atlas_mark?: string
           created_at?: string
           display_name?: string | null
+          last_export_at?: string | null
           last_trip_id?: string | null
           photo_quality?: string
           theme?: string
