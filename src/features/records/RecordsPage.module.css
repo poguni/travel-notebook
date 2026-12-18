@@ -275,7 +275,7 @@
   pointer-events: none;
 }
 .labels text {
-  font-size: 11px;
+  font-size: 11px; /* labelLayout.ts LABEL_FONT과 같게 */
   fill: var(--ink-2);
   text-anchor: middle;
 }

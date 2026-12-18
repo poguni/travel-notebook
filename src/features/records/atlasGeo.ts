@@ -23,6 +23,8 @@ export interface AtlasRegion {
   d: string
   x: number
   y: number
+  /** 지도 위 넓이 (이름표가 겹칠 때 넓은 지역을 먼저 보입니다) */
+  area: number
 }
 
 export interface AtlasShape {
@@ -62,7 +64,7 @@ export function buildShape(name: AtlasName, topo: AtlasTopology): AtlasShape {
   const regions = fc.features.map((f) => {
     const { code, name: label, lx, ly } = f.properties
     const [x, y] = projection([lx, ly]) ?? path.centroid(f)
-    return { code, name: label, d: path(f) ?? '', x, y }
+    return { code, name: label, d: path(f) ?? '', x, y, area: path.area(f) }
   })
   return { width, height, markSize, regions, features: fc.features }
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent, type RefObject } from '
 import { Icon } from '../../components/icons/Icon'
 import { ICON_PATHS } from '../../components/icons/iconPaths'
 import type { AtlasRegion, AtlasShape } from './atlasGeo'
+import { layoutLabels } from './labelLayout'
 import {
   fillOpacity,
   regionFill,
@@ -67,6 +68,24 @@ export function AtlasMap({
     labels === 'all'
       ? shape.regions
       : shape.regions.filter((r) => byRegion.has(r.code) || r === chosen)
+  // 가까운 이름표가 겹치면 고른 곳·다녀온 곳·넓은 지역을 먼저 보이고, 나머지는 옆으로 밀거나 숨깁니다.
+  // 확대하면 지역 사이가 벌어져 숨었던 이름이 다시 보입니다.
+  const spots = layoutLabels(
+    named.map((r) => {
+      const p = at(r)
+      return {
+        code: r.code,
+        text: r.name,
+        x: p.x,
+        // 도장·핀 같은 표시가 있으면 그 아래에 이름을 둡니다
+        y: byRegion.has(r.code) && mark !== 'fill' ? p.y + 26 * k : p.y + 4,
+        rank: r === chosen ? 2 : byRegion.has(r.code) ? 1 : 0,
+        area: r.area,
+      }
+    }),
+    shape.width,
+    shape.height,
+  )
   return (
     <div className={styles.mapBox}>
       {/* 확대 단추는 지도를 가리지 않도록 지도 위 따로 한 줄에 둡니다 (스마트폰의 납작한 세계 지도) */}
@@ -140,15 +159,13 @@ export function AtlasMap({
         </g>
         <g className={styles.labels}>
           {named.map((r) => {
-            const p = at(r)
+            const p = spots.get(r.code)
             return (
-              <text
-                key={r.code}
-                x={p.x}
-                y={byRegion.has(r.code) && mark !== 'fill' ? p.y + 26 * k : p.y + 4}
-              >
-                {r.name}
-              </text>
+              p && (
+                <text key={r.code} x={p.x} y={p.y} data-label={r.code}>
+                  {r.name}
+                </text>
+              )
             )
           })}
         </g>
