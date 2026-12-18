@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest'
 import seoul from '../../../public/atlas/seoul.json'
 import world from '../../../public/atlas/world.json'
 import { buildShape, type AtlasTopology } from './atlasGeo'
-import { LABEL_FONT, labelWidth, layoutLabels, markBox, type LabelItem } from './labelLayout'
+import {
+  LABEL_FONT,
+  labelWidth,
+  layoutLabels,
+  layoutMarks,
+  markBox,
+  type LabelItem,
+} from './labelLayout'
 
 const item = (code: string, x: number, y: number, rank = 0, area = 100): LabelItem => ({
   code,
@@ -157,6 +164,69 @@ describe('layoutLabels와 도장', () => {
     expect(overlapCount(items, spots)).toBe(0)
     expect(markOverlaps(items, spots)).toEqual([])
     for (const code of visited) expect(spots.has(code)).toBe(true) // 다녀온 구 이름은 모두 보입니다
+  })
+})
+
+describe('layoutMarks', () => {
+  const stamp = markBox('stamp', 1) // 가로·세로 38
+  const mk = (code: string, x: number, y: number, area = 100, chosen = false) => ({
+    code,
+    x,
+    y,
+    area,
+    chosen,
+  })
+  /** 놓인 표시끼리 겹치는 쌍의 수 */
+  const clashes = (spots: Map<string, { x: number; y: number }>) => {
+    const ps = [...spots.values()]
+    let n = 0
+    for (let i = 0; i < ps.length; i++)
+      for (let j = i + 1; j < ps.length; j++)
+        if (Math.abs(ps[i].x - ps[j].x) < 38 && Math.abs(ps[i].y - ps[j].y) < 38) n++
+    return n
+  }
+
+  it('겹치지 않으면 제자리에 둔다', () => {
+    const spots = layoutMarks([mk('가', 0, 0), mk('나', 100, 0)], stamp)
+    expect(spots.get('가')).toEqual({ x: 0, y: 0 })
+    expect(spots.get('나')).toEqual({ x: 100, y: 0 })
+  })
+
+  it('조금 겹치면 작은 지역의 표시를 표시 크기의 절반 안에서 민다', () => {
+    const spots = layoutMarks([mk('작은', 30, 0, 1), mk('큰', 0, 0, 999)], stamp)
+    expect(spots.get('큰')).toEqual({ x: 0, y: 0 })
+    const p = spots.get('작은')!
+    expect(Math.abs(p.x - 30)).toBeLessThanOrEqual(19)
+    expect(Math.abs(p.y)).toBeLessThanOrEqual(19)
+    expect(clashes(spots)).toBe(0)
+  })
+
+  it('밀어도 겹치면 작은 지역의 표시를 숨기지만, 고른 곳은 늘 보인다', () => {
+    const hidden = layoutMarks([mk('작은', 2, 2, 1), mk('큰', 0, 0, 999)], stamp)
+    expect([...hidden.keys()]).toEqual(['큰'])
+    const chosen = layoutMarks([mk('작은', 2, 2, 1, true), mk('큰', 0, 0, 999)], stamp)
+    expect([...chosen.keys()]).toEqual(['작은'])
+  })
+
+  it('세계 지도에서 서유럽 나라 도장끼리 겹치지 않고, 넓은 프랑스·독일 도장은 보인다', () => {
+    const shape = buildShape('world', world as unknown as AtlasTopology)
+    const codes = ['FR', 'BE', 'NL', 'LU', 'DE', 'CH', 'AT', 'LI', 'CZ', 'IT', 'GB']
+    const box = markBox('stamp', 0.6)
+    const spots = layoutMarks(
+      shape.regions
+        .filter((r) => codes.includes(r.code))
+        .map((r) => ({ code: r.code, x: r.x, y: r.y, area: r.area, chosen: false })),
+      box,
+    )
+    const size = box.right - box.left
+    const ps = [...spots.values()]
+    for (let i = 0; i < ps.length; i++)
+      for (let j = i + 1; j < ps.length; j++)
+        expect(Math.abs(ps[i].x - ps[j].x) >= size || Math.abs(ps[i].y - ps[j].y) >= size).toBe(
+          true,
+        )
+    expect(spots.has('FR')).toBe(true)
+    expect(spots.has('DE')).toBe(true)
   })
 })
 

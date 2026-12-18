@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent, type RefObject } from '
 import { Icon } from '../../components/icons/Icon'
 import { ICON_PATHS } from '../../components/icons/iconPaths'
 import type { AtlasRegion, AtlasShape } from './atlasGeo'
-import { layoutLabels, markBox } from './labelLayout'
+import { layoutLabels, layoutMarks, markBox } from './labelLayout'
 import {
   fillOpacity,
   regionFill,
@@ -71,17 +71,31 @@ export function AtlasMap({
   // 가까운 이름표가 서로, 또는 도장·핀·스티커와 겹치면 고른 곳·다녀온 곳·넓은 지역을 먼저 보이고,
   // 나머지는 옆으로 밀거나 숨깁니다. 확대하면 지역 사이가 벌어져 숨었던 이름이 다시 보입니다.
   const box = mark === 'fill' ? undefined : markBox(mark, k)
+  // 표시끼리 겹치면 조금 밀고, 그래도 겹치면 작은 지역의 표시를 숨깁니다 (색칠은 표시가 없음)
+  const markSpots = box
+    ? layoutMarks(
+        visited.map((r) => ({ code: r.code, ...at(r), chosen: r === chosen, area: r.area })),
+        box,
+      )
+    : new Map<string, { x: number; y: number }>()
+  // 표시를 숨긴 다녀온 곳은 이름도 숨깁니다 (붐비는 곳이라 이름만 엉뚱한 자리로 밀리지 않게)
+  const markHidden = (r: AtlasRegion) => !!box && byRegion.has(r.code) && !markSpots.has(r.code)
   const spots = layoutLabels(
-    // named에는 다녀온 곳이 모두 들어 있어, 모든 표시를 피해 놓습니다
-    named.map((r) => ({
-      code: r.code,
-      text: r.name,
-      ...at(r),
-      rank: r === chosen ? 2 : byRegion.has(r.code) ? 1 : 0,
-      area: r.area,
-      // 표시가 있으면 그 둘레(먼저 아래)에 이름을 둡니다
-      mark: byRegion.has(r.code) ? box : undefined,
-    })),
+    // named에는 다녀온 곳이 모두 들어 있어, 보이는 모든 표시를 피해 놓습니다
+    named
+      .filter((r) => !markHidden(r))
+      .map((r) => {
+        const m = markSpots.get(r.code)
+        return {
+          code: r.code,
+          text: r.name,
+          // 표시가 있으면 (민 자리의) 표시 둘레, 먼저 아래에 이름을 둡니다
+          ...(m ?? at(r)),
+          rank: r === chosen ? 2 : byRegion.has(r.code) ? 1 : 0,
+          area: r.area,
+          mark: m && box,
+        }
+      }),
     shape.width,
     shape.height,
   )
@@ -170,15 +184,20 @@ export function AtlasMap({
         </g>
         {mark !== 'fill' && (
           <g className={styles.marks}>
-            {visited.map((r) => (
-              <RegionMark
-                key={r.code}
-                region={{ ...r, ...at(r) }}
-                visits={byRegion.get(r.code)!}
-                mark={mark}
-                k={k}
-              />
-            ))}
+            {visited.map((r) => {
+              const p = markSpots.get(r.code)
+              return (
+                p && (
+                  <RegionMark
+                    key={r.code}
+                    region={{ ...r, ...p }}
+                    visits={byRegion.get(r.code)!}
+                    mark={mark}
+                    k={k}
+                  />
+                )
+              )
+            })}
           </g>
         )}
       </svg>

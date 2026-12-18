@@ -1,6 +1,7 @@
 // 지도 이름표 겹침 줄이기 (개발 보고서 v2 업데이트 계획): 중요한 이름표부터 자리를 잡고,
 // 앞서 놓인 이름표나 도장·핀·스티커와 겹치면 아래·위·옆으로 밀어 보고, 그래도 겹치면 숨깁니다.
 // 숨긴 이름은 지역 목록과 지역에 마우스를 올렸을 때의 이름(title)으로 볼 수 있습니다.
+// 도장·핀·스티커끼리도 같은 방식으로 조금 밀어 보고, 그래도 겹치면 작은 지역 쪽을 숨깁니다(layoutMarks).
 
 /** 이름표 글자 크기 (지도 좌표). RecordsPage.module.css의 .labels text와 같아야 합니다 */
 export const LABEL_FONT = 11
@@ -141,6 +142,70 @@ export function layoutLabels(
     if (!spot) continue
     blocked.push(spot.box)
     result.set(it.code, { x: spot.x, y: spot.y })
+  }
+  return result
+}
+
+export interface MarkItem {
+  code: string
+  /** 지역의 표시 점 (지도 좌표) */
+  x: number
+  y: number
+  /** 고른 곳이면 true: 가장 먼저 제자리에 놓여 늘 보입니다 */
+  chosen: boolean
+  /** 지역 넓이. 넓은 지역의 표시가 먼저 자리를 잡습니다 */
+  area: number
+}
+
+/**
+ * 다녀온 지역의 표시(도장·핀·스티커) 자리 정하기. 돌려준 Map에 없는 지역은 표시를 숨깁니다.
+ * 다른 지역 표시와 겹치면 표시 크기의 절반만큼 여덟 방향으로 밀어 보고(지역을 크게 벗어나지 않게),
+ * 그래도 겹치면 숨깁니다. 확대하면 사이가 벌어져 다시 보이고, 지역 목록에는 늘 나옵니다.
+ * 한 지역에 여러 번 찍은 도장끼리 겹치는 것은 일부러 그린 모양이라 그대로 둡니다.
+ */
+export function layoutMarks(items: MarkItem[], mark: Box): Map<string, { x: number; y: number }> {
+  const order = [...items].sort((a, b) => Number(b.chosen) - Number(a.chosen) || b.area - a.area)
+  const dx = (mark.right - mark.left) / 2
+  const dy = (mark.bottom - mark.top) / 2
+  const tries: [number, number][] = [
+    [0, 0],
+    [0, dy],
+    [0, -dy],
+    [dx, 0],
+    [-dx, 0],
+    [dx, dy],
+    [-dx, dy],
+    [dx, -dy],
+    [-dx, -dy],
+  ]
+  const placed: Box[] = []
+  const result = new Map<string, { x: number; y: number }>()
+  for (const it of order) {
+    let spot: { x: number; y: number } | null = null
+    for (const [ox, oy] of tries) {
+      const x = it.x + ox
+      const y = it.y + oy
+      const box = {
+        left: x + mark.left,
+        top: y + mark.top,
+        right: x + mark.right,
+        bottom: y + mark.bottom,
+      }
+      if (placed.some((p) => overlaps(p, box))) continue
+      spot = { x, y }
+      placed.push(box)
+      break
+    }
+    if (!spot && it.chosen) {
+      spot = { x: it.x, y: it.y }
+      placed.push({
+        left: it.x + mark.left,
+        top: it.y + mark.top,
+        right: it.x + mark.right,
+        bottom: it.y + mark.bottom,
+      })
+    }
+    if (spot) result.set(it.code, spot)
   }
   return result
 }
