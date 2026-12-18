@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { FAKE_USER, loginAsFakeUser } from './fakeAuth'
 
-// 지도 이름표 겹침: 가까운 이름표끼리 겹치면 작은 지역 쪽을 옆으로 밀거나 숨깁니다.
+// 지도 이름표 겹침: 가까운 이름표끼리, 또는 이름표와 도장이 겹치면 작은 지역 쪽을 옆으로 밀거나 숨깁니다.
 // 이름표는 스마트폰에서는 보이지 않으므로(지역 목록으로 봄) 태블릿·데스크톱에서만 봅니다.
 
 function visit(atlas: string, code: string, i: number) {
@@ -44,6 +44,36 @@ async function overlappingLabels(page: Page) {
   })
 }
 
+/** 보이는 이름표 글자 상자와 도장 바깥 동그라미(화면 좌표)가 겹치는 쌍 */
+async function labelsOnStamps(page: Page) {
+  return page.evaluate(() => {
+    const labels = [...document.querySelectorAll<SVGTextElement>('[data-label]')].map((t) => ({
+      name: t.textContent,
+      r: t.getBoundingClientRect(),
+    }))
+    // 도장은 돌려 그리므로 상자 대신 실제 동그라미(가운데·반지름)로 잽니다
+    const circles = [
+      ...document.querySelectorAll<SVGCircleElement>('[data-mark-for] circle:first-child'),
+    ].map((c) => {
+      const m = c.getScreenCTM()!
+      return {
+        code: c.closest('[data-mark-for]')!.getAttribute('data-mark-for'),
+        x: m.e,
+        y: m.f,
+        r: c.r.baseVal.value * Math.hypot(m.a, m.b),
+      }
+    })
+    const pairs: string[] = []
+    for (const l of labels)
+      for (const c of circles) {
+        const nx = Math.max(l.r.left, Math.min(c.x, l.r.right))
+        const ny = Math.max(l.r.top, Math.min(c.y, l.r.bottom))
+        if (Math.hypot(nx - c.x, ny - c.y) < c.r) pairs.push(`${l.name}/${c.code}`)
+      }
+    return pairs
+  })
+}
+
 test.beforeEach(({ isMobile }, testInfo) => {
   test.skip(
     testInfo.project.name === 'mobile' || isMobile,
@@ -59,6 +89,7 @@ test('세계 지도에서 다녀온 서유럽 나라 이름표가 서로 겹치�
   await page.goto('/records/world')
   await expect(page.locator('[data-label="FR"]')).toBeVisible()
   expect(await overlappingLabels(page)).toEqual([])
+  expect(await labelsOnStamps(page)).toEqual([])
   await page.screenshot({
     path: `test-results/shots/map-labels-${test.info().project.name}-world.png`,
     fullPage: true,
@@ -70,9 +101,10 @@ test('세계 지도에서 다녀온 서유럽 나라 이름표가 서로 겹치�
   await page.getByRole('button', { name: '확대' }).click()
   await expect.poll(() => page.locator('[data-label]').count()).toBeGreaterThanOrEqual(before)
   expect(await overlappingLabels(page)).toEqual([])
+  expect(await labelsOnStamps(page)).toEqual([])
 })
 
-test('서울 지도에 도장을 많이 찍어도 구 이름표가 겹치지 않고, 고른 구 이름은 늘 보인다', async ({
+test('서울 지도에 도장을 많이 찍어도 구 이름표가 서로·도장과 겹치지 않고, 고른 구 이름은 늘 보인다', async ({
   page,
 }) => {
   const server = await loginAsFakeUser(page, 'paper')
@@ -83,6 +115,9 @@ test('서울 지도에 도장을 많이 찍어도 구 이름표가 겹치지 않
   await page.goto('/records/seoul?region=11140')
   await expect(page.locator('[data-label="11140"]')).toBeVisible()
   expect(await overlappingLabels(page)).toEqual([])
+  expect(await labelsOnStamps(page)).toEqual([])
+  // 다녀온 구 이름은 모두 보입니다
+  for (const code of codes) await expect(page.locator(`[data-label="${code}"]`)).toBeVisible()
   await page.screenshot({
     path: `test-results/shots/map-labels-${test.info().project.name}-seoul.png`,
     fullPage: true,

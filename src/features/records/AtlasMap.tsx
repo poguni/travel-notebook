@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent, type RefObject } from '
 import { Icon } from '../../components/icons/Icon'
 import { ICON_PATHS } from '../../components/icons/iconPaths'
 import type { AtlasRegion, AtlasShape } from './atlasGeo'
-import { layoutLabels } from './labelLayout'
+import { layoutLabels, markBox } from './labelLayout'
 import {
   fillOpacity,
   regionFill,
@@ -68,21 +68,20 @@ export function AtlasMap({
     labels === 'all'
       ? shape.regions
       : shape.regions.filter((r) => byRegion.has(r.code) || r === chosen)
-  // 가까운 이름표가 겹치면 고른 곳·다녀온 곳·넓은 지역을 먼저 보이고, 나머지는 옆으로 밀거나 숨깁니다.
-  // 확대하면 지역 사이가 벌어져 숨었던 이름이 다시 보입니다.
+  // 가까운 이름표가 서로, 또는 도장·핀·스티커와 겹치면 고른 곳·다녀온 곳·넓은 지역을 먼저 보이고,
+  // 나머지는 옆으로 밀거나 숨깁니다. 확대하면 지역 사이가 벌어져 숨었던 이름이 다시 보입니다.
+  const box = mark === 'fill' ? undefined : markBox(mark, k)
   const spots = layoutLabels(
-    named.map((r) => {
-      const p = at(r)
-      return {
-        code: r.code,
-        text: r.name,
-        x: p.x,
-        // 도장·핀 같은 표시가 있으면 그 아래에 이름을 둡니다
-        y: byRegion.has(r.code) && mark !== 'fill' ? p.y + 26 * k : p.y + 4,
-        rank: r === chosen ? 2 : byRegion.has(r.code) ? 1 : 0,
-        area: r.area,
-      }
-    }),
+    // named에는 다녀온 곳이 모두 들어 있어, 모든 표시를 피해 놓습니다
+    named.map((r) => ({
+      code: r.code,
+      text: r.name,
+      ...at(r),
+      rank: r === chosen ? 2 : byRegion.has(r.code) ? 1 : 0,
+      area: r.area,
+      // 표시가 있으면 그 둘레(먼저 아래)에 이름을 둡니다
+      mark: byRegion.has(r.code) ? box : undefined,
+    })),
     shape.width,
     shape.height,
   )
