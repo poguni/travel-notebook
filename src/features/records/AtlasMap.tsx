@@ -168,7 +168,7 @@ export function AtlasMap({
               })}
             </g>
           )}
-          {chosen && <path className={styles.chosen} d={chosen.d} />}
+          {chosen && <path className={styles.chosen} d={chosen.d} data-chosen="" />}
         </g>
         <g className={styles.labels}>
           {named.map((r) => {

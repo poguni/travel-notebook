@@ -27,6 +27,7 @@ import {
 } from './api'
 import { AtlasMap } from './AtlasMap'
 import { ImportPanel } from './ImportPanel'
+import { SaveMapButton } from './SaveMapButton'
 import type { AtlasRegion } from './atlasGeo'
 import {
   ATLASES,
@@ -83,6 +84,7 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
   const [error, setError] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<Visit | null>(null)
   const panelRef = useRef<HTMLElement>(null)
+  const mapCardRef = useRef<HTMLDivElement>(null)
 
   const mine = useMemo(
     () => (visits.data ?? []).filter((v) => v.atlas === atlas),
@@ -264,7 +266,7 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
       )}
 
       <div className={styles.layout}>
-        <div className={styles.mapCard}>
+        <div ref={mapCardRef} className={styles.mapCard}>
           <AtlasMap
             shape={shape.data}
             byRegion={byRegion}
@@ -281,6 +283,7 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
               아직 다녀온 곳을 적지 않았어요. 지도에서 지역을 눌러 보세요.
             </p>
           )}
+          <SaveMapButton atlas={atlas} boxRef={mapCardRef} />
         </div>
 
         <section

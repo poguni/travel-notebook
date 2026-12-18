@@ -198,6 +198,16 @@
   outline-offset: 2px;
 }
 
+/* 지도 그림 저장 단추: 지도 아래 오른쪽 */
+.mapActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
 /* ───────── 그림 지도 ───────── */
 .mapBox {
   position: relative;
