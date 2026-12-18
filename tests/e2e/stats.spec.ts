@@ -1,10 +1,11 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { FAKE_USER, loginAsFakeUser } from './fakeAuth'
 import { seedTrip, type FakeDb } from './fakeDb'
 
 /**
  * 오사카(2026, 3일, 엔화)와 제주(2025, 2일, 원화).
- * 기대 수치: 여행 2번 · 5일 · 여행지 2곳 · 장소 2곳 · 쓴 쪽 3쪽(기록 2 + 사진만 1) · 사진 1장,
+ * 기대 수치: 여행 2번 · 5일 · 다녀온 나라 0개(여행기록 없음) · 장소 2곳 · 쓴 쪽 3쪽(기록 2 + 사진만 1) · 사진 1장,
  * 지출 9,200 + 4,600 + 120,000 = 133,800원, 날씨 맑음 3 · 비 1, 기분 최고 2 · 좋음 1
  */
 function seed(db: FakeDb) {
@@ -83,7 +84,7 @@ test('요약 수치, 연도별 여행, 경비 비율, 날씨·기분 분포를 �
   for (const [label, value] of [
     ['여행', '2번'],
     ['여행한 날', '5일'],
-    ['여행지', '2곳'],
+    ['다녀온 나라', '0개'],
     ['방문 장소', '2곳'],
     ['쓴 쪽', '3쪽'],
     ['사진', '1장'],
@@ -145,7 +146,7 @@ test('여행이 없으면 안내하고, 지출·도장이 없으면 그 칸에�
   ])
   await page.goto('/stats')
   await expect(tile(page, '여행').locator('dd')).toHaveText('1번')
-  await expect(tile(page, '여행지').locator('dd')).toHaveText('0곳')
+  await expect(tile(page, '다녀온 나라').locator('dd')).toHaveText('0개')
   await expect(page.getByText('아직 적은 지출이 없어요.')).toBeVisible()
   await expect(page.getByText('쪽에 날씨 도장을 찍으면 여기에 모여요.')).toBeVisible()
   await expect(page.getByText('쪽에 기분 도장을 찍으면 여기에 모여요.')).toBeVisible()
@@ -176,3 +177,95 @@ for (const theme of ['paper', 'voyage', 'mallang'])
       fullPage: true,
     })
   })
+
+function visit(atlas: string, region_code: string, i: number, year = 2024) {
+  return {
+    id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
+    user_id: FAKE_USER.id,
+    atlas,
+    region_code,
+    year,
+    month: null,
+    day: null,
+    memo: null,
+    companions: null,
+    trip_id: null,
+    photo_path: null,
+    thumb_path: null,
+    sticker: null,
+    fill_color: null,
+    created_at: '2026-12-15T00:00:00Z',
+    updated_at: '2026-12-15T00:00:00Z',
+  }
+}
+
+test('여행기록 요약: 세계·우리나라·서울에 다녀온 수와 작은 세계 지도를 기록으로 센다', async ({
+  page,
+}) => {
+  const { db } = await loginAsFakeUser(page)
+  seed(db) // 여행지 문구(오사카, 제주)는 나라 수에 들어가지 않습니다
+  db.tables.tn_visits.push(
+    ...[
+      visit('seoul', '11680', 0),
+      visit('seoul', '11680', 1, 2025), // 같은 구를 두 번 가도 한 곳
+      visit('seoul', '11440', 2),
+      visit('korea', '26', 3),
+      visit('world', 'JP', 4),
+      visit('world', 'FR', 5),
+    ],
+  )
+  await page.goto('/stats')
+  const card = page.getByRole('region', { name: '다녀온 곳' })
+  // 서울 구는 우리나라의 '서울'로, 우리나라 기록은 세계의 '대한민국'으로 올려 셉니다
+  await expect(card).toContainText('세계 3개 나라 · 우리나라 2개 시·군 · 서울 2개 구')
+  await expect(card.getByRole('img', { name: '다녀온 나라 3곳을 칠한 세계 지도' })).toBeVisible()
+  await expect(card.locator('path[data-visited]')).toHaveCount(3)
+  await expect(tile(page, '다녀온 나라').locator('dd')).toHaveText('3개')
+  await card.getByRole('link', { name: '여행기록 지도 보기' }).click()
+  await expect(page).toHaveURL(/\/records\/world$/)
+})
+
+test('여행기록이 없으면 0으로 보이고 여행기록 화면으로 안내한다 (여행이 없어도 보인다)', async ({
+  page,
+}) => {
+  await loginAsFakeUser(page)
+  await page.goto('/stats')
+  const card = page.getByRole('region', { name: '다녀온 곳' })
+  await expect(card).toContainText('세계 0개 나라 · 우리나라 0개 시·군 · 서울 0개 구')
+  await expect(card.locator('path[data-visited]')).toHaveCount(0)
+  await card.getByRole('link', { name: '여행기록 남기러 가기' }).click()
+  await expect(page).toHaveURL(/\/records/)
+})
+
+for (const theme of ['paper', 'voyage', 'mallang'] as const) {
+  test(`${theme} 테마: 여행기록 요약이 접근성 규칙을 지키고 가로 스크롤이 없다`, async ({
+    page,
+  }) => {
+    const { db } = await loginAsFakeUser(page, theme)
+    seed(db)
+    db.tables.tn_visits.push(
+      ...['JP', 'FR', 'US', 'AU', 'BR', 'EG', 'IT', 'TH'].map((c, i) => visit('world', c, i)),
+      visit('korea', '26', 20),
+      visit('seoul', '11110', 21),
+    )
+    await page.goto('/stats')
+    const card = page.getByRole('region', { name: '다녀온 곳' })
+    await expect(card.locator('path[data-visited]')).toHaveCount(9)
+    const result = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .include('main')
+      .analyze()
+    expect(
+      result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`),
+    ).toEqual([])
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      ),
+    ).toBe(false)
+    await page.screenshot({
+      path: `test-results/shots/stats-records-${test.info().project.name}-${theme}.png`,
+      fullPage: true,
+    })
+  })
+}

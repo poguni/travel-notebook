@@ -6,6 +6,9 @@ import { PageHeader } from '../../components/PageHeader'
 import { CategoryBar } from '../expenses/CategoryBar'
 import { formatKrw } from '../expenses/expenseRules'
 import type { Weather } from '../days/dayRules'
+import { useVisits } from '../records/api'
+import { visitedCounts } from '../records/recordRules'
+import { RecordsSummary } from './RecordsSummary'
 import { useStats } from './api'
 import {
   barWidth,
@@ -20,9 +23,11 @@ import styles from './StatsPage.module.css'
 
 const header = <PageHeader crumb="여행 수첩" title="통계" />
 
-/** 여행 통계 (PRD F-13): 요약 수치, 연도별 여행, 경비 비율, 날씨·기분 분포 */
+/** 여행 통계 (PRD F-13): 여행기록 요약, 요약 수치, 연도별 여행, 경비 비율, 날씨·기분 분포 */
 export function StatsPage() {
   const stats = useStats()
+  // 다녀온 나라는 여행지 문구가 아니라 여행기록으로 셉니다 (같은 나라를 다르게 적어도 한 번)
+  const visits = useVisits()
 
   if (stats.isPending) {
     return (
@@ -46,21 +51,25 @@ export function StatsPage() {
     return (
       <>
         {header}
-        <section className={styles.card}>
-          <p className={styles.emptyTitle}>아직 셀 여행이 없어요</p>
-          <p>여행을 만들고 기록을 쓰면 그동안의 여행을 여기서 돌아볼 수 있어요.</p>
-          <Link to="/" className={styles.more}>
-            책장으로 가기
-          </Link>
-        </section>
+        <div className={styles.wrap}>
+          <RecordsSummary />
+          <section className={styles.card}>
+            <p className={styles.emptyTitle}>아직 셀 여행이 없어요</p>
+            <p>여행을 만들고 기록을 쓰면 그동안의 여행을 여기서 돌아볼 수 있어요.</p>
+            <Link to="/" className={styles.more}>
+              책장으로 가기
+            </Link>
+          </section>
+        </div>
       </>
     )
   }
 
+  const countries = visits.data ? visitedCounts(visits.data).world : null
   const tiles = [
     ['여행', s.trips, '번'],
     ['여행한 날', s.days, '일'],
-    ['여행지', s.destinations, '곳'],
+    ['다녀온 나라', countries, '개'],
     ['방문 장소', s.places, '곳'],
     ['쓴 쪽', s.pages, '쪽'],
     ['사진', s.photos, '장'],
@@ -70,13 +79,13 @@ export function StatsPage() {
     <>
       {header}
       <div className={styles.wrap}>
+        <RecordsSummary />
         <dl className={styles.tiles}>
           {tiles.map(([label, value, unit]) => (
             <div key={label} className={styles.tile}>
               <dt>{label}</dt>
               <dd className="num">
-                {value.toLocaleString('ko-KR')}
-                {unit}
+                {value === null ? '…' : `${value.toLocaleString('ko-KR')}${unit}`}
               </dd>
             </div>
           ))}

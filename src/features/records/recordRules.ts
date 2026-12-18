@@ -178,6 +178,18 @@ export function atlasVisits(atlas: AtlasName, visits: Visit[]): Map<string, Visi
   return byRegion
 }
 
+/**
+ * 지도마다 다녀온 지역 수 (여행기록 화면의 "중 n곳"과 같은 셈, 올려 세기 포함):
+ * 서울 구를 기록하면 우리나라의 '서울' 한 곳, 시·군이나 서울 구를 기록하면 세계의 '대한민국' 한 나라로 셉니다.
+ */
+export function visitedCounts(visits: Visit[]): Record<AtlasName, number> {
+  return {
+    seoul: atlasVisits('seoul', visits).size,
+    korea: atlasVisits('korea', visits).size,
+    world: atlasVisits('world', visits).size,
+  }
+}
+
 /** 이 지도에서 직접 기록하지 않고 다른 지도로 넘어가는 지역 (우리나라의 서울, 세계의 대한민국) */
 export function linkedAtlas(atlas: AtlasName, code: string): AtlasName | null {
   const up = ROLLUPS[atlas]

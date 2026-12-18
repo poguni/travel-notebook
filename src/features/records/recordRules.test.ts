@@ -5,6 +5,7 @@ import {
   compareVisitsDesc,
   importCandidates,
   linkedAtlas,
+  visitedCounts,
   fillColorOf,
   isFillColor,
   dateError,
@@ -189,6 +190,24 @@ describe('우리나라 지도 올려 세기', () => {
     expect(linkedAtlas('korea', '11')).toBe('seoul')
     expect(linkedAtlas('korea', '26')).toBeNull()
     expect(linkedAtlas('seoul', '11110')).toBeNull()
+  })
+})
+
+describe('지도마다 다녀온 수 (통계)', () => {
+  it('같은 곳을 여러 번 가도 한 곳으로 세고, 아래 지도 기록을 위 지도에 올려 센다', () => {
+    const v = (atlas: string, region_code: string, year = 2024) =>
+      visit({ atlas, region_code, year })
+    expect(
+      visitedCounts([
+        v('seoul', '11680'),
+        v('seoul', '11680', 2025),
+        v('seoul', '11440'),
+        v('korea', '26'),
+        v('world', 'JP'),
+        v('world', 'FR'),
+      ]),
+    ).toEqual({ seoul: 2, korea: 2, world: 3 }) // 우리나라: 서울·부산, 세계: 일본·프랑스·대한민국
+    expect(visitedCounts([])).toEqual({ seoul: 0, korea: 0, world: 0 })
   })
 })
 

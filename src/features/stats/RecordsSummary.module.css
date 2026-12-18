@@ -1,0 +1,213 @@
+/* 통계 맨 위 여행기록 요약: 큰 숫자 세 개와 다녀온 나라를 칠한 작은 세계 지도.
+   다른 카드보다 눈에 띄도록 보조 강조색 바탕(항공 여행은 밤하늘 남색)에 숫자를 크게 씁니다. */
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: 18px 28px;
+  padding: 22px 26px;
+  background:
+    radial-gradient(
+        circle at 1px 1px,
+        color-mix(in srgb, var(--accent-2) 18%, transparent) 1px,
+        transparent 0
+      )
+      0 0 / 14px 14px,
+    var(--accent-2-soft);
+  color: var(--ink);
+  border: var(--border-strong);
+  border-radius: var(--r-page);
+  min-width: 0;
+}
+@media (max-width: 1023px) {
+  .card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+:global([data-theme='mallang']) .card {
+  border-width: 3px;
+  box-shadow: 0 6px 0 var(--ink);
+}
+:global([data-theme='voyage']) .card {
+  background:
+    radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.1) 1px, transparent 0) 0 0 / 14px 14px,
+    var(--side);
+  color: var(--side-ink);
+  border: 0;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-head);
+  font-size: 18px;
+  font-weight: 700;
+}
+:global([data-theme='voyage']) .title {
+  font-family: var(--font-code);
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  color: var(--side-ink-2);
+}
+:global([data-theme='mallang']) .title {
+  font-size: 24px;
+}
+
+/* 세계 · 우리나라 · 서울을 한 줄에 셋 */
+.counts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.counts li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    'label label'
+    'big unit'
+    'meter meter'
+    'of of';
+  align-items: baseline;
+  column-gap: 4px;
+  min-width: 0;
+}
+.label {
+  grid-area: label;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.big {
+  grid-area: big;
+  font-family: var(--font-head);
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--accent);
+}
+.unit {
+  grid-area: unit;
+  font-size: 14px;
+  font-weight: 700;
+}
+.meter {
+  grid-area: meter;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 3px;
+  background: var(--paper);
+  overflow: hidden;
+}
+.meter span {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.of {
+  grid-area: of;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+:global([data-theme='voyage']) .label,
+:global([data-theme='voyage']) .of {
+  color: var(--side-ink-2);
+}
+:global([data-theme='voyage']) .big {
+  font-family: var(--font-code);
+  color: var(--gold);
+}
+:global([data-theme='voyage']) .meter {
+  background: rgb(255 255 255 / 0.15);
+}
+:global([data-theme='voyage']) .meter span {
+  background: var(--gold);
+}
+:global([data-theme='mallang']) .big {
+  font-size: 52px;
+}
+:global([data-theme='mallang']) .meter {
+  height: 10px;
+  border-radius: 5px;
+  border: 2px solid var(--ink);
+}
+
+.sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+:global([data-theme='voyage']) .sub {
+  color: var(--side-ink-2);
+}
+.link {
+  align-self: flex-start;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* 작은 세계 지도: 누르는 곳이 아니라 그림입니다 */
+.mapBox {
+  margin: 0;
+  min-width: 0;
+}
+.map {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 240px;
+}
+.map path {
+  fill: var(--paper);
+  stroke: var(--line);
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+}
+.map path[data-visited] {
+  fill: var(--accent);
+  stroke: var(--paper);
+}
+:global([data-theme='voyage']) .map path {
+  fill: rgb(255 255 255 / 0.14);
+  stroke: rgb(255 255 255 / 0.28);
+}
+:global([data-theme='voyage']) .map path[data-visited] {
+  fill: var(--gold);
+  stroke: var(--side);
+}
+
+/* 스마트폰에서도 세 덩어리를 한 줄에 두어 카드가 너무 길어지지 않게 글자만 줄입니다 */
+@media (max-width: 479px) {
+  .counts {
+    gap: 10px;
+  }
+  .big {
+    font-size: 36px;
+  }
+  :global([data-theme='mallang']) .big {
+    font-size: 40px;
+  }
+  .unit {
+    font-size: 12px;
+  }
+  .card {
+    padding: 18px;
+  }
+}
