@@ -1,3 +1,4 @@
+import { geoMercator } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
 import korea from '../../../public/atlas/korea.json'
 import seoul from '../../../public/atlas/seoul.json'
@@ -93,6 +94,37 @@ describe('우리나라 지도 데이터', () => {
     expect([...byCode.values()].filter((n) => n.endsWith('구'))).toEqual(['대구'])
     expect(byCode.get('51820')).toBe('고성군 (강원)')
     expect(byCode.get('48820')).toBe('고성군 (경남)')
+  })
+})
+
+describe('우리나라 지도의 독도', () => {
+  const shape = buildShape('korea', korea as unknown as AtlasTopology)
+  const ulleung = shape.regions.find((r) => r.code === '47940')!
+
+  it('울릉군에 울릉도와 독도가 함께 들어 있다', () => {
+    expect(ulleung.name).toBe('울릉군')
+    // 독도(동도·서도, 북위 37.24° 동경 131.87°)를 누르거나 그 좌표로 찾으면 울릉군
+    expect(locateRegion(shape, 131.8696, 37.24)).toBe('47940') // 동도
+    expect(locateRegion(shape, 131.865, 37.2423)).toBe('47940') // 서도
+    expect(locateRegion(shape, 130.87, 37.5)).toBe('47940') // 울릉도
+    expect(locateRegion(shape, 131.4, 37.4)).toBeNull() // 울릉도와 독도 사이 바다
+  })
+
+  it('독도는 울릉도 동남쪽, 지도 오른쪽 끝 안쪽에 그려진다', () => {
+    const f = shape.features.find((x) => x.properties.code === '47940')!
+    const polys = f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []
+    const dokdo = polys.filter((p) => p[0].every(([x]) => x > 131.5))
+    expect(dokdo).toHaveLength(2) // 동도·서도
+    // 지도 좌표(buildShape와 같은 투영): 독도는 지도 안(가로 620)이고 울릉도보다 오른쪽·아래
+    const projection = geoMercator().fitSize([shape.width, shape.height], {
+      type: 'FeatureCollection',
+      features: shape.features,
+    })
+    const [x, y] = projection([131.8672, 37.2413])!
+    const [ux, uy] = projection([130.87, 37.5])!
+    expect(x).toBeGreaterThan(ux)
+    expect(y).toBeGreaterThan(uy)
+    expect(x).toBeLessThan(shape.width)
   })
 })
 

@@ -40,7 +40,8 @@ export interface AtlasShape {
 /** 지도 좌표계 크기와 표시 크기. SVG viewBox로 쓰고 화면 너비에 맞춰 늘고 줄어듭니다. */
 const SIZE: Record<AtlasName, { size: [number, number]; markSize: number }> = {
   seoul: { size: [600, 500], markSize: 1 },
-  korea: { size: [520, 560], markSize: 0.6 },
+  // 우리나라: 동쪽 끝 독도까지 들어가도록 가로를 넓힘 (본토 크기는 독도를 넣기 전과 같음)
+  korea: { size: [620, 560], markSize: 0.6 },
   world: { size: [960, 420], markSize: 0.6 },
 }
 
