@@ -190,6 +190,20 @@ export function visitedCounts(visits: Visit[]): Record<AtlasName, number> {
   }
 }
 
+/** 연도별 보기: 이 지도에 보일 기록(올려 세기 포함)이 있는 해 (오래된 해부터) */
+export function visitYears(atlas: AtlasName, visits: Visit[]): number[] {
+  const years = new Set<number>()
+  for (const list of atlasVisits(atlas, visits).values()) for (const v of list) years.add(v.year)
+  return [...years].sort((a, b) => a - b)
+}
+
+/** 주소의 ?year= 값. 기록할 수 있는 범위의 네 자리 연도만 받고, 그 밖에는 '전체'(null) */
+export function parseYear(value: string | null): number | null {
+  if (!value || !/^\d{4}$/.test(value)) return null
+  const year = Number(value)
+  return year >= YEAR_MIN && year <= YEAR_MAX ? year : null
+}
+
 /** 이 지도에서 직접 기록하지 않고 다른 지도로 넘어가는 지역 (우리나라의 서울, 세계의 대한민국) */
 export function linkedAtlas(atlas: AtlasName, code: string): AtlasName | null {
   const up = ROLLUPS[atlas]
@@ -276,9 +290,13 @@ export function importCandidates(
 }
 
 /** "서울 25개 구 중 7곳", "우리나라 161개 시·군 중 12곳" */
-export function progressText(atlas: AtlasName, visited: number): string {
+export function progressText(
+  atlas: AtlasName,
+  visited: number,
+  year: number | null = null,
+): string {
   const a = ATLASES[atlas]
-  return `${a.label} ${a.total}개 ${a.unit} 중 ${visited}곳`
+  return `${year == null ? '' : `${year}년 · `}${a.label} ${a.total}개 ${a.unit} 중 ${visited}곳`
 }
 
 /** 지역 목록 한 줄의 설명: "2번 · 최근 2024년 5월" */

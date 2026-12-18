@@ -28,6 +28,7 @@ import {
 import { AtlasMap } from './AtlasMap'
 import { ImportPanel } from './ImportPanel'
 import { SaveMapButton } from './SaveMapButton'
+import { YearBar } from './YearBar'
 import type { AtlasRegion } from './atlasGeo'
 import {
   ATLASES,
@@ -41,11 +42,13 @@ import {
   isAtlasName,
   linkedAtlas,
   orderRegions,
+  parseYear,
   progressText,
   regionSummary,
   stickerOf,
   STICKERS,
   visitDateText,
+  visitYears,
   type AtlasName,
   type FillColor,
   type Mark,
@@ -76,6 +79,9 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
   const selected = params.get('region')
   /** 여행에서 불러오기 칸 (?import=여행 id 또는 'new'로 열림) */
   const importing = params.get('import')
+  /** 연도별 보기에서 고른 해 (?year=, 없으면 전체). 지도 탭을 바꿔도 이어집니다 */
+  const year = parseYear(params.get('year'))
+  const yearQuery = year == null ? '' : `?year=${year}`
   const [query, setQuery] = useState('')
   /** 열린 양식: 'new'는 새 기록, 그 밖에는 고치는 기록 id */
   const [editing, setEditing] = useState<string | null>(null)
@@ -90,10 +96,23 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
     () => (visits.data ?? []).filter((v) => v.atlas === atlas),
     [visits.data, atlas],
   )
-  const byRegion = useMemo(() => atlasVisits(atlas, visits.data ?? []), [visits.data, atlas])
+  /** 지역 칸에는 해와 상관없이 그 지역의 기록을 모두 보여 줍니다 (고치고 더하는 곳) */
+  const allByRegion = useMemo(() => atlasVisits(atlas, visits.data ?? []), [visits.data, atlas])
+  /** 지도·지역 목록·셈에는 고른 해의 기록만 */
+  const byRegion = useMemo(
+    () =>
+      year == null
+        ? allByRegion
+        : atlasVisits(
+            atlas,
+            (visits.data ?? []).filter((v) => v.year === year),
+          ),
+    [allByRegion, visits.data, atlas, year],
+  )
+  const years = useMemo(() => visitYears(atlas, visits.data ?? []), [visits.data, atlas])
   const regions = shape.data?.regions ?? []
   const region = regions.find((r) => r.code === selected) ?? null
-  const regionVisits = (region && byRegion.get(region.code)) || []
+  const regionVisits = (region && allByRegion.get(region.code)) || []
   const thumbs = regionVisits.flatMap((v) => (v.thumb_path ? [v.thumb_path] : []))
   const urls = useSignedUrls(thumbs)
   const trips = shelf.data ?? []
@@ -123,22 +142,34 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
 
   // 우리나라 지도의 '서울'은 서울 지도에서 구 단위로 기록합니다
   const linked = selected ? linkedAtlas(atlas, selected) : null
-  if (linked) return <Navigate to={`/records/${linked}`} replace />
+  if (linked) return <Navigate to={`/records/${linked}${yearQuery}`} replace />
 
   function select(code: string | null) {
     const to = code ? linkedAtlas(atlas, code) : null
-    if (to) return void navigate(`/records/${to}`)
+    if (to) return void navigate(`/records/${to}${yearQuery}`)
     setEditing(null)
     setError(null)
     setStatus('')
-    setParams(code ? { region: code } : {}, { replace: true })
+    setParams(withYear(code ? { region: code } : {}), { replace: true })
     if (code) requestAnimationFrame(() => panelRef.current?.focus())
+  }
+
+  /** 주소 값을 바꿀 때 고른 해는 그대로 둡니다 */
+  function withYear(next: Record<string, string>): Record<string, string> {
+    return year == null ? next : { ...next, year: String(year) }
+  }
+
+  function pickYear(next: number | null) {
+    const p = new URLSearchParams(params)
+    if (next == null) p.delete('year')
+    else p.set('year', String(next))
+    setParams(p, { replace: true })
   }
 
   function openImport(open: boolean) {
     setError(null)
     setStatus('')
-    setParams(open ? { import: 'new' } : {}, { replace: true })
+    setParams(withYear(open ? { import: 'new' } : {}), { replace: true })
     requestAnimationFrame(() => panelRef.current?.focus())
   }
 
@@ -207,7 +238,7 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
   }
 
   const visitedCount = byRegion.size
-  const progress = progressText(atlas, visitedCount)
+  const progress = progressText(atlas, visitedCount, year)
   const editingVisit = mine.find((v) => v.id === editing) ?? null
 
   return (
@@ -215,7 +246,7 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
       {header}
       <nav className={styles.tabs} aria-label="지도 고르기">
         {(Object.keys(ATLASES) as AtlasName[]).map((name) => (
-          <NavLink key={name} to={`/records/${name}`} className={styles.tab}>
+          <NavLink key={name} to={`/records/${name}${yearQuery}`} className={styles.tab}>
             {ATLASES[name].label}
           </NavLink>
         ))}
@@ -240,6 +271,7 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
           ))}
         </div>
       </div>
+      {years.length > 0 && <YearBar years={years} year={year} onPick={pickYear} />}
       {currentMark === 'fill' && (
         // 색칠을 고르면 색상표를 보여 줍니다. 마우스로 쓰는 넓은 화면에서는 칸을 작게 (DESIGN.md 4.9.6)
         <fieldset className={styles.colors} disabled={fill.isPending} data-compact-targets="">
@@ -280,10 +312,12 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
           />
           {visitedCount === 0 && (
             <p className={styles.empty}>
-              아직 다녀온 곳을 적지 않았어요. 지도에서 지역을 눌러 보세요.
+              {year == null
+                ? '아직 다녀온 곳을 적지 않았어요. 지도에서 지역을 눌러 보세요.'
+                : `${year}년에 이 지도에 남긴 기록이 없어요.`}
             </p>
           )}
-          <SaveMapButton atlas={atlas} boxRef={mapCardRef} />
+          <SaveMapButton atlas={atlas} year={year} boxRef={mapCardRef} />
         </div>
 
         <section

@@ -22,6 +22,9 @@ describe('지도 그림 크기', () => {
     expect(mapImageFileName('seoul', new Date(2026, 11, 18))).toBe(
       'travel-notebook-map-seoul-2026-12-18.png',
     )
+    expect(mapImageFileName('korea', new Date(2026, 11, 18), 2023)).toBe(
+      'travel-notebook-map-korea-year2023-2026-12-18.png',
+    )
   })
 })
 

@@ -8,9 +8,12 @@ import styles from './RecordsPage.module.css'
 /** 지도 그림 저장: 지금 보이는 지도(테마 색·표시 방식·확대 상태 그대로)를 고해상도 PNG로 내려받습니다 */
 export function SaveMapButton({
   atlas,
+  year,
   boxRef,
 }: {
   atlas: AtlasName
+  /** 연도별 보기에서 고른 해 (파일 이름에 넣음) */
+  year: number | null
   /** 지도 카드. 안의 지도 SVG를 그리고, 카드 바탕색을 그림 바탕으로 씁니다 */
   boxRef: RefObject<HTMLElement | null>
 }) {
@@ -25,7 +28,7 @@ export function SaveMapButton({
     setError('')
     try {
       const blob = await renderMapPng(svg, getComputedStyle(box).backgroundColor)
-      downloadBlob(blob, mapImageFileName(atlas))
+      downloadBlob(blob, mapImageFileName(atlas, new Date(), year))
     } catch {
       setError('지도 그림을 만들지 못했어요. 다시 눌러 주세요.')
     } finally {

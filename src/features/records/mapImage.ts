@@ -45,9 +45,13 @@ export function exportSize(width: number, height: number, longSide = EXPORT_LONG
   return { pad, scale, width: Math.round(w * scale), height: Math.round(h * scale) }
 }
 
-/** "travel-notebook-map-seoul-2026-12-18.png" */
-export function mapImageFileName(atlas: AtlasName, now = new Date()): string {
-  return `travel-notebook-map-${atlas}-${dateStamp(now)}.png`
+/** "travel-notebook-map-seoul-2026-12-18.png", 연도별 보기면 "travel-notebook-map-seoul-year2023-2026-12-18.png" */
+export function mapImageFileName(
+  atlas: AtlasName,
+  now = new Date(),
+  year: number | null = null,
+): string {
+  return `travel-notebook-map-${atlas}${year == null ? '' : `-year${year}`}-${dateStamp(now)}.png`
 }
 
 /** 원본과 복제본을 나란히 돌며 계산된 스타일을 복제본에 적습니다. 보이지 않는 요소는 뺍니다 */

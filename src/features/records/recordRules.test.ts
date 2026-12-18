@@ -12,6 +12,7 @@ import {
   dateFromIso,
   fillOpacity,
   orderRegions,
+  parseYear,
   regionFill,
   progressText,
   regionSummary,
@@ -20,6 +21,7 @@ import {
   stickerOf,
   visitDateText,
   visitsByRegion,
+  visitYears,
   type Visit,
 } from './recordRules'
 
@@ -133,6 +135,37 @@ describe('표시 방식', () => {
     expect(regionSummary([visit({ year: 2024, month: 5 }), visit({})])).toBe(
       '2번 · 최근 2024년 5월',
     )
+  })
+})
+
+describe('연도별 보기', () => {
+  const seoulA = visit({ atlas: 'seoul', region_code: '11680', year: 2019 })
+  const seoulB = visit({ atlas: 'seoul', region_code: '11440', year: 2023 })
+  const seoulC = visit({ atlas: 'seoul', region_code: '11680', year: 2023 })
+  const busan = visit({ atlas: 'korea', region_code: '26', year: 2021 })
+  const osaka = visit({ atlas: 'world', region_code: 'JP', year: 2024 })
+  const all = [seoulB, osaka, seoulA, busan, seoulC]
+
+  it('지도마다 보일 기록이 있는 해를 오래된 해부터 겹치지 않게 늘어놓는다 (올려 세기 포함)', () => {
+    expect(visitYears('seoul', all)).toEqual([2019, 2023])
+    expect(visitYears('korea', all)).toEqual([2019, 2021, 2023])
+    expect(visitYears('world', all)).toEqual([2019, 2021, 2023, 2024])
+    expect(visitYears('seoul', [])).toEqual([])
+  })
+
+  it('주소의 연도는 기록할 수 있는 네 자리 연도만 받는다', () => {
+    expect(parseYear('2023')).toBe(2023)
+    expect(parseYear(null)).toBeNull()
+    expect(parseYear('')).toBeNull()
+    expect(parseYear('23')).toBeNull()
+    expect(parseYear('2023a')).toBeNull()
+    expect(parseYear('1899')).toBeNull()
+    expect(parseYear('2101')).toBeNull()
+  })
+
+  it('고른 해가 있으면 진행 표시 앞에 붙인다', () => {
+    expect(progressText('seoul', 2, 2023)).toBe('2023년 · 서울 25개 구 중 2곳')
+    expect(progressText('seoul', 2, null)).toBe('서울 25개 구 중 2곳')
   })
 })
 

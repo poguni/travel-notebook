@@ -66,6 +66,66 @@
   border-width: 2px;
 }
 
+/* 연도별 보기: 화살표 + 가로로 굴리는 연도 막대 */
+.years {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.yearTrack {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  padding: 2px;
+}
+.yearBtn,
+.yearStep {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: var(--r-pill);
+  border: var(--border-strong);
+  background: var(--paper-alt);
+  color: var(--ink);
+  font-size: 14px;
+  cursor: pointer;
+}
+.yearBtn {
+  padding: 0 14px;
+  font-variant-numeric: tabular-nums;
+}
+.yearStep {
+  width: 44px;
+  padding: 0;
+}
+.yearStep:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.yearBtn[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+}
+:global([data-theme='mallang']) .yearBtn,
+:global([data-theme='mallang']) .yearStep {
+  border-width: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .yearTrack {
+    scroll-behavior: auto;
+  }
+}
+
 /* 색칠 색 고르기: 테마 색 + 원색 8 + 파스텔 8. 칸은 44px, 마우스로 쓰는 넓은 화면에서는 32px */
 .colors {
   margin: 0 0 14px;
