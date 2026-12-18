@@ -5,6 +5,8 @@ import {
   compareVisitsDesc,
   importCandidates,
   linkedAtlas,
+  japanPrefOf,
+  visitedCount,
   visitedCounts,
   fillColorOf,
   isFillColor,
@@ -225,7 +227,8 @@ describe('우리나라 지도 올려 세기', () => {
     expect(worldMap.get('JP')).toEqual([osaka])
     expect(progressText('world', worldMap.size)).toBe('세계 234개 나라·지역 중 2곳')
     expect(linkedAtlas('world', 'KR')).toBe('korea')
-    expect(linkedAtlas('world', 'JP')).toBeNull()
+    expect(linkedAtlas('world', 'JP')).toBe('japan')
+    expect(linkedAtlas('world', 'FR')).toBeNull()
   })
 
   it("우리나라 지도의 '서울'만 서울 지도로 넘어간다", () => {
@@ -248,8 +251,40 @@ describe('지도마다 다녀온 수 (통계)', () => {
         v('world', 'JP'),
         v('world', 'FR'),
       ]),
-    ).toEqual({ seoul: 2, korea: 2, world: 3 }) // 우리나라: 서울·부산, 세계: 일본·프랑스·대한민국
-    expect(visitedCounts([])).toEqual({ seoul: 0, korea: 0, world: 0 })
+    ).toEqual({ seoul: 2, korea: 2, japan: 0, world: 3 }) // 우리나라: 서울·부산, 세계: 일본·프랑스·대한민국
+    expect(visitedCounts([])).toEqual({ seoul: 0, korea: 0, japan: 0, world: 0 })
+  })
+})
+
+describe('일본 지도', () => {
+  const v = (atlas: string, region_code: string, year = 2026) => visit({ atlas, region_code, year })
+  const osaka = v('japan', '27100') // 오사카(시)
+  const osakaFu = v('japan', '27') // 오사카부
+  const kyoto = v('japan', '26100', 2025)
+  const tokyo = v('japan', '13100')
+  const oldJp = v('world', 'JP', 2019) // 일본 지도가 생기기 전 세계 지도에 남긴 기록
+
+  it('도시나 현에 기록하면 그 현을 한 곳으로 센다', () => {
+    const map = atlasVisits('japan', [osaka, osakaFu, kyoto, tokyo])
+    expect(map.size).toBe(4)
+    expect(visitedCount('japan', map)).toBe(3) // 오사카부·교토부·도쿄도
+    expect(japanPrefOf('27100')).toBe('27')
+    expect(japanPrefOf('27')).toBe('27')
+    expect(progressText('japan', 3)).toBe('일본 47개 도도부현 중 3곳')
+  })
+
+  it("세계 지도의 '일본'에 일본 지도의 기록과 예전에 세계 지도에 남긴 기록을 함께 모은다", () => {
+    const world = atlasVisits('world', [osaka, kyoto, oldJp, v('world', 'FR')])
+    expect(world.get('JP')).toEqual([osaka, kyoto, oldJp])
+    expect(visitedCounts([osaka, kyoto, tokyo])).toMatchObject({ japan: 3, world: 1 })
+    expect(atlasVisits('world', [oldJp]).get('JP')).toEqual([oldJp])
+  })
+
+  it('일본 기록만 있는 여행은 일본 지도로, 우리나라와 함께면 세계 지도로 연다', () => {
+    expect(tripAtlas([{ atlas: 'japan' }])).toBe('japan')
+    expect(tripAtlas([{ atlas: 'japan' }, { atlas: 'korea' }])).toBe('world')
+    expect(tripAtlas([{ atlas: 'japan' }, { atlas: 'seoul' }])).toBe('world')
+    expect(visitYears('japan', [osaka, kyoto])).toEqual([2025, 2026])
   })
 })
 

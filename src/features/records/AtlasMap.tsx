@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, type PointerEvent, type RefObject } from '
 import { Icon } from '../../components/icons/Icon'
 import { ICON_PATHS } from '../../components/icons/iconPaths'
 import type { AtlasRegion, AtlasShape } from './atlasGeo'
-import { layoutLabels, layoutMarks, markBox } from './labelLayout'
+import { layoutLabels, layoutMarks, markBox, type Box } from './labelLayout'
 import {
+  compareVisitsDesc,
   fillOpacity,
   regionFill,
   stampJitter,
@@ -26,8 +27,10 @@ interface AtlasMapProps {
   label: string
   /** 손가락으로 벌려 확대하고 끌어 옮기기, 확대 단추 (우리나라·세계 지도) */
   zoomable?: boolean
-  /** 지역 이름: 모두 보이기, 또는 다녀온 곳·고른 곳만 (지역이 많은 지도) */
+  /** 지역 이름: 모두 보이기, 또는 다녀온 곳·고른 곳만 (지역이 많은 지도). 도시 점의 이름은 늘 보입니다 */
   labels?: 'all' | 'visited'
+  /** 처음 보여 줄 범위 (지도 좌표). 바꾸려면 key를 바꿔 새로 그립니다 (일본 지도의 지방 바로가기) */
+  focus?: { x0: number; y0: number; x1: number; y1: number } | null
   onSelect: (code: string) => void
 }
 
@@ -56,18 +59,36 @@ export function AtlasMap({
   label,
   zoomable = false,
   labels = 'all',
+  focus = null,
   onSelect,
 }: AtlasMapProps) {
   const visited = shape.regions.filter((r) => byRegion.has(r.code))
+  // 경계가 있는 지역과 점으로 그리는 도시 (일본 지도)
+  const areas = shape.regions.filter((r) => !r.parent)
+  const points = shape.regions.filter((r) => r.parent)
+  // 지역 칠하기에는 그 지역의 기록에 더해 안에 있는 도시의 기록도 셉니다 (도시를 다녀오면 현도 다녀온 곳)
+  const areaVisits = new Map<string, Visit[]>()
+  for (const r of areas)
+    if (byRegion.has(r.code)) areaVisits.set(r.code, [...byRegion.get(r.code)!])
+  for (const p of points) {
+    const list = byRegion.get(p.code)
+    if (!list) continue
+    areaVisits.set(p.parent!, [...(areaVisits.get(p.parent!) ?? []), ...list])
+  }
+  if (points.length) for (const list of areaVisits.values()) list.sort(compareVisitsDesc)
   const svgRef = useRef<SVGSVGElement>(null)
-  const k = useMarkScale(svgRef, shape.width, shape.height) * shape.markSize
+  const screenK = useMarkScale(svgRef, shape.width, shape.height)
+  const k = screenK * shape.markSize
   const chosen = shape.regions.find((r) => r.code === selected)
-  const { view, zoomBy, reset, handlers, dragged } = useZoom(svgRef, shape, zoomable)
+  const { view, zoomBy, reset, handlers, dragged } = useZoom(svgRef, shape, zoomable, focus)
   const at = (r: AtlasRegion) => ({ x: r.x * view.z + view.tx, y: r.y * view.z + view.ty })
   const named =
     labels === 'all'
       ? shape.regions
-      : shape.regions.filter((r) => byRegion.has(r.code) || r === chosen)
+      : shape.regions.filter((r) => byRegion.has(r.code) || r === chosen || r.parent)
+  // 도시 점은 지도의 표시 배율과 상관없이 화면에서 보이고 누르기 쉬운 크기로 그리고, 이름은 점 둘레에 둡니다
+  const dotR = 4 * screenK
+  const dot: Box = { left: -dotR - 1, top: -dotR - 1, right: dotR + 1, bottom: dotR + 1 }
   // 가까운 이름표가 서로, 또는 도장·핀·스티커와 겹치면 고른 곳·다녀온 곳·넓은 지역을 먼저 보이고,
   // 나머지는 옆으로 밀거나 숨깁니다. 확대하면 지역 사이가 벌어져 숨었던 이름이 다시 보입니다.
   const box = mark === 'fill' ? undefined : markBox(mark, k)
@@ -93,7 +114,7 @@ export function AtlasMap({
           ...(m ?? at(r)),
           rank: r === chosen ? 2 : byRegion.has(r.code) ? 1 : 0,
           area: r.area,
-          mark: m && box,
+          mark: m ? box : r.parent ? dot : undefined,
         }
       }),
     shape.width,
@@ -138,12 +159,12 @@ export function AtlasMap({
       >
         <g transform={`translate(${view.tx} ${view.ty}) scale(${view.z})`}>
           <g className={styles.regions}>
-            {shape.regions.map((r) => (
+            {areas.map((r) => (
               <path
                 key={r.code}
                 d={r.d}
                 data-region={r.code}
-                data-visited={byRegion.has(r.code) || undefined}
+                data-visited={areaVisits.has(r.code) || undefined}
                 onClick={() => {
                   if (!dragged()) onSelect(r.code)
                 }}
@@ -154,22 +175,57 @@ export function AtlasMap({
           </g>
           {mark === 'fill' && (
             <g className={styles.fillLayer}>
-              {visited.map((r) => {
-                const list = byRegion.get(r.code)!
-                return (
-                  <path
-                    key={r.code}
-                    d={r.d}
-                    data-fill-for={r.code}
-                    style={{ fill: regionFill(list, fill) }}
-                    fillOpacity={fillOpacity(list.length)}
-                  />
-                )
-              })}
+              {areas
+                .filter((r) => areaVisits.has(r.code))
+                .map((r) => {
+                  const list = areaVisits.get(r.code)!
+                  return (
+                    <path
+                      key={r.code}
+                      d={r.d}
+                      data-fill-for={r.code}
+                      style={{ fill: regionFill(list, fill) }}
+                      fillOpacity={fillOpacity(list.length)}
+                    />
+                  )
+                })}
             </g>
           )}
-          {chosen && <path className={styles.chosen} d={chosen.d} data-chosen="" />}
+          {chosen && !chosen.parent && (
+            <path className={styles.chosen} d={chosen.d} data-chosen="" />
+          )}
         </g>
+        {points.length > 0 && (
+          // 도시 점: 확대해도 크기는 그대로, 손가락으로 누르기 쉽게 보이지 않는 넓은 원을 겹쳐 둡니다
+          <g className={styles.cities}>
+            {points.map((r) => {
+              const p = at(r)
+              const list = byRegion.get(r.code)
+              return (
+                <g
+                  key={r.code}
+                  data-city={r.code}
+                  data-visited={!!list || undefined}
+                  transform={`translate(${p.x} ${p.y})`}
+                  onClick={() => {
+                    if (!dragged()) onSelect(r.code)
+                  }}
+                >
+                  <title>{r.name}</title>
+                  <circle className={styles.cityHit} r={14 * screenK} />
+                  <circle
+                    className={styles.cityDot}
+                    r={list ? dotR * 1.3 : dotR}
+                    style={list && mark === 'fill' ? { fill: regionFill(list, fill) } : undefined}
+                  />
+                  {r === chosen && (
+                    <circle className={styles.chosen} r={dotR * 2.4} data-chosen="" />
+                  )}
+                </g>
+              )
+            })}
+          </g>
+        )}
         <g className={styles.labels}>
           {named.map((r) => {
             const p = spots.get(r.code)
@@ -205,6 +261,18 @@ export function AtlasMap({
   )
 }
 
+/** 범위(지도 좌표)가 여백을 조금 두고 꽉 차 보이는 확대 상태 */
+function focusView(
+  b: { x0: number; y0: number; x1: number; y1: number },
+  w: number,
+  h: number,
+): View {
+  const z = Math.min(Z_MAX, Math.max(1, 0.85 * Math.min(w / (b.x1 - b.x0), h / (b.y1 - b.y0))))
+  const cx = (b.x0 + b.x1) / 2
+  const cy = (b.y0 + b.y1) / 2
+  return clampView({ z, tx: w / 2 - cx * z, ty: h / 2 - cy * z }, w, h)
+}
+
 /** 지도가 화면 밖으로 다 빠져나가지 않도록 옮긴 거리를 막습니다 */
 function clampView(v: View, w: number, h: number): View {
   const z = Math.min(Z_MAX, Math.max(1, v.z))
@@ -220,9 +288,14 @@ function clampView(v: View, w: number, h: number): View {
  * 누르기와 헷갈리지 않도록 조금 움직인 뒤에야 끌기로 보고, 그때 포인터를 붙잡습니다
  * (처음부터 붙잡으면 지역 누르기가 지도 전체 누르기로 바뀝니다).
  */
-function useZoom(ref: RefObject<SVGSVGElement | null>, shape: AtlasShape, enabled: boolean) {
+function useZoom(
+  ref: RefObject<SVGSVGElement | null>,
+  shape: AtlasShape,
+  enabled: boolean,
+  focus: AtlasMapProps['focus'],
+) {
   const { width: w, height: h } = shape
-  const [view, setView] = useState(HOME)
+  const [view, setView] = useState(() => (focus ? focusView(focus, w, h) : HOME))
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const gesture = useRef<{
     start: View

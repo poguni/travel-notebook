@@ -555,8 +555,8 @@ test('여행 표지에서 여행기록에 담기: 장소·사진 위치로 찾�
   await expect(panel.getByRole('checkbox')).toHaveCount(4)
   await expect(panel.getByRole('checkbox', { name: /부산.*장소·사진 2곳/ })).toBeChecked()
   await expect(panel.getByRole('checkbox', { name: /중구.*서울 지도/ })).toBeChecked()
-  // 해외 장소는 세계 지도의 나라로 찾습니다
-  await expect(panel.getByRole('checkbox', { name: /일본.*세계 지도/ })).toBeChecked()
+  // 일본 장소는 일본 지도의 가까운 도시로 찾습니다 (오사카성 → 오사카)
+  await expect(panel.getByRole('checkbox', { name: /오사카.*일본 지도/ })).toBeChecked()
   await page.screenshot({
     path: `test-results/shots/records-${test.info().project.name}-import.png`,
     fullPage: true,
@@ -570,7 +570,7 @@ test('여행 표지에서 여행기록에 담기: 장소·사진 위치로 찾�
   expect(db.tables.tn_visits.map((v) => [v.atlas, v.region_code])).toEqual([
     ['korea', '26'],
     ['seoul', '11140'],
-    ['world', 'JP'],
+    ['japan', '27100'],
   ])
   for (const v of db.tables.tn_visits)
     expect(v).toMatchObject({ trip_id: trip.id, year: 2025, month: 4, day: 3, memo: null })
@@ -614,9 +614,11 @@ test("세계 지도: 우리나라 기록을 '대한민국'으로 올려 세고, 
   expect(db.tables.tn_visits.at(-1)).toMatchObject({ atlas: 'world', region_code: 'SG' })
   await expect(page.getByText('세계 234개 나라·지역 중 2곳')).toBeVisible()
 
-  // 지도에서 일본을 누르면 일본 기록 칸
+  // 지도에서 일본을 누르면 일본 지도로 (도도부현·도시 단위로 기록)
   await clickRegion(page, 'JP')
-  await expect(page.getByRole('heading', { name: '일본', level: 2 })).toBeVisible()
+  await expect(page).toHaveURL(/\/records\/japan$/)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/records\/world/)
   await page.getByRole('button', { name: '핀', exact: true }).click()
   await page.screenshot({
     path: `test-results/shots/records-${test.info().project.name}-world.png`,

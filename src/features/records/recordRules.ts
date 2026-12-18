@@ -9,6 +9,7 @@ export type Visit = Tables<'tn_visits'>
 export const ATLASES = {
   seoul: { label: '서울', unit: '구', total: 25 },
   korea: { label: '우리나라', unit: '시·군', total: 161 },
+  japan: { label: '일본', unit: '도도부현', total: 47 },
   world: { label: '세계', unit: '나라·지역', total: 234 },
 } as const
 export type AtlasName = keyof typeof ATLASES
@@ -156,37 +157,63 @@ export const KOREA_SEOUL = '11'
 /** 세계 지도의 '대한민국' 코드. 우리나라는 시·군 단위로 기록하고, 이 지역은 우리나라 지도로 넘어갑니다. */
 export const WORLD_KOREA = 'KR'
 
+/** 세계 지도의 '일본' 코드. 일본은 도도부현·도시 단위로 기록하고, 이 지역은 일본 지도로 넘어갑니다. */
+export const WORLD_JAPAN = 'JP'
+
 /** 올려 세기: 지도마다 아래 지도의 기록을 모아 보여 주는 지역 */
-const ROLLUPS: Partial<Record<AtlasName, { code: string; from: AtlasName[]; to: AtlasName }>> = {
-  korea: { code: KOREA_SEOUL, from: ['seoul'], to: 'seoul' },
-  world: { code: WORLD_KOREA, from: ['korea', 'seoul'], to: 'korea' },
+const ROLLUPS: Partial<Record<AtlasName, { code: string; from: AtlasName[]; to: AtlasName }[]>> = {
+  korea: [{ code: KOREA_SEOUL, from: ['seoul'], to: 'seoul' }],
+  world: [
+    { code: WORLD_KOREA, from: ['korea', 'seoul'], to: 'korea' },
+    { code: WORLD_JAPAN, from: ['japan'], to: 'japan' },
+  ],
 }
 
 /**
- * 지도에 보일 기록 (올려 세기): 그 지도의 기록에 더해,
- * 우리나라 지도의 '서울'에는 서울 구 기록을, 세계 지도의 '대한민국'에는 우리나라·서울 기록을 모아 보여 줍니다.
+ * 지도에 보일 기록 (올려 세기): 그 지도의 기록에 더해, 우리나라 지도의 '서울'에는 서울 구 기록을,
+ * 세계 지도의 '대한민국'에는 우리나라·서울 기록을, '일본'에는 일본 지도의 기록을 모아 보여 줍니다.
+ * 일본 지도가 생기기 전에 세계 지도의 '일본'에 직접 남긴 기록도 함께 둡니다.
  */
 export function atlasVisits(atlas: AtlasName, visits: Visit[]): Map<string, Visit[]> {
   const byRegion = visitsByRegion(visits.filter((v) => v.atlas === atlas))
-  const up = ROLLUPS[atlas]
-  if (up) {
+  for (const up of ROLLUPS[atlas] ?? []) {
     const below = visits
-      .filter((v) => up.from.includes(v.atlas as AtlasName))
+      .filter(
+        (v) =>
+          up.from.includes(v.atlas as AtlasName) ||
+          (v.atlas === atlas && v.region_code === up.code),
+      )
       .sort(compareVisitsDesc)
     if (below.length) byRegion.set(up.code, below)
   }
   return byRegion
 }
 
+/** 일본 지도에서 도시의 도도부현: 도시 코드(전국지방공공단체코드 5자리)의 앞 두 자리 */
+export function japanPrefOf(code: string): string {
+  return code.slice(0, 2)
+}
+
+/**
+ * 지도의 다녀온 곳 수. 일본 지도는 도도부현으로 셉니다 (도시에 기록해도 그 현 한 곳)
+ */
+export function visitedCount(atlas: AtlasName, byRegion: Map<string, Visit[]>): number {
+  if (atlas !== 'japan') return byRegion.size
+  return new Set([...byRegion.keys()].map(japanPrefOf)).size
+}
+
 /**
  * 지도마다 다녀온 지역 수 (여행기록 화면의 "중 n곳"과 같은 셈, 올려 세기 포함):
- * 서울 구를 기록하면 우리나라의 '서울' 한 곳, 시·군이나 서울 구를 기록하면 세계의 '대한민국' 한 나라로 셉니다.
+ * 서울 구를 기록하면 우리나라의 '서울' 한 곳, 시·군이나 서울 구를 기록하면 세계의 '대한민국' 한 나라,
+ * 일본의 도시나 현을 기록하면 세계의 '일본' 한 나라로 셉니다.
  */
 export function visitedCounts(visits: Visit[]): Record<AtlasName, number> {
+  const count = (atlas: AtlasName) => visitedCount(atlas, atlasVisits(atlas, visits))
   return {
-    seoul: atlasVisits('seoul', visits).size,
-    korea: atlasVisits('korea', visits).size,
-    world: atlasVisits('world', visits).size,
+    seoul: count('seoul'),
+    korea: count('korea'),
+    japan: count('japan'),
+    world: count('world'),
   }
 }
 
@@ -198,12 +225,15 @@ export function visitYears(atlas: AtlasName, visits: Visit[]): number[] {
 }
 
 /**
- * 여행 표지에서 그 여행의 기록 지도로 갈 때 열 지도: 나라 기록이 있으면 세계,
- * 시·군 기록이 있으면 우리나라, 서울 구 기록만 있으면 서울 (올려 세기로 아래 지도의 기록도 함께 보임)
+ * 여행 표지에서 그 여행의 기록 지도로 갈 때 열 지도: 나라 기록이 있거나 일본과 우리나라를 함께 다녔으면 세계,
+ * 일본 기록만 있으면 일본, 시·군 기록이 있으면 우리나라, 서울 구 기록만 있으면 서울
+ * (올려 세기로 아래 지도의 기록도 함께 보임)
  */
 export function tripAtlas(visits: Pick<Visit, 'atlas'>[]): AtlasName {
-  if (visits.some((v) => v.atlas === 'world')) return 'world'
-  if (visits.some((v) => v.atlas === 'korea')) return 'korea'
+  const has = (a: AtlasName) => visits.some((v) => v.atlas === a)
+  if (has('world') || (has('japan') && (has('korea') || has('seoul')))) return 'world'
+  if (has('japan')) return 'japan'
+  if (has('korea')) return 'korea'
   return 'seoul'
 }
 
@@ -214,10 +244,9 @@ export function parseYear(value: string | null): number | null {
   return year >= YEAR_MIN && year <= YEAR_MAX ? year : null
 }
 
-/** 이 지도에서 직접 기록하지 않고 다른 지도로 넘어가는 지역 (우리나라의 서울, 세계의 대한민국) */
+/** 이 지도에서 직접 기록하지 않고 다른 지도로 넘어가는 지역 (우리나라의 서울, 세계의 대한민국·일본) */
 export function linkedAtlas(atlas: AtlasName, code: string): AtlasName | null {
-  const up = ROLLUPS[atlas]
-  return up && up.code === code ? up.to : null
+  return ROLLUPS[atlas]?.find((up) => up.code === code)?.to ?? null
 }
 
 /** 색칠 진하기: 1번 45%, 2번 70%, 3번 이상 100% (파스텔 색도 바탕과 구분되도록) */

@@ -371,6 +371,25 @@
 .labels {
   pointer-events: none;
 }
+/* 일본 지도의 도시 점 */
+.cities g {
+  cursor: pointer;
+}
+.cityHit {
+  fill: transparent;
+}
+.cityDot {
+  fill: var(--paper);
+  stroke: var(--ink-2);
+  stroke-width: 1.2;
+}
+.cities g:hover .cityDot {
+  fill: var(--accent-2-soft);
+}
+.cities g[data-visited] .cityDot {
+  fill: var(--accent-2);
+  stroke: var(--ink);
+}
 .labels text {
   font-size: 11px; /* labelLayout.ts LABEL_FONT과 같게 */
   fill: var(--ink-2);
@@ -495,6 +514,104 @@
 .regionBtn[data-visited] {
   border-left: 4px solid var(--accent);
 }
+/* 일본 지역 목록: 지방 → 도도부현 → 도시 칩 */
+.areaGroup[open] > .prefList {
+  margin-top: 8px;
+}
+.areaSummary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: var(--r);
+  background: var(--paper-alt);
+  cursor: pointer;
+  list-style: none;
+}
+.areaSummary::-webkit-details-marker {
+  display: none;
+}
+.areaSummary::before {
+  content: '▸';
+  color: var(--ink-2);
+}
+.areaGroup[open] > .areaSummary::before {
+  content: '▾';
+}
+.areaTitle {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 16px;
+}
+.areaTitle small {
+  margin-left: 4px;
+  font-family: var(--font-body, inherit);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.prefList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cityChips {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0 0 0 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cityChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  cursor: pointer;
+}
+.cityChip small {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.cityChip[data-visited] {
+  border-color: var(--accent-2);
+  background: var(--accent-2-soft);
+  font-weight: 700;
+}
+/* 일본 지도의 지방 바로가기 (가로로 굴리는 막대) */
+.areaBar {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding: 2px;
+  margin-bottom: 14px;
+}
+.areaBar .yearBtn {
+  white-space: nowrap;
+}
+/* 지역 칸의 같은 현 도시들 */
+.related {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.related h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
 .back {
   align-self: flex-start;
   display: inline-flex;

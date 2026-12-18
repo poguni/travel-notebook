@@ -5,11 +5,15 @@ import { useAtlas, useVisits } from '../records/api'
 import { ATLASES, atlasVisits, visitedCounts, type AtlasName } from '../records/recordRules'
 import styles from './RecordsSummary.module.css'
 
-/** 통계 맨 위 (세계 → 우리나라 → 서울 순서). 세계 단위는 문장이 짧도록 "나라"로 씁니다 */
+/**
+ * 통계 맨 위 (세계 → 우리나라 → 서울 → 일본 순서). 세계 단위는 문장이 짧도록 "나라"로 씁니다.
+ * 일본은 일본 지도에 기록이 있을 때만 보입니다.
+ */
 const ORDER: { atlas: AtlasName; unit: string }[] = [
   { atlas: 'world', unit: '나라' },
   { atlas: 'korea', unit: '시·군' },
   { atlas: 'seoul', unit: '구' },
+  { atlas: 'japan', unit: '도도부현' },
 ]
 
 /**
@@ -34,11 +38,12 @@ export function RecordsSummary() {
 
   const list = visits.data ?? []
   const counts = visitedCounts(list)
+  const order = ORDER.filter((o) => o.atlas !== 'japan' || counts.japan > 0)
   const visitedCountries = atlasVisits('world', list)
   const none = visits.isSuccess && list.length === 0
-  const sentence = ORDER.map(
-    ({ atlas, unit }) => `${ATLASES[atlas].label} ${counts[atlas]}개 ${unit}`,
-  ).join(' · ')
+  const sentence = order
+    .map(({ atlas, unit }) => `${ATLASES[atlas].label} ${counts[atlas]}개 ${unit}`)
+    .join(' · ')
 
   return (
     <section className={styles.card} aria-labelledby={id} aria-busy={visits.isPending}>
@@ -56,7 +61,7 @@ export function RecordsSummary() {
             {/* 큰 숫자 세 덩어리를 화면 낭독기는 한 문장으로 읽습니다 */}
             <p className="sr-only">{sentence}</p>
             <ul className={styles.counts} aria-hidden="true">
-              {ORDER.map(({ atlas, unit }) => {
+              {order.map(({ atlas, unit }) => {
                 const a = ATLASES[atlas]
                 const n = counts[atlas]
                 return (

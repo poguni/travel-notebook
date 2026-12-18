@@ -62,12 +62,14 @@ export async function fetchRegionNames(visits: Tables<'tn_visits'>[]): Promise<R
       const res = await fetch(atlasUrl(name))
       if (!res.ok) throw new Error(`지도 데이터를 받지 못했어요 (${res.status})`)
       const topo = (await res.json()) as AtlasTopology
-      // build-atlas.mjs가 지역마다 code·name을 넣어 둡니다
+      // build-atlas.mjs가 지역마다 code·name을 넣어 둡니다 (일본 지도는 도시 점도)
       const map = new Map(
-        topo.objects.regions.geometries.map((g) => {
-          const { code, name: label } = g.properties as RegionProps
-          return [code, label]
-        }),
+        [...topo.objects.regions.geometries, ...(topo.objects.cities?.geometries ?? [])].map(
+          (g) => {
+            const { code, name: label } = g.properties as RegionProps
+            return [code, label]
+          },
+        ),
       )
       return [name, map] as const
     }),

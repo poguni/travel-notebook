@@ -27,9 +27,11 @@ import {
 } from './api'
 import { AtlasMap } from './AtlasMap'
 import { ImportPanel } from './ImportPanel'
+import { JapanList } from './JapanList'
+import { JAPAN_AREAS, type JapanArea } from './japan'
 import { SaveMapButton } from './SaveMapButton'
 import { YearBar } from './YearBar'
-import type { AtlasRegion } from './atlasGeo'
+import { unionBounds, type AtlasRegion } from './atlasGeo'
 import {
   ATLASES,
   atlasVisits,
@@ -49,6 +51,7 @@ import {
   STICKERS,
   visitDateText,
   visitYears,
+  visitedCount as countVisited,
   type AtlasName,
   type FillColor,
   type Mark,
@@ -89,6 +92,8 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
   if (year != null) keep.year = String(year)
   const keepQuery = Object.keys(keep).length ? `?${new URLSearchParams(keep)}` : ''
   const [query, setQuery] = useState('')
+  /** 일본 지도의 지방 바로가기 (null은 전국) */
+  const [area, setArea] = useState<JapanArea | null>(null)
   /** 열린 양식: 'new'는 새 기록, 그 밖에는 고치는 기록 id */
   const [editing, setEditing] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -249,7 +254,18 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
     }
   }
 
-  const visitedCount = byRegion.size
+  const visitedCount = countVisited(atlas, byRegion)
+  const areaPrefs = JAPAN_AREAS.find((a) => a.key === area)?.prefs as readonly string[] | undefined
+  const focus = areaPrefs
+    ? unionBounds(regions.filter((r) => areaPrefs.includes(r.code)).flatMap((r) => r.bounds ?? []))
+    : null
+  // 지역 칸: 현이면 그 현의 도시들, 도시면 속한 현으로 오갑니다 (일본 지도)
+  const parentRegion = region?.parent ? regions.find((r) => r.code === region.parent) : undefined
+  const cityLinks = region
+    ? regions
+        .filter((r) => r.parent === region.code)
+        .map((r) => ({ code: r.code, name: r.name, count: allByRegion.get(r.code)?.length ?? 0 }))
+    : []
   const progress = progressText(atlas, visitedCount, year)
   const editingVisit = mine.find((v) => v.id === editing) ?? null
 
@@ -304,6 +320,21 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
         </div>
       )}
       {years.length > 0 && <YearBar years={years} year={year} onPick={pickYear} />}
+      {atlas === 'japan' && (
+        <div className={styles.areaBar} role="group" aria-label="지방 바로가기">
+          {[null, ...JAPAN_AREAS.map((a) => a.key)].map((key) => (
+            <button
+              key={key ?? 'all'}
+              type="button"
+              className={styles.yearBtn}
+              aria-pressed={area === key}
+              onClick={() => setArea(key)}
+            >
+              {key ? JAPAN_AREAS.find((a) => a.key === key)!.label : '전국'}
+            </button>
+          ))}
+        </div>
+      )}
       {currentMark === 'fill' && (
         // 색칠을 고르면 색상표를 보여 줍니다. 마우스로 쓰는 넓은 화면에서는 칸을 작게 (DESIGN.md 4.9.6)
         <fieldset className={styles.colors} disabled={fill.isPending} data-compact-targets="">
@@ -332,6 +363,8 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
       <div className={styles.layout}>
         <div ref={mapCardRef} className={styles.mapCard}>
           <AtlasMap
+            key={area ?? 'all'}
+            focus={focus}
             shape={shape.data}
             byRegion={byRegion}
             mark={currentMark}
@@ -378,6 +411,9 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
               visits={regionVisits}
               urls={urls.data ?? {}}
               tripTitle={(id) => trips.find((t) => t.id === id)?.title}
+              parentRegion={parentRegion}
+              cityLinks={cityLinks}
+              onPick={(code) => select(code)}
               onBack={() => select(null)}
               onAdd={() => {
                 setStatus('')
@@ -418,6 +454,16 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
               }}
               onClose={() => openImport(false)}
             />
+          ) : atlas === 'japan' ? (
+            <JapanList
+              onImport={trips.length > 0 ? () => openImport(true) : undefined}
+              regions={regions}
+              byRegion={byRegion}
+              area={area}
+              query={query}
+              onQuery={setQuery}
+              onPick={(code) => select(code)}
+            />
           ) : (
             <RegionList
               onImport={trips.length > 0 ? () => openImport(true) : undefined}
@@ -431,7 +477,15 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
         </section>
       </div>
 
-      {atlas === 'world' ? (
+      {atlas === 'japan' ? (
+        <p className={styles.source}>
+          지도 경계:{' '}
+          <a href="https://www.naturalearthdata.com" target="_blank" rel="noreferrer">
+            Natural Earth
+          </a>{' '}
+          1:10m 도도부현 경계(퍼블릭 도메인). 도시는 점으로만 그렸어요(경계 아님).
+        </p>
+      ) : atlas === 'world' ? (
         <p className={styles.source}>
           지도 경계:{' '}
           <a href="https://www.naturalearthdata.com" target="_blank" rel="noreferrer">
@@ -532,6 +586,9 @@ function RegionPanel({
   visits,
   urls,
   tripTitle,
+  parentRegion,
+  cityLinks,
+  onPick,
   onBack,
   onAdd,
   onEdit,
@@ -541,6 +598,11 @@ function RegionPanel({
   visits: Visit[]
   urls: Record<string, string>
   tripTitle: (id: string) => string | undefined
+  /** 도시면 속한 현 (일본 지도) */
+  parentRegion?: AtlasRegion
+  /** 현이면 그 현의 도시들과 기록 수 (일본 지도) */
+  cityLinks: { code: string; name: string; count: number }[]
+  onPick: (code: string) => void
   onBack: () => void
   onAdd: () => void
   onEdit: (v: Visit) => void
@@ -554,6 +616,31 @@ function RegionPanel({
       </button>
       <h2 className={styles.sideTitle}>{region.name}</h2>
       <p className={ui.hint}>{regionSummary(visits)}</p>
+      {parentRegion && (
+        <button type="button" className={styles.cityChip} onClick={() => onPick(parentRegion.code)}>
+          {parentRegion.name} 보기
+        </button>
+      )}
+      {cityLinks.length > 0 && (
+        <div className={styles.related}>
+          <h3>{region.name}의 도시</h3>
+          <ul className={styles.cityChips} aria-label={`${region.name}의 도시`}>
+            {cityLinks.map((c) => (
+              <li key={c.code}>
+                <button
+                  type="button"
+                  className={styles.cityChip}
+                  data-visited={c.count > 0 || undefined}
+                  onClick={() => onPick(c.code)}
+                >
+                  {c.name}
+                  {c.count > 0 && <small>{c.count}번</small>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {visits.length > 0 && (
         <ul className={styles.visitList}>
           {visits.map((v) => {

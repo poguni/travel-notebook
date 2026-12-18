@@ -1,9 +1,10 @@
 import { geoMercator } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
+import japan from '../../../public/atlas/japan.json'
 import korea from '../../../public/atlas/korea.json'
 import seoul from '../../../public/atlas/seoul.json'
 import world from '../../../public/atlas/world.json'
-import { buildShape, locateRegion, locateSpot, type AtlasTopology } from './atlasGeo'
+import { buildShape, locateRegion, locateSpot, nearCity, type AtlasTopology } from './atlasGeo'
 
 // 여행기록 지도 데이터 (scripts/build-atlas.mjs로 만든 public/atlas/*.json)
 const SEOUL_GU = [
@@ -131,8 +132,9 @@ describe('우리나라 지도의 독도', () => {
 describe('좌표로 지역 찾기', () => {
   const seoulShape = buildShape('seoul', seoul as unknown as AtlasTopology)
   const koreaShape = buildShape('korea', korea as unknown as AtlasTopology)
+  const japanShape = buildShape('japan', japan as unknown as AtlasTopology)
   const worldShape = buildShape('world', world as unknown as AtlasTopology)
-  const shapes = { seoul: seoulShape, korea: koreaShape, world: worldShape }
+  const shapes = { seoul: seoulShape, korea: koreaShape, japan: japanShape, world: worldShape }
   const at = (lng: number, lat: number) => locateSpot(shapes, lng, lat)
 
   it('서울 안이면 서울 지도의 구를 찾는다', () => {
@@ -153,12 +155,28 @@ describe('좌표로 지역 찾기', () => {
   })
 
   it('우리나라 밖이면 세계 지도의 나라를 찾는다', () => {
-    expect(at(135.5023, 34.6937)).toEqual({ atlas: 'world', code: 'JP', name: '일본' }) // 오사카
     expect(locateRegion(koreaShape, 139.6917, 35.6895)).toBeNull() // 도쿄는 우리나라 지도 밖
     expect(at(2.2945, 48.8584)?.name).toBe('프랑스') // 에펠탑
     expect(at(151.2153, -33.8568)?.name).toBe('호주') // 시드니 오페라하우스
     expect(at(-157.8583, 21.3069)?.name).toBe('미국') // 호놀룰루
     expect(at(103.8198, 1.3521)?.name).toBe('싱가포르')
+  })
+
+  it('일본 안이면 가까운 도시 점, 도시에서 멀면 도도부현을 찾는다', () => {
+    expect(at(135.5023, 34.6937)).toEqual({ atlas: 'japan', code: '27100', name: '오사카' }) // 오사카
+    expect(at(139.7006, 35.6896)?.name).toBe('도쿄') // 신주쿠역
+    expect(at(134.0465, 34.3505)?.name).toBe('다카마쓰') // 다카마쓰역
+    expect(at(137.2593, 36.1408)?.name).toBe('다카야마') // 다카야마 진야
+    expect(at(127.6792, 26.2124)?.name).toBe('나하') // 국제거리
+    expect(at(137.6638, 36.5664)).toEqual({ atlas: 'japan', code: '16', name: '도야마현' }) // 구로베 댐
+    expect(at(133.9952, 34.4583)?.name).toBe('나오시마') // 원자료에 섬이 없어도 도시 점으로
+    expect(at(129.4914, 28.3772)?.name).toBe('가고시마현') // 아마미오시마
+  })
+
+  it('독도와 쓰시마 맞은편 부산은 우리나라 지도에서 찾는다', () => {
+    expect(at(131.8696, 37.24)).toEqual({ atlas: 'korea', code: '47940', name: '울릉군' })
+    expect(locateRegion(japanShape, 131.8696, 37.24)).toBeNull()
+    expect(at(129.2902, 34.2045)?.name).toBe('나가사키현') // 쓰시마 이즈하라
   })
 
   it('먼 바다 한가운데는 찾지 않는다', () => {
@@ -209,5 +227,87 @@ describe('세계 지도 데이터', () => {
       expect(r.x).toBeGreaterThanOrEqual(0)
       expect(r.x).toBeLessThanOrEqual(shape.width)
     }
+  })
+})
+
+const PREF_NAMES = [
+  '홋카이도', '아오모리현', '이와테현', '미야기현', '아키타현', '야마가타현', '후쿠시마현', '이바라키현',
+  '도치기현', '군마현', '사이타마현', '지바현', '도쿄도', '가나가와현', '니가타현', '도야마현', '이시카와현',
+  '후쿠이현', '야마나시현', '나가노현', '기후현', '시즈오카현', '아이치현', '미에현', '시가현', '교토부',
+  '오사카부', '효고현', '나라현', '와카야마현', '돗토리현', '시마네현', '오카야마현', '히로시마현',
+  '야마구치현', '도쿠시마현', '가가와현', '에히메현', '고치현', '후쿠오카현', '사가현', '나가사키현',
+  '구마모토현', '오이타현', '미야자키현', '가고시마현', '오키나와현',
+] // prettier-ignore
+
+describe('일본 지도 데이터', () => {
+  const prefs = japan.objects.regions.geometries.map((g) => g.properties)
+  const cities = japan.objects.cities.geometries.map((g) => g.properties)
+  const shape = buildShape('japan', japan as unknown as AtlasTopology)
+
+  it('47개 도도부현이 01~47 코드 순서대로 한글 이름과 함께 들어 있다', () => {
+    const sorted = [...prefs].sort((a, b) => a.code.localeCompare(b.code))
+    expect(sorted.map((p) => p.code)).toEqual(
+      Array.from({ length: 47 }, (_, i) => String(i + 1).padStart(2, '0')),
+    )
+    expect(sorted.map((p) => p.name)).toEqual(PREF_NAMES)
+  })
+
+  it('도시 코드는 겹치지 않는 5자리이고 앞 두 자리가 속한 현 코드다', () => {
+    expect(cities.length).toBeGreaterThanOrEqual(80)
+    expect(new Set(cities.map((c) => c.code)).size).toBe(cities.length)
+    expect(new Set(cities.map((c) => c.name)).size).toBe(cities.length)
+    for (const c of cities) {
+      expect(c.code).toMatch(/^\d{5}$/)
+      expect(c.code.slice(0, 2)).toBe(c.parent)
+    }
+    // 모든 현에 도시가 하나 이상 있습니다
+    expect(new Set(cities.map((c) => c.parent)).size).toBe(47)
+  })
+
+  it('주요 도시와 시코쿠 소도시가 들어 있다', () => {
+    const names = new Set(cities.map((c) => c.name))
+    for (const n of [
+      '도쿄',
+      '요코하마',
+      '오사카',
+      '교토',
+      '나라',
+      '고베',
+      '후쿠오카',
+      '삿포로',
+      '나고야',
+      '다카마쓰',
+      '마쓰야마',
+      '다카야마',
+    ])
+      expect(names).toContain(n)
+  })
+
+  it('도시 점은 모두 속한 현 안(또는 바로 앞 물가)에 있다', () => {
+    // 나오시마는 원자료(1:10m)에 섬이 없어 바다에 점만 찍힙니다 (좌표로 찾기는 도시 점으로 찾음)
+    for (const c of cities.filter((x) => x.code !== '37364'))
+      expect({ city: c.name, pref: locateRegion(shape, c.lx, c.ly) }).toEqual({
+        city: c.name,
+        pref: c.parent,
+      })
+  })
+
+  it('도시 점은 그 도시 자신으로 찾는다 (같은 현의 다른 도시와 헷갈리지 않음)', () => {
+    for (const c of cities) expect(nearCity(shape, c.parent, c.lx, c.ly)).toBe(c.code)
+  })
+
+  it('지도 그림 안에 모든 현과 도시가 들어가고, 오키나와는 왼쪽 아래, 홋카이도는 오른쪽 위다', () => {
+    for (const r of shape.regions) {
+      expect(r.x).toBeGreaterThanOrEqual(0)
+      expect(r.x).toBeLessThanOrEqual(shape.width)
+      expect(r.y).toBeGreaterThanOrEqual(0)
+      expect(r.y).toBeLessThanOrEqual(shape.height)
+    }
+    const at = (code: string) => shape.regions.find((r) => r.code === code)!
+    expect(at('47').x).toBeLessThan(shape.width / 3)
+    expect(at('47').y).toBeGreaterThan((shape.height * 2) / 3)
+    expect(at('01').x).toBeGreaterThan(shape.width / 2)
+    expect(at('01').y).toBeLessThan(shape.height / 3)
+    expect(shape.regions.filter((r) => r.parent)).toHaveLength(cities.length)
   })
 })

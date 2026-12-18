@@ -95,6 +95,7 @@ function ImportList({
   const queryClient = useQueryClient()
   const seoul = useAtlas('seoul')
   const korea = useAtlas('korea')
+  const japan = useAtlas('japan')
   const world = useAtlas('world')
   const points = useTripPoints(trip.id)
   const [unchecked, setUnchecked] = useState<Set<string>>(new Set())
@@ -102,17 +103,17 @@ function ImportList({
   const [error, setError] = useState<string | null>(null)
 
   const found = useMemo(() => {
-    if (!seoul.data || !korea.data || !world.data || !points.data) return null
-    const shapes = { seoul: seoul.data, korea: korea.data, world: world.data }
+    if (!seoul.data || !korea.data || !japan.data || !world.data || !points.data) return null
+    const shapes = { seoul: seoul.data, korea: korea.data, japan: japan.data, world: world.data }
     const spots = points.data.map((p) => locateSpot(shapes, p.lng, p.lat))
     return {
       candidates: importCandidates(spots, visits, trip.id),
       outside: spots.filter((s) => !s).length,
       total: points.data.length,
     }
-  }, [seoul.data, korea.data, world.data, points.data, visits, trip.id])
+  }, [seoul.data, korea.data, japan.data, world.data, points.data, visits, trip.id])
 
-  if (seoul.isError || korea.isError || world.isError || points.isError)
+  if (seoul.isError || korea.isError || japan.isError || world.isError || points.isError)
     return (
       <p className={ui.alert} role="alert">
         여행의 장소를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.
