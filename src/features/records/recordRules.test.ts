@@ -19,6 +19,7 @@ import {
   stampJitter,
   stampYear,
   stickerOf,
+  tripAtlas,
   visitDateText,
   visitsByRegion,
   visitYears,
@@ -135,6 +136,14 @@ describe('표시 방식', () => {
     expect(regionSummary([visit({ year: 2024, month: 5 }), visit({})])).toBe(
       '2번 · 최근 2024년 5월',
     )
+  })
+})
+
+describe('여행 표지에서 기록 지도로', () => {
+  it('나라 기록이 있으면 세계, 시·군이 있으면 우리나라, 서울 구만 있으면 서울 지도를 연다', () => {
+    expect(tripAtlas([{ atlas: 'seoul' }, { atlas: 'world' }, { atlas: 'korea' }])).toBe('world')
+    expect(tripAtlas([{ atlas: 'seoul' }, { atlas: 'korea' }])).toBe('korea')
+    expect(tripAtlas([{ atlas: 'seoul' }])).toBe('seoul')
   })
 })
 

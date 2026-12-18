@@ -7,6 +7,8 @@ import { PageHeader } from '../../components/PageHeader'
 import ui from '../../components/ui.module.css'
 import { dayNumber, nightsLabel, periodLabel, shortDate, today, weekday } from '../../lib/dates'
 import { useSignedUrls } from '../days/api'
+import { useVisits } from '../records/api'
+import { tripAtlas } from '../records/recordRules'
 import { useTrip } from './api'
 import { useRememberTrip } from './rememberTrip'
 import { TripNotFound } from './TripNotFound'
@@ -19,6 +21,7 @@ export function CoverPage() {
   const coverPath = detail.data?.trip.cover_photo_path
   const coverUrl = useSignedUrls(coverPath ? [coverPath] : []).data?.[coverPath ?? '']
   useRememberTrip(detail.data?.trip.id)
+  const visits = useVisits()
 
   if (detail.isPending) return <p role="status">여행을 불러오는 중…</p>
   if (detail.isError)
@@ -33,6 +36,8 @@ export function CoverPage() {
   // 여행 중이면 오늘 쪽을, 아니면 DAY 1을 엽니다
   const openDay = days.find((d) => d.date === todayDate) ?? days[0]
   const period = periodLabel(trip.start_date, trip.end_date)
+  // 이 여행을 연결한 여행기록 (기록 지도 보기 단추)
+  const tripVisits = (visits.data ?? []).filter((v) => v.trip_id === trip.id)
 
   const menu: [string, IconName, string][] = [
     ['날짜별 쪽', 'day', openDay ? `${base}/days/${openDay.date}` : base],
@@ -93,6 +98,11 @@ export function CoverPage() {
               {openDay.date === todayDate
                 ? '오늘 쪽 펼치기'
                 : `DAY ${dayNumber(trip.start_date, openDay.date)} 펼치기`}
+            </Link>
+          )}
+          {tripVisits.length > 0 && (
+            <Link to={`/records/${tripAtlas(tripVisits)}?trip=${trip.id}`} className={ui.btnGhost}>
+              <Icon name="records" />이 여행의 기록 지도 (기록 {tripVisits.length}개)
             </Link>
           )}
           {/* 여행기록 지도로 이 여행의 장소·사진 위치를 불러옵니다 (PRD 4.17) */}

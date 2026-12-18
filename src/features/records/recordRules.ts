@@ -197,6 +197,16 @@ export function visitYears(atlas: AtlasName, visits: Visit[]): number[] {
   return [...years].sort((a, b) => a - b)
 }
 
+/**
+ * 여행 표지에서 그 여행의 기록 지도로 갈 때 열 지도: 나라 기록이 있으면 세계,
+ * 시·군 기록이 있으면 우리나라, 서울 구 기록만 있으면 서울 (올려 세기로 아래 지도의 기록도 함께 보임)
+ */
+export function tripAtlas(visits: Pick<Visit, 'atlas'>[]): AtlasName {
+  if (visits.some((v) => v.atlas === 'world')) return 'world'
+  if (visits.some((v) => v.atlas === 'korea')) return 'korea'
+  return 'seoul'
+}
+
 /** 주소의 ?year= 값. 기록할 수 있는 범위의 네 자리 연도만 받고, 그 밖에는 '전체'(null) */
 export function parseYear(value: string | null): number | null {
   if (!value || !/^\d{4}$/.test(value)) return null

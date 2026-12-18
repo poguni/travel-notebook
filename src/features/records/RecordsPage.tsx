@@ -81,7 +81,13 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
   const importing = params.get('import')
   /** 연도별 보기에서 고른 해 (?year=, 없으면 전체). 지도 탭을 바꿔도 이어집니다 */
   const year = parseYear(params.get('year'))
-  const yearQuery = year == null ? '' : `?year=${year}`
+  /** 여행 표지에서 들어온 여행 (?trip=여행 id): 그 여행의 기록만 봅니다 */
+  const tripId = params.get('trip')
+  /** 지도 탭·지역을 오가도 이어 가는 주소 값 */
+  const keep: Record<string, string> = {}
+  if (tripId) keep.trip = tripId
+  if (year != null) keep.year = String(year)
+  const keepQuery = Object.keys(keep).length ? `?${new URLSearchParams(keep)}` : ''
   const [query, setQuery] = useState('')
   /** 열린 양식: 'new'는 새 기록, 그 밖에는 고치는 기록 id */
   const [editing, setEditing] = useState<string | null>(null)
@@ -98,24 +104,24 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
   )
   /** 지역 칸에는 해와 상관없이 그 지역의 기록을 모두 보여 줍니다 (고치고 더하는 곳) */
   const allByRegion = useMemo(() => atlasVisits(atlas, visits.data ?? []), [visits.data, atlas])
-  /** 지도·지역 목록·셈에는 고른 해의 기록만 */
-  const byRegion = useMemo(
-    () =>
-      year == null
-        ? allByRegion
-        : atlasVisits(
-            atlas,
-            (visits.data ?? []).filter((v) => v.year === year),
-          ),
-    [allByRegion, visits.data, atlas, year],
+  /** 여행 하나를 고르면 그 여행의 기록만 */
+  const scoped = useMemo(
+    () => (tripId ? (visits.data ?? []).filter((v) => v.trip_id === tripId) : (visits.data ?? [])),
+    [visits.data, tripId],
   )
-  const years = useMemo(() => visitYears(atlas, visits.data ?? []), [visits.data, atlas])
+  /** 지도·지역 목록·셈에는 고른 여행·해의 기록만 */
+  const byRegion = useMemo(
+    () => atlasVisits(atlas, year == null ? scoped : scoped.filter((v) => v.year === year)),
+    [scoped, atlas, year],
+  )
+  const years = useMemo(() => visitYears(atlas, scoped), [scoped, atlas])
   const regions = shape.data?.regions ?? []
   const region = regions.find((r) => r.code === selected) ?? null
   const regionVisits = (region && allByRegion.get(region.code)) || []
   const thumbs = regionVisits.flatMap((v) => (v.thumb_path ? [v.thumb_path] : []))
   const urls = useSignedUrls(thumbs)
   const trips = shelf.data ?? []
+  const tripTitle = tripId ? trips.find((t) => t.id === tripId)?.title : undefined
   const currentMark = mark.data ?? DEFAULT_MARK
   const currentFill = fill.data ?? DEFAULT_FILL
 
@@ -142,21 +148,27 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
 
   // 우리나라 지도의 '서울'은 서울 지도에서 구 단위로 기록합니다
   const linked = selected ? linkedAtlas(atlas, selected) : null
-  if (linked) return <Navigate to={`/records/${linked}${yearQuery}`} replace />
+  if (linked) return <Navigate to={`/records/${linked}${keepQuery}`} replace />
 
   function select(code: string | null) {
     const to = code ? linkedAtlas(atlas, code) : null
-    if (to) return void navigate(`/records/${to}${yearQuery}`)
+    if (to) return void navigate(`/records/${to}${keepQuery}`)
     setEditing(null)
     setError(null)
     setStatus('')
-    setParams(withYear(code ? { region: code } : {}), { replace: true })
+    setParams(withKeep(code ? { region: code } : {}), { replace: true })
     if (code) requestAnimationFrame(() => panelRef.current?.focus())
   }
 
-  /** 주소 값을 바꿀 때 고른 해는 그대로 둡니다 */
-  function withYear(next: Record<string, string>): Record<string, string> {
-    return year == null ? next : { ...next, year: String(year) }
+  /** 주소 값을 바꿀 때 고른 여행·해는 그대로 둡니다 */
+  function withKeep(next: Record<string, string>): Record<string, string> {
+    return { ...next, ...keep }
+  }
+
+  function leaveTrip() {
+    const p = new URLSearchParams(params)
+    p.delete('trip')
+    setParams(p, { replace: true })
   }
 
   function pickYear(next: number | null) {
@@ -169,7 +181,7 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
   function openImport(open: boolean) {
     setError(null)
     setStatus('')
-    setParams(withYear(open ? { import: 'new' } : {}), { replace: true })
+    setParams(withKeep(open ? { import: 'new' } : {}), { replace: true })
     requestAnimationFrame(() => panelRef.current?.focus())
   }
 
@@ -246,7 +258,7 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
       {header}
       <nav className={styles.tabs} aria-label="지도 고르기">
         {(Object.keys(ATLASES) as AtlasName[]).map((name) => (
-          <NavLink key={name} to={`/records/${name}${yearQuery}`} className={styles.tab}>
+          <NavLink key={name} to={`/records/${name}${keepQuery}`} className={styles.tab}>
             {ATLASES[name].label}
           </NavLink>
         ))}
@@ -271,6 +283,26 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
           ))}
         </div>
       </div>
+      {tripId && (
+        <div className={styles.tripBanner}>
+          <p>
+            <Icon name="shelf" size={18} />
+            <span>
+              <b>{tripTitle ?? '이 여행'}</b>의 기록만 보는 중
+            </span>
+          </p>
+          <div className={styles.tripBannerActions}>
+            {tripTitle && (
+              <Link to={`/trips/${tripId}`} className={ui.btnGhost}>
+                수첩 펼치기
+              </Link>
+            )}
+            <button type="button" className={ui.btnGhost} onClick={leaveTrip}>
+              모든 기록 보기
+            </button>
+          </div>
+        </div>
+      )}
       {years.length > 0 && <YearBar years={years} year={year} onPick={pickYear} />}
       {currentMark === 'fill' && (
         // 색칠을 고르면 색상표를 보여 줍니다. 마우스로 쓰는 넓은 화면에서는 칸을 작게 (DESIGN.md 4.9.6)
@@ -312,9 +344,11 @@ function AtlasView({ atlas }: { atlas: AtlasName }) {
           />
           {visitedCount === 0 && (
             <p className={styles.empty}>
-              {year == null
-                ? '아직 다녀온 곳을 적지 않았어요. 지도에서 지역을 눌러 보세요.'
-                : `${year}년에 이 지도에 남긴 기록이 없어요.`}
+              {tripId
+                ? `이 여행${year == null ? '' : `의 ${year}년`}에는 이 지도에 남긴 기록이 없어요.`
+                : year == null
+                  ? '아직 다녀온 곳을 적지 않았어요. 지도에서 지역을 눌러 보세요.'
+                  : `${year}년에 이 지도에 남긴 기록이 없어요.`}
             </p>
           )}
           <SaveMapButton atlas={atlas} year={year} boxRef={mapCardRef} />
