@@ -14,7 +14,8 @@ import { usePrintDays } from '../print/api'
 import { useTrip } from '../trips/api'
 import { useRememberTrip } from '../trips/rememberTrip'
 import { TripNotFound } from '../trips/TripNotFound'
-import { CARD_H, CARD_W, drawCard } from './drawCard'
+import { CARD_H, CARD_W, drawCard, MAP_H, MAP_PAD, MAP_W } from './drawCard'
+import { loadBackdrop } from './routeMap'
 import { cardFileName, defaultPhotos, MAX_PHOTOS, togglePhoto, weatherCounts } from './summaryRules'
 import styles from './SummaryPage.module.css'
 
@@ -91,6 +92,8 @@ function SummaryCard({ title, period, destination, days, places, expenses }: Sum
   const allPhotos = days.flatMap((d) => d.photos)
   const [picked, setPicked] = useState<string[]>(() => defaultPhotos(days.map((d) => d.photos)))
   const [drawn, setDrawn] = useState(false)
+  /** 동선 바탕으로 쓴 지도 (테스트·확인용) */
+  const [mapKind, setMapKind] = useState<'osm' | 'atlas' | 'none'>('none')
   const [message, setMessage] = useState<string | null>(null)
 
   const urls = useSignedUrls(allPhotos.map((p) => p.thumb_path))
@@ -138,10 +141,12 @@ function SummaryCard({ title, period, destination, days, places, expenses }: Sum
     // 테마 글꼴과 사진이 준비된 뒤에 그립니다 (테마를 바꾸면 그 색과 글꼴로 다시 그림)
     void Promise.all([
       document.fonts.ready,
+      loadBackdrop(data.route, MAP_W, MAP_H, MAP_PAD),
       ...(photoKey === '-' ? [] : photoKey.split('|')).map((u) => loadImage(u || undefined)),
-    ]).then(([, ...imgs]) => {
+    ]).then(([, backdrop, ...imgs]) => {
       if (!alive || !canvas.current) return
-      drawCard(canvas.current, { ...data, photos: imgs as (HTMLImageElement | null)[] })
+      drawCard(canvas.current, { ...data, backdrop, photos: imgs as (HTMLImageElement | null)[] })
+      setMapKind(backdrop?.kind ?? 'none')
       setDrawn(true)
     })
     return () => {
@@ -186,6 +191,7 @@ function SummaryCard({ title, period, destination, days, places, expenses }: Sum
           width={CARD_W}
           height={CARD_H}
           className={styles.canvas}
+          data-map={mapKind}
           role="img"
           aria-label={summary}
         />

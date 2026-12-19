@@ -1,5 +1,6 @@
 import { ICON_PATHS } from '../../components/icons/iconPaths'
 import type { Weather } from '../days/dayRules'
+import type { Backdrop } from './routeMap'
 import { fitRoute } from './summaryRules'
 
 // 여행 한 장 요약 카드 그리기: 1080 × 1350 (스마트폰 사진첩·SNS에 맞는 4:5).
@@ -18,6 +19,8 @@ export interface CardData {
   photos: (HTMLImageElement | null)[]
   /** 여행 전체 동선 (날짜·방문 순서대로) */
   route: { lat: number; lng: number }[]
+  /** 동선 바탕 지도 (없으면 모눈) */
+  backdrop: Backdrop | null
   total: string
   expenseCount: number
   weathers: { code: Weather; name: string; n: number }[]
@@ -121,77 +124,112 @@ function drawIcon(
   ctx.restore()
 }
 
-function drawRoute(
-  ctx: CanvasRenderingContext2D,
-  t: Theme,
-  data: CardData,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-) {
+/** 동선 지도 칸 크기 (바탕 지도도 이 크기로 받습니다) */
+export const MAP_W = 560
+export const MAP_H = 560
+export const MAP_PAD = 60
+
+/** 바탕 지도가 없을 때(위치 없음·지도 못 받음)의 모눈 */
+function drawGrid(ctx: CanvasRenderingContext2D, t: Theme) {
   ctx.fillStyle = t.paperAlt
-  roundRect(ctx, x, y, w, h, 16)
-  ctx.fill()
+  ctx.fillRect(0, 0, MAP_W, MAP_H)
   ctx.strokeStyle = t.line
-  ctx.lineWidth = 2
-  ctx.stroke()
-  // 모눈 (지도 느낌)
-  ctx.save()
-  roundRect(ctx, x, y, w, h, 16)
-  ctx.clip()
   ctx.globalAlpha = 0.5
   ctx.lineWidth = 1
-  for (let gx = x + 40; gx < x + w; gx += 40) {
+  for (let g = 40; g < MAP_W; g += 40) {
     ctx.beginPath()
-    ctx.moveTo(gx, y)
-    ctx.lineTo(gx, y + h)
+    ctx.moveTo(g, 0)
+    ctx.lineTo(g, MAP_H)
+    ctx.moveTo(0, g)
+    ctx.lineTo(MAP_W, g)
     ctx.stroke()
   }
-  for (let gy = y + 40; gy < y + h; gy += 40) {
-    ctx.beginPath()
-    ctx.moveTo(x, gy)
-    ctx.lineTo(x + w, gy)
-    ctx.stroke()
-  }
-  ctx.restore()
+  ctx.globalAlpha = 1
+}
 
+/** 글자 뒤에 종이색 띠를 깔아 지도 위에서도 읽히게 합니다 */
+function chip(
+  ctx: CanvasRenderingContext2D,
+  t: Theme,
+  text: string,
+  x: number,
+  y: number,
+  size: number,
+  alignRight = false,
+) {
+  ctx.font = `600 ${size}px ${t.body}`
+  const w = ctx.measureText(text).width + size
+  const left = alignRight ? x - w : x
+  ctx.fillStyle = t.paper
+  ctx.globalAlpha = 0.9
+  roundRect(ctx, left, y, w, size * 1.6, size * 0.4)
+  ctx.fill()
+  ctx.globalAlpha = 1
   ctx.fillStyle = t.ink2
-  ctx.font = `600 26px ${t.body}`
+  ctx.textBaseline = 'middle'
+  ctx.fillText(text, left + size / 2, y + size * 0.8)
   ctx.textBaseline = 'top'
-  ctx.fillText('여행 동선', x + 24, y + 22)
+}
 
-  const top = y + 64
-  const pts = fitRoute(data.route, w, h - 64, 44).map((p) => ({ x: x + p.x, y: top + p.y }))
+function drawRoute(ctx: CanvasRenderingContext2D, t: Theme, data: CardData, x: number, y: number) {
+  ctx.save()
+  ctx.translate(x, y)
+  roundRect(ctx, 0, 0, MAP_W, MAP_H, 16)
+  ctx.clip()
+  const map = data.backdrop
+  if (map) map.draw(ctx, { land: t.paperAlt, sea: t.paper, line: t.line })
+  else drawGrid(ctx, t)
+
+  const pts = map ? data.route.map(map.project) : fitRoute(data.route, MAP_W, MAP_H, MAP_PAD)
   if (pts.length === 0) {
     ctx.fillStyle = t.ink2
     ctx.font = `400 26px ${t.body}`
     ctx.textAlign = 'center'
-    ctx.fillText('위치를 적은 장소가 없어요', x + w / 2, y + h / 2)
+    ctx.fillText('위치를 적은 장소가 없어요', MAP_W / 2, MAP_H / 2)
     ctx.textAlign = 'left'
-    return
   }
   if (pts.length > 1) {
-    ctx.strokeStyle = t.accent
-    ctx.lineWidth = 5
+    // 흰 테두리를 먼저 그려 지도 위에서도 점선이 보이게
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
-    ctx.setLineDash([2, 14])
+    ctx.strokeStyle = t.paper
+    ctx.lineWidth = 10
     ctx.beginPath()
     pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))
     ctx.stroke()
+    ctx.strokeStyle = t.accent
+    ctx.lineWidth = 5
+    ctx.setLineDash([2, 12])
+    ctx.stroke()
     ctx.setLineDash([])
   }
+  // 방문 순서 번호 핀 (마지막 장소는 강조색). 겹치면 나중 번호가 위에 옵니다
   pts.forEach((p, i) => {
-    const end = i === 0 || i === pts.length - 1
+    const last = i === pts.length - 1
     ctx.beginPath()
-    ctx.arc(p.x, p.y, end ? 13 : 8, 0, Math.PI * 2)
-    ctx.fillStyle = i === pts.length - 1 ? t.accent : end ? t.ink : t.paper
+    ctx.arc(p.x, p.y, 17, 0, Math.PI * 2)
+    ctx.fillStyle = last ? t.accent : t.ink
     ctx.fill()
     ctx.lineWidth = 4
-    ctx.strokeStyle = i === pts.length - 1 ? t.accent : t.ink
+    ctx.strokeStyle = t.paper
     ctx.stroke()
+    ctx.fillStyle = t.paper
+    ctx.font = `700 ${i + 1 >= 10 ? 15 : 18}px ${t.body}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(String(i + 1), p.x, p.y + 1)
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'top'
   })
+
+  chip(ctx, t, '여행 동선', 16, 16, 24)
+  if (map?.credit) chip(ctx, t, map.credit, MAP_W - 10, MAP_H - 34, 14, true)
+  ctx.restore()
+
+  ctx.strokeStyle = t.line
+  ctx.lineWidth = 2
+  roundRect(ctx, x, y, MAP_W, MAP_H, 16)
+  ctx.stroke()
 }
 
 export function drawCard(canvas: HTMLCanvasElement, data: CardData): void {
@@ -241,9 +279,9 @@ export function drawCard(canvas: HTMLCanvasElement, data: CardData): void {
 
   // 동선 지도 (왼쪽)와 숫자 (오른쪽)
   const boxTop = photoTop + photoH + 40
-  const boxH = 560
-  const mapW = 560
-  drawRoute(ctx, t, data, PAD, boxTop, mapW, boxH)
+  const boxH = MAP_H
+  const mapW = MAP_W
+  drawRoute(ctx, t, data, PAD, boxTop)
 
   const sx = PAD + mapW + 40
   const sw = CARD_W - PAD - sx

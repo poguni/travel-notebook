@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { FAKE_USER, loginAsFakeUser } from './fakeAuth'
 import { seedTrip, type FakeDb } from './fakeDb'
 
@@ -7,6 +7,26 @@ import { seedTrip, type FakeDb } from './fakeDb'
 
 const DATES = ['2026-10-14', '2026-10-15', '2026-10-16', '2026-10-17']
 const COLORS = ['#e07a5f', '#3d85c6', '#81b29a', '#f2cc8f', '#6d597a']
+/** 바탕 지도 타일 대신 쓰는 1px 그림 (실제 OpenStreetMap처럼 다른 주소에서 그려도 되게 허용) */
+const TILE = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  'base64',
+)
+const tiles: string[] = []
+async function serveTiles(page: Page, ok: boolean) {
+  tiles.length = 0
+  await page.route('https://tile.openstreetmap.org/**', (route, req) => {
+    tiles.push(new URL(req.url()).pathname)
+    return ok
+      ? route.fulfill({
+          contentType: 'image/png',
+          headers: { 'access-control-allow-origin': '*' },
+          body: TILE,
+        })
+      : route.abort()
+  })
+}
+
 const svg = (color: string) =>
   Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="${color}"/></svg>`,
@@ -98,6 +118,7 @@ test('여행 표지에서 한 장 요약으로 가면 사진·동선·경비·�
   page,
 }) => {
   const { db } = await loginAsFakeUser(page)
+  await serveTiles(page, true)
   const id = seed(db)
   await page.goto(`/trips/${id}`)
   await page.getByRole('link', { name: '한 장 요약' }).click()
@@ -110,6 +131,10 @@ test('여행 표지에서 한 장 요약으로 가면 사진·동선·경비·�
   await expect(card).toHaveAttribute('aria-label', /맑음 2일, 비 1일/)
   await expect(card).toHaveAttribute('aria-label', /장소 4곳/)
   await expect(page.getByRole('status').filter({ hasText: '카드를 그리는 중' })).toHaveCount(0)
+  // 동선 바탕은 OpenStreetMap 지도 (오사카·교토가 함께 들어오는 확대 단계의 타일)
+  await expect(card).toHaveAttribute('data-map', 'osm')
+  expect(tiles.length).toBeGreaterThan(0)
+  expect(tiles.every((t) => /^\/(9|10|11)\//.test(t))).toBe(true)
 
   // 처음 고른 사진: 여행 처음·가운데·끝 (첫날·셋째 날·넷째 날)
   const picker = page.getByRole('region', { name: /대표 사진 고르기/ })
@@ -162,5 +187,15 @@ test('사진·장소·경비가 없어도 카드를 그린다', async ({ page })
   await expect(
     page.getByRole('img', { name: /총 경비 0원. 날씨 기록 없음. 장소 0곳/ }),
   ).toBeVisible()
+  await expect(page.getByRole('button', { name: '이미지로 저장' })).toBeEnabled()
+})
+
+test('지도 타일을 받지 못하면 앱에 있는 경계 지도를 바탕으로 동선을 그린다', async ({ page }) => {
+  const { db } = await loginAsFakeUser(page)
+  await serveTiles(page, false)
+  const id = seed(db)
+  await page.goto(`/trips/${id}/summary`)
+  const card = page.getByRole('img', { name: /한 장 요약/ })
+  await expect(card).toHaveAttribute('data-map', 'atlas')
   await expect(page.getByRole('button', { name: '이미지로 저장' })).toBeEnabled()
 })
