@@ -161,3 +161,8 @@
   outline: 3px solid var(--accent-2);
   outline-offset: 2px;
 }
+
+/* 오늘 환율 불러오기: 환율 칸 바로 아래 */
+.rateButton {
+  align-self: flex-start;
+}

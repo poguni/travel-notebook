@@ -5,6 +5,7 @@ import { Stamp } from '../../components/stamps/Stamp'
 import { TextField } from '../../components/TextField'
 import ui from '../../components/ui.module.css'
 import { dayCount, isDateString, periodLabel } from '../../lib/dates'
+import { fetchRateToKrw, RATE_SOURCE } from '../../lib/exchangeRate'
 import {
   COVER_COLORS,
   CURRENCIES,
@@ -46,12 +47,33 @@ export function TripForm({
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const rateId = useId()
+  // 오늘 환율 불러오기 (누를 때만 묻습니다. 고를 통화가 바뀌면 안내를 지움)
+  const [rateBusy, setRateBusy] = useState(false)
+  const [rateNote, setRateNote] = useState<{ code: string; text: string } | null>(null)
   const currencyId = useId()
   const photoLimitId = useId()
   const lineLimitId = useId()
 
   const set = <K extends keyof TripFormValues>(key: K, value: TripFormValues[K]) =>
     setV((prev) => ({ ...prev, [key]: value }))
+
+  async function loadRate() {
+    const code = v.currencyCode
+    setRateBusy(true)
+    setRateNote(null)
+    try {
+      const rate = await fetchRateToKrw(code)
+      set('exchangeRate', String(rate))
+      setRateNote({
+        code,
+        text: `오늘 환율을 채웠어요 (출처: ${RATE_SOURCE}, 하루 한 번 바뀌어요).`,
+      })
+    } catch {
+      setRateNote({ code, text: '환율을 불러오지 못했어요. 직접 적어 주세요.' })
+    } finally {
+      setRateBusy(false)
+    }
+  }
 
   const validPeriod =
     isDateString(v.startDate) && isDateString(v.endDate) && v.endDate >= v.startDate
@@ -300,6 +322,19 @@ export function TripForm({
                   value={v.exchangeRate}
                   onChange={(e) => set('exchangeRate', e.target.value)}
                 />
+                <button
+                  type="button"
+                  className={`${ui.btnGhost} ${styles.rateButton}`}
+                  onClick={loadRate}
+                  disabled={rateBusy}
+                >
+                  {rateBusy ? '불러오는 중…' : '오늘 환율 불러오기'}
+                </button>
+                {rateNote?.code === v.currencyCode && (
+                  <p className={ui.hint} role="status">
+                    {rateNote.text}
+                  </p>
+                )}
               </div>
             )}
           </div>

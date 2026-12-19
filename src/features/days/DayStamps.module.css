@@ -104,3 +104,47 @@
     text-align: left;
   }
 }
+
+/* 그날 날씨 찾아보기 (제안만, 자동으로 찍지 않음) */
+.hint {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 10px;
+  font-size: 13px;
+}
+.hintText {
+  margin: 0;
+  color: var(--ink-2);
+}
+.hintSource {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.hintButton {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hintButton:hover {
+  background: var(--paper-alt);
+}
+/* 마우스 화면은 도장 단추처럼 34px (손가락 화면은 44px) */
+@media (min-width: 1024px) and (pointer: fine) {
+  .hintButton {
+    min-height: 34px;
+  }
+}
+@media (max-width: 639px) {
+  .hint {
+    justify-content: flex-start;
+  }
+}

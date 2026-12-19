@@ -242,7 +242,7 @@ function DaySpread({ trip, dates, date, turn, onPrev, onNext }: DaySpreadProps) 
             <span className={styles.dayBig}>DAY {n}</span>
             <span className={styles.dayDate}>{longDate(date)}</span>
           </div>
-          <DayStamps day={row} />
+          <DayStamps day={row} destination={trip.destination} />
         </div>
         <PhotoSection trip={trip} day={row} photos={photos} />
         <DecorLayer
