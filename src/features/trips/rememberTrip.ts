@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
+import { rememberRecentTrip } from '../../app/offlineCache'
 import { useAuth } from '../auth/AuthContext'
 import { saveLastTripId, settingsKeys } from '../settings/api'
 
@@ -32,6 +33,11 @@ export function useRememberTrip(tripId: string | undefined, date?: string) {
       // 저장소를 쓸 수 없는 브라우저(사생활 보호 모드 등)는 DAY 1로 엽니다
     }
   }, [tripId, date])
+
+  useEffect(() => {
+    // 최근 연 여행은 인터넷 없이도 읽을 수 있게 기기에 남깁니다 (app/offlineCache.ts)
+    if (tripId) rememberRecentTrip(tripId)
+  }, [tripId])
 
   useEffect(() => {
     if (!tripId || !userId) return

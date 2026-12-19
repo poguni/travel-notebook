@@ -1,0 +1,23 @@
+{
+  "name": "여행 수첩",
+  "short_name": "여행 수첩",
+  "description": "하루 사진 세 장과 세 줄 기록으로 남기는 여행 수첩",
+  "lang": "ko",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8f2e4",
+  "theme_color": "#a8432c",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
