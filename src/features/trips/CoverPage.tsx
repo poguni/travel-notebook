@@ -115,6 +115,11 @@ export function CoverPage() {
               <Icon name="records" />
               여행기록에 담기
             </Link>
+            {/* 표지와 날짜별 쪽을 A5 종이로 인쇄하거나 PDF로 저장 (PRD F-16) */}
+            <Link to={`${base}/print`} className={ui.btnGhost}>
+              <Icon name="print" />
+              수첩 인쇄·PDF
+            </Link>
           </div>
         </div>
       </section>

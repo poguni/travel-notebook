@@ -1,0 +1,341 @@
+/* 수첩 인쇄 (PRD F-16): A5 종이(148 × 210mm)를 화면에서 미리 보고 그대로 인쇄합니다.
+   색·글꼴·모서리는 테마 토큰만 쓰므로 지금 테마의 모양으로 나옵니다. */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 24px 16px 48px;
+}
+
+/* ───────── 화면에만 보이는 안내 줄 ───────── */
+.toolbar {
+  width: min(100%, 148mm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.title {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 26px;
+}
+.help,
+.count {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-2);
+  line-height: 1.6;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 700;
+}
+.check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
+/* ───────── 종이 ───────── */
+.sheets {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+.sheet {
+  position: relative;
+  width: 148mm;
+  height: 210mm;
+  overflow: hidden;
+  padding: 12mm 12mm 11mm;
+  display: flex;
+  flex-direction: column;
+  gap: 5mm;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 10.5pt;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+  /* 인쇄해도 테마 배경색·무늬가 빠지지 않게 */
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.sheet * {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+:global([data-theme='paper']) .sheet {
+  background-image: linear-gradient(#ece2cb 1px, transparent 1px);
+  background-size: 100% 8mm;
+}
+:global([data-theme='voyage']) .sheet {
+  background-image: radial-gradient(var(--line) 0.6px, transparent 0.6px);
+  background-size: 6mm 6mm;
+}
+:global([data-theme='mallang']) .sheet {
+  background-image: radial-gradient(var(--accent-soft) 1.2px, transparent 1.2px);
+  background-size: 7mm 7mm;
+}
+
+/* 표지 */
+.coverSheet {
+  justify-content: center;
+  align-items: center;
+  gap: 10mm;
+  text-align: center;
+}
+.book {
+  width: 92mm;
+  height: 120mm;
+}
+.probe {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.coverText {
+  display: flex;
+  flex-direction: column;
+  gap: 2mm;
+}
+.coverText p {
+  margin: 0;
+  color: var(--ink-2);
+}
+.coverTitle {
+  margin: 0 0 1mm;
+  font-family: var(--font-head);
+  font-size: 20pt;
+  line-height: 1.25;
+  color: var(--ink);
+}
+:global([data-theme='voyage']) .coverTitle {
+  font-family: var(--font-code);
+}
+.coverMeta {
+  margin-top: 2mm !important;
+  font-size: 9pt;
+}
+
+/* 날짜별 쪽: 위는 사진 쪽, 아래는 기록 쪽. 사진이 없는 날은 기록이 날짜 바로 아래에 옵니다 */
+.photoPart {
+  position: relative;
+  flex: none;
+  min-height: 30mm;
+  display: flex;
+  flex-direction: column;
+  gap: 4mm;
+}
+.photoPart:has(.photos) {
+  flex: 1 1 auto;
+}
+.recordPart {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3mm;
+}
+.dayHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 4mm;
+}
+.dayBig {
+  display: block;
+  font-family: var(--font-head);
+  font-size: 24pt;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent);
+}
+:global([data-theme='voyage']) .dayBig {
+  font-family: var(--font-code);
+}
+.dayDate {
+  display: block;
+  margin-top: 1.5mm;
+  font-size: 9.5pt;
+  color: var(--ink-2);
+}
+.marks {
+  margin: 0;
+  display: flex;
+  gap: 3mm;
+  font-size: 9pt;
+  color: var(--ink-2);
+}
+.marks span {
+  display: inline-flex;
+  align-items: center;
+  gap: 1mm;
+}
+.marks svg {
+  color: var(--accent);
+}
+
+/* 사진: 사진 쪽 남은 높이를 모두 쓰는 격자. 장수가 홀수면 첫 장을 두 칸 너비로 크게 */
+.photos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 4mm;
+}
+.photos[data-count='1'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.photos[data-count='3'] .photo:first-child,
+.photos[data-count='5'] .photo:first-child {
+  grid-column: 1 / span 2;
+}
+.photos[data-count='7'],
+.photos[data-count='8'],
+.photos[data-count='9'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.photos[data-count='7'] .photo:first-child {
+  grid-column: 1 / span 3;
+}
+.photos[data-count='8'] .photo:first-child {
+  grid-column: 1 / span 2;
+}
+.photo {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1mm;
+}
+.frame {
+  flex: 1 1 0;
+  min-height: 0;
+  background: var(--paper-alt);
+  overflow: hidden;
+}
+.frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* 종이 수첩: 흰 폴라로이드 테두리 / 항공 여행: 둥근 모서리 / 말랑 깜찍: 굵은 테두리 */
+:global([data-theme='paper']) .frame {
+  border: 2.5mm solid #ffffff;
+  box-shadow: 0 1px 3px rgba(60, 40, 20, 0.3);
+}
+:global([data-theme='voyage']) .frame {
+  border-radius: 3mm;
+}
+:global([data-theme='mallang']) .frame {
+  border: 2px solid var(--ink);
+  border-radius: 4mm;
+}
+.caption {
+  flex: none;
+  margin: 0;
+  font-size: 8.5pt;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 세 줄 기록 */
+.lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.line {
+  display: flex;
+  align-items: flex-end;
+  gap: 3mm;
+  min-height: 8mm;
+  padding: 1mm 0;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.45;
+}
+.lineNo {
+  flex: none;
+  font-family: var(--font-head);
+  font-weight: 700;
+  color: var(--accent);
+}
+.foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4mm;
+  min-height: 0;
+}
+.ticket {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 96mm;
+  zoom: 0.8;
+}
+.foot > :last-child:not(.ticket) {
+  margin-left: auto;
+  zoom: 0.8;
+}
+
+/* 좁은 화면에서는 종이를 줄여 보여 줍니다 (인쇄 크기는 그대로) */
+@media screen and (max-width: 640px) {
+  .sheets {
+    zoom: 0.6;
+  }
+}
+
+@media print {
+  :global(html),
+  :global(body) {
+    background: none !important;
+  }
+  .wrap {
+    display: block;
+    padding: 0;
+  }
+  .toolbar {
+    display: none;
+  }
+  .sheets {
+    display: block;
+    zoom: 1;
+  }
+  .sheet {
+    box-shadow: none;
+    break-after: page;
+  }
+  .sheet:last-child {
+    break-after: auto;
+  }
+}

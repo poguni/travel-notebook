@@ -29,6 +29,12 @@ export const routes = [
     // 지연 불러오는 화면 주소로 바로 들어오면 그 화면 파일을 받는 짧은 동안 아무것도 그리지 않습니다
     HydrateFallback: () => null,
     children: [
+      // 수첩 인쇄 (PRD F-16): 사이드바·탭 바 없이 A5 종이만 늘어놓습니다
+      {
+        path: '/trips/:id/print',
+        loader: prefetchTrip,
+        lazy: () => import('../features/print/PrintPage').then((m) => ({ Component: m.PrintPage })),
+      },
       {
         element: <AppLayout />,
         children: [
