@@ -1,0 +1,23 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.buttons label {
+  cursor: pointer;
+}
+/* 숨긴 파일 칸에 키보드 초점이 오면 고르기 단추에 테두리를 보여 줍니다 */
+.buttons input:focus-visible + label {
+  outline: 3px solid var(--accent-2);
+  outline-offset: 2px;
+}
+.buttons label[data-disabled] {
+  opacity: 0.5;
+  cursor: default;
+}

@@ -6,8 +6,12 @@ import { LoadError } from '../../components/LoadError'
 import { PageHeader } from '../../components/PageHeader'
 import ui from '../../components/ui.module.css'
 import { dayNumber, shortDate } from '../../lib/dates'
+import { DEFAULT_PHOTO_QUALITY } from '../../lib/photo'
 import { useAuth } from '../auth/AuthContext'
+import { useSignedUrls } from '../days/api'
+import { photoQualityQuery } from '../settings/api'
 import { datesWithContent, deleteTrip, tripKeys, updateTrip, useTrip } from './api'
+import { applyCoverChange, type CoverChange } from './coverPhoto'
 import { useRememberTrip } from './rememberTrip'
 import { TripForm } from './TripForm'
 import { dayChanges, tripToForm, type Trip, type TripFormValues } from './tripRules'
@@ -17,6 +21,7 @@ import styles from './TripSettingsPage.module.css'
 /** 지워질 쪽에 기록이 있을 때 확인받는 중인 저장 */
 interface PendingSave {
   values: TripFormValues
+  cover: CoverChange
   dates: string[]
 }
 
@@ -32,6 +37,8 @@ export function TripSettingsPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   useRememberTrip(detail.data?.trip.id)
+  const coverPath = detail.data?.trip.cover_photo_path
+  const coverUrl = useSignedUrls(coverPath ? [coverPath] : []).data?.[coverPath ?? '']
 
   if (detail.isPending) return <p role="status">여행을 불러오는 중…</p>
   if (detail.isError)
@@ -39,13 +46,20 @@ export function TripSettingsPage() {
   if (!detail.data) return <TripNotFound />
   const { trip, days } = detail.data
 
-  async function save(t: Trip, values: TripFormValues) {
-    await updateTrip(t, values)
+  async function save(t: Trip, values: TripFormValues, cover: CoverChange) {
+    const saved = await updateTrip(t, values)
+    if (cover.kind !== 'keep' && user) {
+      const quality = await queryClient
+        .ensureQueryData(photoQualityQuery)
+        .catch(() => DEFAULT_PHOTO_QUALITY)
+      // 기간을 줄여 표지였던 쪽 사진이 지워졌으면 saved에는 표지가 비어 있습니다
+      await applyCoverChange(user.id, t.id, cover, quality, saved.cover_photo_path)
+    }
     await queryClient.invalidateQueries({ queryKey: tripKeys.shelf })
     navigate(`/trips/${t.id}`)
   }
 
-  async function onSubmit(values: TripFormValues) {
+  async function onSubmit(values: TripFormValues, cover: CoverChange) {
     const { remove } = dayChanges(
       days.map((d) => d.date),
       values.startDate,
@@ -53,10 +67,10 @@ export function TripSettingsPage() {
     )
     const dates = await datesWithContent(trip.id, remove)
     if (dates.length > 0) {
-      setPending({ values, dates })
+      setPending({ values, cover, dates })
       return
     }
-    await save(trip, values)
+    await save(trip, values, cover)
   }
 
   async function confirmSave() {
@@ -64,7 +78,7 @@ export function TripSettingsPage() {
     setBusy(true)
     setError(null)
     try {
-      await save(trip, pending.values)
+      await save(trip, pending.values, pending.cover)
     } catch {
       setError('저장하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.')
       setPending(null)
@@ -102,6 +116,7 @@ export function TripSettingsPage() {
         initial={tripToForm(trip)}
         submitLabel="저장하기"
         busyLabel="저장하는 중…"
+        coverUrl={coverUrl ?? null}
         onSubmit={onSubmit}
       />
 

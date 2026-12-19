@@ -1,4 +1,6 @@
-import { Link, useParams } from 'react-router'
+import { useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { Link, useLocation, useParams } from 'react-router'
 import { BookCover } from '../../components/BookCover'
 import { Icon } from '../../components/icons/Icon'
 import type { IconName } from '../../components/icons/iconPaths'
@@ -6,10 +8,16 @@ import { LoadError } from '../../components/LoadError'
 import { PageHeader } from '../../components/PageHeader'
 import ui from '../../components/ui.module.css'
 import { dayNumber, nightsLabel, periodLabel, shortDate, today, weekday } from '../../lib/dates'
+import { DEFAULT_PHOTO_QUALITY, PhotoError } from '../../lib/photo'
+import { useAuth } from '../auth/AuthContext'
 import { useSignedUrls } from '../days/api'
 import { useVisits } from '../records/api'
 import { tripAtlas } from '../records/recordRules'
-import { useTrip } from './api'
+import { photoQualityQuery } from '../settings/api'
+import { tripKeys, useTrip } from './api'
+import { changeCover, setUploadedCover } from './coverPhoto'
+import { CoverPhotoField } from './CoverPhotoField'
+import type { CoverNotice } from './NewTripPage'
 import { useRememberTrip } from './rememberTrip'
 import { TripNotFound } from './TripNotFound'
 import styles from './CoverPage.module.css'
@@ -22,6 +30,46 @@ export function CoverPage() {
   const coverUrl = useSignedUrls(coverPath ? [coverPath] : []).data?.[coverPath ?? '']
   useRememberTrip(detail.data?.trip.id)
   const visits = useVisits()
+  const { user } = useAuth()
+  const queryClient = useQueryClient()
+  // 새 여행을 만들며 표지 사진만 올리지 못했으면 그 안내로 시작합니다
+  const notice = (useLocation().state as CoverNotice | null)?.coverNotice
+  const [coverMsg, setCoverMsg] = useState<{ kind: 'error' | 'notice'; text: string } | null>(
+    notice ? { kind: 'error', text: notice } : null,
+  )
+  const [coverBusy, setCoverBusy] = useState(false)
+
+  /** 표지 사진을 바로 바꾸거나(file) 뺍니다(null) */
+  async function onCoverPhoto(file: File | null) {
+    const trip = detail.data?.trip
+    if (!trip || !user) return
+    setCoverBusy(true)
+    setCoverMsg(null)
+    try {
+      if (file) {
+        const quality = await queryClient
+          .ensureQueryData(photoQualityQuery)
+          .catch(() => DEFAULT_PHOTO_QUALITY)
+        await setUploadedCover(user.id, trip.id, file, quality, trip.cover_photo_path)
+      } else await changeCover(trip.id, null, trip.cover_photo_path)
+      setCoverMsg({
+        kind: 'notice',
+        text: file ? '표지 사진을 붙였어요.' : '표지에서 사진을 뺐어요.',
+      })
+    } catch (e) {
+      setCoverMsg({
+        kind: 'error',
+        text:
+          e instanceof PhotoError
+            ? e.message
+            : '표지 사진을 바꾸지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.',
+      })
+    } finally {
+      setCoverBusy(false)
+    }
+    // 표지·책장의 표지가 함께 바뀌도록 여행 목록과 이 여행을 새로 불러옵니다
+    await queryClient.invalidateQueries({ queryKey: tripKeys.shelf })
+  }
 
   if (detail.isPending) return <p role="status">여행을 불러오는 중…</p>
   if (detail.isError)
@@ -71,18 +119,37 @@ export function CoverPage() {
       <PageHeader crumb={<Link to="/">책장</Link>} title={trip.title} />
 
       <section className={styles.top} aria-label="여행 요약">
-        <BookCover
-          className={styles.cover}
-          title={trip.title}
-          period={period}
-          startDate={trip.start_date}
-          code={trip.code}
-          destination={trip.destination}
-          coverColor={trip.cover_color}
-          photoUrl={coverUrl}
-          coverStamp={trip.cover_stamp}
-          straight
-        />
+        <div className={styles.coverCol}>
+          <BookCover
+            className={styles.cover}
+            title={trip.title}
+            period={period}
+            startDate={trip.start_date}
+            code={trip.code}
+            destination={trip.destination}
+            coverColor={trip.cover_color}
+            photoUrl={coverUrl}
+            coverStamp={trip.cover_stamp}
+            straight
+          />
+          <CoverPhotoField
+            hasPhoto={!!coverPath}
+            label="표지 사진"
+            busy={coverBusy}
+            onPick={(file) => void onCoverPhoto(file)}
+            onRemove={() => void onCoverPhoto(null)}
+            onError={(text) => setCoverMsg({ kind: 'error', text })}
+            hint={coverBusy ? '표지 사진을 올리는 중…' : '인쇄할 때도 표지에 나와요.'}
+          />
+          {coverMsg && (
+            <p
+              className={coverMsg.kind === 'error' ? ui.alert : ui.hint}
+              role={coverMsg.kind === 'error' ? 'alert' : 'status'}
+            >
+              {coverMsg.text}
+            </p>
+          )}
+        </div>
         <div className={styles.info}>
           <dl className={styles.summary}>
             {summary.map(([k, v]) => (

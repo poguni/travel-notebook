@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import { BookCover } from '../../components/BookCover'
 import { STAMPS } from '../../components/stamps/catalog'
 import { Stamp } from '../../components/stamps/Stamp'
@@ -14,19 +14,35 @@ import {
   tripFormProblem,
   type TripFormValues,
 } from './tripRules'
+import type { CoverChange } from './coverPhoto'
+import { CoverPhotoField } from './CoverPhotoField'
 import styles from './TripForm.module.css'
 
 interface TripFormProps {
   initial: TripFormValues
   submitLabel: string
   busyLabel: string
-  /** 저장. 실패하면 오류를 던집니다 (양식이 안내를 보여 줌). */
-  onSubmit: (values: TripFormValues) => Promise<void>
+  /** 지금 표지 사진 주소 (여행 설정에서, 없으면 null) */
+  coverUrl?: string | null
+  /** 저장. 표지 사진의 바뀜도 함께 받습니다. 실패하면 오류를 던집니다 (양식이 안내를 보여 줌). */
+  onSubmit: (values: TripFormValues, cover: CoverChange) => Promise<void>
 }
 
 /** 새 여행·여행 정보 고치기 양식과 표지 미리보기 (PRD F-03) */
-export function TripForm({ initial, submitLabel, busyLabel, onSubmit }: TripFormProps) {
+export function TripForm({
+  initial,
+  submitLabel,
+  busyLabel,
+  coverUrl = null,
+  onSubmit,
+}: TripFormProps) {
   const [v, setV] = useState(initial)
+  // 표지 사진: 저장할 때 함께 올리거나 뺍니다. 고른 사진은 미리보기에 바로 보입니다
+  const [cover, setCover] = useState<CoverChange>({ kind: 'keep' })
+  const [preview, setPreview] = useState<string | null>(null)
+  const [coverError, setCoverError] = useState<string | null>(null)
+  useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview])
+  const shownCover = cover.kind === 'set' ? preview : cover.kind === 'remove' ? null : coverUrl
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const rateId = useId()
@@ -52,7 +68,7 @@ export function TripForm({ initial, submitLabel, busyLabel, onSubmit }: TripForm
     setBusy(true)
     setError(null)
     try {
-      await onSubmit(v)
+      await onSubmit(v, cover)
     } catch {
       setError('저장하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.')
     } finally {
@@ -152,6 +168,28 @@ export function TripForm({ initial, submitLabel, busyLabel, onSubmit }: TripForm
             ))}
           </div>
         </fieldset>
+
+        <CoverPhotoField
+          hasPhoto={!!shownCover}
+          busy={busy}
+          onPick={(file) => {
+            setCoverError(null)
+            setCover({ kind: 'set', file })
+            setPreview(URL.createObjectURL(file))
+          }}
+          onRemove={() => {
+            setCoverError(null)
+            setCover(coverUrl ? { kind: 'remove' } : { kind: 'keep' })
+            setPreview(null)
+          }}
+          onError={setCoverError}
+          hint="표지에 크게 실리고, 수첩을 인쇄할 때도 표지에 나와요. 날짜별 쪽의 사진을 ‘표지로’ 골라도 돼요."
+        />
+        {coverError && (
+          <p className={ui.alert} role="alert">
+            {coverError}
+          </p>
+        )}
 
         <fieldset className={styles.group}>
           <legend className={ui.label}>기록 제한</legend>
@@ -298,6 +336,7 @@ export function TripForm({ initial, submitLabel, busyLabel, onSubmit }: TripForm
           destination={v.destination.trim() || null}
           coverColor={v.coverColor}
           coverStamp={v.coverStamp || null}
+          photoUrl={shownCover}
           straight
         />
       </aside>
