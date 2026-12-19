@@ -14,6 +14,8 @@ export const ICON_PATHS = {
   fit: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   // 수첩 인쇄 (PRD F-16). 시안에 없어 같은 선 규칙으로 새로 그렸습니다.
   print: 'M7 9V3h10v6M7 17H4v-8h16v8h-3M7 14h10v7H7z',
+  // 여행 한 장 요약 카드 (사진 한 장 모양). 같은 선 규칙으로 새로 그렸습니다.
+  card: 'M4 4h16v16H4zM4 15l4.5-4 3.5 3 2.5-2 5.5 4.5M15.5 8.5h.01',
   chevronLeft: 'M15 5l-7 7 7 7',
   chevronRight: 'M9 5l7 7-7 7',
   // 날씨 6종 (DESIGN.md 4.3). 바람은 시안에 없어 같은 선 규칙으로 새로 그렸습니다.

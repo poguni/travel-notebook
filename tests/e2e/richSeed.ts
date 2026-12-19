@@ -147,6 +147,7 @@ export function screensFor(tripId: string): [string, string, string][] {
     ['checklist', `/trips/${tripId}/checklist`, '준비물'],
     ['plans', `/trips/${tripId}/plans`, '일정'],
     ['trip-settings', `/trips/${tripId}/settings`, '여행 설정'],
+    ['summary', `/trips/${tripId}/summary`, '대표 사진 고르기'],
     ['records', '/records/seoul', '지역 목록'],
     ['records-region', '/records/seoul?region=11680', '기록 더하기'],
     ['records-korea', '/records/korea', '우리나라 161개 시·군 중 1곳'],

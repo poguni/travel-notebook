@@ -291,7 +291,13 @@ export async function installFakeDb(page: Page, userId: string): Promise<FakeDb>
     const path = decodeURIComponent(new URL(req.url()).pathname.split('/sign/tn-photos/')[1])
     const file = db.files.get(path)
     if (!file) return route.fulfill({ status: 404, body: '' })
-    return route.fulfill({ status: 200, contentType: file.contentType, body: file.body })
+    // 실제 Supabase 저장소처럼 다른 주소에서도 읽게 허용합니다 (한 장 요약 카드가 사진을 캔버스에 그림)
+    return route.fulfill({
+      status: 200,
+      contentType: file.contentType,
+      headers: { 'access-control-allow-origin': '*' },
+      body: file.body,
+    })
   })
   // 검색 함수 tn_search 흉내 (실제 SQL은 마이그레이션 20261210115909_tn_search, 6-1에서 서버로 확인)
   await page.route('**/rest/v1/rpc/tn_search', async (route, req) => {

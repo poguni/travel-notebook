@@ -70,6 +70,13 @@ export const routes = [
               })),
           },
           {
+            // 여행 한 장 요약: 대표 사진·동선·총 경비·날씨를 카드 이미지로
+            path: '/trips/:id/summary',
+            loader: prefetchTrip,
+            lazy: () =>
+              import('../features/summary/SummaryPage').then((m) => ({ Component: m.SummaryPage })),
+          },
+          {
             path: '/trips/:id/checklist',
             loader: prefetchTrip,
             lazy: () =>

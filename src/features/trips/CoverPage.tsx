@@ -187,6 +187,10 @@ export function CoverPage() {
               <Icon name="print" />
               수첩 인쇄·PDF
             </Link>
+            {/* 대표 사진·동선·총 경비·날씨를 카드 한 장 이미지로 */}
+            <Link to={`${base}/summary`} className={ui.btnGhost}>
+              <Icon name="card" />한 장 요약
+            </Link>
           </div>
         </div>
       </section>
