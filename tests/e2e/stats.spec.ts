@@ -99,7 +99,7 @@ test('요약 수치, 연도별 여행, 경비 비율, 날씨·기분 분포를 �
     `/trips/${osaka.id}`,
   )
 
-  const years = page.getByRole('list', { name: '연도별 여행 횟수와 날 수' }).getByRole('listitem')
+  const years = page.getByRole('list', { name: '연도별 여행 횟수와 날수' }).getByRole('listitem')
   await expect(years).toHaveText([/2026년\s*1번 · 3일/, /2025년\s*1번 · 2일/])
 
   const money = page.getByRole('region', { name: '경비' })
@@ -121,11 +121,11 @@ test('요약 수치, 연도별 여행, 경비 비율, 날씨·기분 분포를 �
 
   const mood = page.getByRole('region', { name: '날씨·기분' })
   await expect(mood).toContainText('가장 많았던 날씨는 맑음 (3일)이에요.')
-  await expect(mood.getByRole('list', { name: '날씨별 날 수' }).getByRole('listitem')).toHaveText([
+  await expect(mood.getByRole('list', { name: '날씨별 날수' }).getByRole('listitem')).toHaveText([
     /맑음\s*3일/,
     /비\s*1일/,
   ])
-  await expect(mood.getByRole('list', { name: '기분별 날 수' }).getByRole('listitem')).toHaveText([
+  await expect(mood.getByRole('list', { name: '기분별 날수' }).getByRole('listitem')).toHaveText([
     /최고\s*2일/,
     /좋음\s*1일/,
     /보통\s*0일/,

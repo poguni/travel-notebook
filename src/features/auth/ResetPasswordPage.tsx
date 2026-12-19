@@ -30,7 +30,8 @@ export function ResetPasswordPage() {
     <AuthCard title="비밀번호 재설정">
       {sent ? (
         <p className={ui.notice} role="status">
-          {email.trim()}로 재설정 메일을 보냈어요. 메일의 링크는 <strong>지금 이 브라우저</strong>
+          {email.trim()} 주소로 재설정 메일을 보냈어요. 메일의 링크는{' '}
+          <strong>지금 이 브라우저</strong>
           에서 열어 주세요. 메일이 보이지 않으면 스팸함도 확인해 주세요.
         </p>
       ) : (

@@ -150,7 +150,7 @@ function YearCard({ s }: { s: Stats }) {
   return (
     <Card title="연도별 여행">
       <Bars
-        label="연도별 여행 횟수와 날 수"
+        label="연도별 여행 횟수와 날수"
         rows={s.by_year.map((y) => ({
           key: String(y.year),
           name: `${y.year}년`,
@@ -215,7 +215,7 @@ function WeatherMoodCard({ s }: { s: Stats }) {
             일)이에요.
           </p>
           <Bars
-            label="날씨별 날 수"
+            label="날씨별 날수"
             rows={weathers.map((r) => ({
               key: r.code,
               name: iconName(r),
@@ -230,7 +230,7 @@ function WeatherMoodCard({ s }: { s: Stats }) {
         <p className={styles.sub}>쪽에 기분 도장을 찍으면 여기에 모여요.</p>
       ) : (
         <Bars
-          label="기분별 날 수"
+          label="기분별 날수"
           rows={moods.map((r) => ({
             key: r.code,
             name: (

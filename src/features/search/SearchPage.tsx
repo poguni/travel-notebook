@@ -4,6 +4,7 @@ import { LoadError } from '../../components/LoadError'
 import { PageHeader } from '../../components/PageHeader'
 import ui from '../../components/ui.module.css'
 import { shortDate, weekday } from '../../lib/dates'
+import { josa } from '../../lib/josa'
 import { useSearch } from './api'
 import {
   groupHits,
@@ -87,8 +88,8 @@ function Results({ q }: { q: string }) {
         {search.isPending
           ? '찾는 중이에요…'
           : hits.length === 0
-            ? `‘${q}’와 맞는 기록이 없어요.`
-            : `‘${q}’로 ${hits.length}개를 찾았어요.`}
+            ? `‘${q}’${josa(q, '과', '와')} 맞는 기록이 없어요.`
+            : `‘${q}’${josa(q, '으로', '로')} ${hits.length}개를 찾았어요.`}
       </p>
       {groups.map((g) => {
         const headingId = `${baseId}-${g.kind}`

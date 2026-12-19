@@ -42,8 +42,8 @@ export function SettingsPage() {
           테마
         </h2>
         <p className={styles.help}>
-          테마를 바꿔도 기록과 버튼 위치는 그대로입니다. 고른 테마는 계정에 저장되어 다른 기기에서도
-          같게 보입니다.
+          테마를 바꿔도 기록과 버튼 위치는 그대로예요. 고른 테마는 계정에 저장되어 다른 기기에서도
+          같게 보여요.
         </p>
         <ThemePicker variant="inline" />
       </section>

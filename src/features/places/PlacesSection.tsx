@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { TextField } from '../../components/TextField'
 import ui from '../../components/ui.module.css'
+import { josa } from '../../lib/josa'
 import { LocationField } from './LocationField'
 import { MiniRoute } from './MiniRoute'
 import type { LatLng } from './LocationMap'
@@ -129,7 +130,11 @@ export function PlacesSection({
       ) : null}
 
       {mapHref && (
-        <MiniRoute places={places} href={mapHref} label={`${title}을 지도에서 크게 보기`} />
+        <MiniRoute
+          places={places}
+          href={mapHref}
+          label={`${title}${josa(title, '을', '를')} 지도에서 크게 보기`}
+        />
       )}
 
       {places.length > 0 && (

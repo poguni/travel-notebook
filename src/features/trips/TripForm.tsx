@@ -227,7 +227,7 @@ export function TripForm({ initial, submitLabel, busyLabel, onSubmit }: TripForm
             />
             <TextField
               label="태그"
-              hint="띄어 쓰기로 나눠요 (예: #가족여행 #해외)"
+              hint="띄어쓰기로 나눠요 (예: #가족여행 #해외)"
               value={v.tags}
               onChange={(e) => set('tags', e.target.value)}
             />
