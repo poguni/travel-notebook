@@ -246,3 +246,19 @@
   top: 10px;
   color: var(--ink);
 }
+
+/* 밝은 톤·파스텔 표지 (8~23번): 흰 글자·도장 대신 어두운 색으로 (사진이 있으면 덧칠 위라 흰 글자 그대로) */
+:global([data-theme='voyage']) .cover[data-tone='light']:not([data-photo]) {
+  color: #0f2a44;
+  box-shadow:
+    0 8px 18px rgba(15, 42, 68, 0.18),
+    inset 0 0 0 1px rgba(15, 42, 68, 0.12);
+}
+:global([data-theme='voyage']) .cover[data-tone='light']:not([data-photo]) .vLine span {
+  border-top-color: rgba(15, 42, 68, 0.55);
+}
+:global([data-theme='voyage']) .cover[data-tone='light']:not([data-photo]) .coverStamp,
+:global([data-theme='paper']) .cover[data-tone='light']:not([data-photo]) .coverStamp {
+  color: var(--ink);
+  opacity: 0.7;
+}

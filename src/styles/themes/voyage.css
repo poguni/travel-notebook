@@ -42,7 +42,7 @@
   /* 테마 전용 보조색 */
   --map-dot: #b9c7d6;
 
-  /* 표지 색 8가지 (DESIGN.md 4.10). DB의 색 번호 0~7을 이 테마의 색으로 그립니다. 흰 글자를 올리므로 흰색과 대비 4.5:1 이상인 색만 씁니다. */
+  /* 표지 색 24가지 (DESIGN.md 4.10). DB의 색 번호 0~23을 이 테마의 색으로 그립니다. 흰 글자를 올리므로 흰색과 대비 4.5:1 이상인 색만 씁니다. */
   --cover-0: #1d63a0;
   --cover-1: #c0501c;
   --cover-2: #0f2a44;
@@ -51,5 +51,22 @@
   --cover-5: #8a5a12;
   --cover-6: #5a6b7d;
   --cover-7: #9c2f5c;
+  /* 8~15 밝은 톤, 16~23 파스텔 (형광빛 없이 차분하게) */
+  --cover-8: #4a90d0;
+  --cover-9: #e8834a;
+  --cover-10: #3fa58c;
+  --cover-11: #8d6fc7;
+  --cover-12: #e06a8f;
+  --cover-13: #d6a43a;
+  --cover-14: #5bb3c7;
+  --cover-15: #8aa4ba;
+  --cover-16: #cfe2f6;
+  --cover-17: #fbd9c4;
+  --cover-18: #cdebe0;
+  --cover-19: #e1d7f4;
+  --cover-20: #f8d3df;
+  --cover-21: #f6e6b8;
+  --cover-22: #cdebf1;
+  --cover-23: #dde5ec;
   color-scheme: light;
 }

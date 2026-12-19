@@ -65,6 +65,8 @@ export function BookCover({
       className={[styles.cover, className].filter(Boolean).join(' ')}
       style={style}
       data-photo={photoUrl ? '' : undefined}
+      // 8번부터는 밝은 톤·파스텔 표지: 흰 글자 대신 어두운 글자
+      data-tone={coverColor >= 8 ? 'light' : undefined}
       aria-hidden="true"
     >
       {photoUrl && <img className={styles.photo} src={photoUrl} alt="" />}

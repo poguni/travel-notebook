@@ -27,7 +27,7 @@ test('빈 책장에서 첫 여행을 만들면 날짜별 쪽이 준비된 표지
   await page.getByLabel('첫날').fill('2026-10-14')
   await page.getByLabel('마지막 날').fill('2026-10-17')
   await expect(page.getByText('날짜별 쪽 4장이 준비돼요.')).toBeVisible()
-  await page.getByRole('radio', { name: '3번 색' }).check()
+  await page.getByRole('radio', { name: '3번 색', exact: true }).check()
   await page.getByLabel('여행지').fill('오사카, 일본')
   await page.getByLabel('코드').fill('kix')
   await page.getByLabel('태그').fill('#해외 #가족여행')

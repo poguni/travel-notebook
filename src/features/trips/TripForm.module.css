@@ -39,15 +39,16 @@
 }
 
 /* 표지 색: 44px 동그라미 8개 */
+/* 24가지를 8개씩 세 줄로: 기존 색 / 밝은 톤 / 파스텔 */
 .swatches {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 44px));
   gap: 10px;
 }
 .swatch {
   position: relative;
-  width: 44px;
-  height: 44px;
+  width: 100%;
+  aspect-ratio: 1;
   border-radius: 50%;
   border: 2px solid var(--line);
   cursor: pointer;

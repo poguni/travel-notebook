@@ -6,7 +6,7 @@ export type Trip = Tables<'tn_trips'>
 
 /** 한 여행에 만들 수 있는 날짜별 쪽 수. 날짜를 잘못 넣어 쪽이 수천 개 생기는 일을 막습니다. */
 export const MAX_TRIP_DAYS = 90
-export const COVER_COLORS = 8
+export const COVER_COLORS = 24
 export const MAX_TAGS = 20
 /** 하루 사진 수·기록 줄 수로 고를 수 있는 범위 (PRD F-04, F-05) */
 export const PHOTO_LIMIT_MAX = 9

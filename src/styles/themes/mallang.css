@@ -48,7 +48,7 @@
   --sticker-yellow: #ffe79a;
   --sticker-mint: #bdebd9;
 
-  /* 표지 색 8가지 (DESIGN.md 4.10). DB의 색 번호 0~7을 이 테마의 색으로 그립니다. 진한 글자(--ink)를 올리는 파스텔 색입니다. */
+  /* 표지 색 24가지 (DESIGN.md 4.10). DB의 색 번호 0~23을 이 테마의 색으로 그립니다. 진한 글자(--ink)를 올리는 파스텔 색입니다. */
   --cover-0: #ffd9e4;
   --cover-1: #d5f2e7;
   --cover-2: #fff0b8;
@@ -57,5 +57,22 @@
   --cover-5: #cde7ff;
   --cover-6: #e3f4c6;
   --cover-7: #f0e6da;
+  /* 8~15 밝은 톤, 16~23 파스텔 (형광빛 없이 차분하게) */
+  --cover-8: #ffb3c7;
+  --cover-9: #9fe0c8;
+  --cover-10: #ffe08a;
+  --cover-11: #c9b5ff;
+  --cover-12: #ffc18f;
+  --cover-13: #a7d3ff;
+  --cover-14: #c8e89a;
+  --cover-15: #e3c9a8;
+  --cover-16: #ffeaf0;
+  --cover-17: #eafaf3;
+  --cover-18: #fff8dc;
+  --cover-19: #f3efff;
+  --cover-20: #fff0e2;
+  --cover-21: #e6f3ff;
+  --cover-22: #f1fae3;
+  --cover-23: #f9f3ec;
   color-scheme: light;
 }
