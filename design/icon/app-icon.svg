@@ -1,30 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- 여행 수첩 앱 아이콘: 빨간 수첩 + 표지의 지도 쪽지(점선 동선, 위치 핀) + 날아가는 비행기 + 책갈피 끈 -->
-  <rect width="512" height="512" fill="#F8F2E4"/>
-  <circle cx="96" cy="104" r="3" fill="#D6CAB2"/><circle cx="420" cy="430" r="3" fill="#D6CAB2"/>
-  <!-- 그림자 -->
-  <rect x="146" y="108" width="236" height="316" rx="18" fill="#2B2A28" opacity=".14"/>
-  <!-- 책갈피 끈 -->
-  <path d="M300 400 v58 l14 -12 l14 12 v-58z" fill="#C99A2E"/>
-  <!-- 표지 -->
-  <rect x="136" y="96" width="236" height="316" rx="18" fill="#A8432C"/>
-  <rect x="136" y="96" width="34" height="316" rx="14" fill="#8A3724"/>
-  <rect x="166" y="96" width="4" height="316" fill="#7A2F1F" opacity=".5"/>
+  <!-- 여행 수첩 앱 아이콘: 사각형 전체가 빨간 수첩 표지 + 지도 쪽지(점선 동선, 위치 핀) + 날아가는 비행기 + 책갈피 끈 -->
+  <!-- 표지와 책등 -->
+  <rect width="512" height="512" fill="#A8432C"/>
+  <rect id="spine" width="46" height="512" fill="#7F301E"/>
   <!-- 고무줄 -->
-  <rect x="336" y="96" width="12" height="316" fill="#2B2A28"/>
-  <!-- 지도 쪽지 -->
-  <g transform="rotate(-4 252 250)">
-    <rect x="188" y="170" width="132" height="150" rx="8" fill="#FBF7EE"/>
-    <path d="M206 296 C 226 262, 262 292, 268 252 S 296 214, 300 200" fill="none" stroke="#A8432C" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 12"/>
-    <path d="M206 300 c-14 -16 -20 -26 -20 -36 a20 20 0 0 1 40 0 c0 10 -6 20 -20 36z" transform="translate(0 -6)" fill="#3D7A8A"/>
-    <circle cx="206" cy="258" r="7" fill="#FBF7EE"/>
-    <rect x="236" y="300" width="64" height="5" rx="2.5" fill="#D6CAB2"/>
-  </g>
-  <!-- 비행기 -->
-  <g transform="translate(318 168) rotate(-35)">
-    <path d="M-34 0 L30 -4 Q42 0 30 4 L-34 0z" fill="#FFFFFF"/>
-    <path d="M-2 -2 L-18 -30 L-8 -30 L16 -2z M-2 2 L-18 30 L-8 30 L16 2z" fill="#FFFFFF"/>
-    <path d="M-30 -1 L-38 -14 L-32 -14 L-22 -1z M-30 1 L-38 14 L-32 14 L-22 1z" fill="#FFFFFF"/>
-    <ellipse cx="0" cy="0" rx="34" ry="5" fill="#FFFFFF"/>
+  <rect id="band" x="436" width="22" height="512" fill="#2B2A28"/>
+  <g id="art">
+    <!-- 책갈피 끈 (위쪽은 안드로이드용으로 줄여도 끊기지 않게 길게) -->
+    <path d="M84 -120h54v220l-27 -23l-27 23z" fill="#D9A32E"/>
+    <!-- 지도 쪽지 -->
+    <g transform="rotate(-4 250 290)">
+      <rect x="82" y="124" width="326" height="332" rx="20" fill="#FBF7EE"/>
+      <path d="M160 392C214 420 296 398 296 322S330 236 352 212" fill="none" stroke="#A8432C" stroke-width="17" stroke-linecap="round" stroke-dasharray="1 32"/>
+      <path d="M160 398c-44 -50 -62 -80 -62 -112a62 62 0 0 1 124 0c0 32 -18 62 -62 112z" fill="#3D7A8A"/>
+      <circle cx="160" cy="284" r="23" fill="#FBF7EE"/>
+      <rect x="244" y="416" width="130" height="13" rx="6.5" fill="#D6CAB2"/>
+    </g>
+    <!-- 비행기 (쪽지 위에서도 보이게 빨간 테두리) -->
+    <path transform="translate(376 134) rotate(-35) scale(2.5)" fill="#FFFFFF" stroke="#A8432C" stroke-width="5" stroke-linejoin="round" paint-order="stroke" d="M-34 0C-34 -4 -20 -6 0 -6L28 -5Q44 0 28 5L0 6C-20 6 -34 4 -34 0zM-2 -4L-18 -32H-7L17 -4zM-2 4L-18 32H-7L17 4zM-29 -2L-38 -15H-31L-20 -2zM-29 2L-38 15H-31L-20 2z"/>
   </g>
 </svg>
